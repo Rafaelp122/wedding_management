@@ -1,10 +1,14 @@
 # ADR-026: Estratégia de Branches, Ambientes e GitOps Workflow
 
 > **Categoria:** Decisões de Arquitetura (ADR)
-> **Status:** 🟢 Vigente
+> **Status:** 🟡 Superada pela [ADR-033](033-github-flow-single-production.md)
 > **Data:** Agosto 2026
 > **Decisor:** Rafael
-> **Relacionados:** [ADR-001: Cloud Run para Hospedagem Serverless](001-why-cloud-run.md) · [ADR-025: Adoção de Terraform e GitOps](025-terraform-iac-architecture.md) · [ADR-027: Topologia de States do Terraform](027-terraform-state-topology.md) · [Tutorial GitOps](../../onboarding/gitops-sprint-workflow.md) · [Fluxo de CI/CD](../concepts/ci-cd-pipeline-flow.md)
+> **Relacionados:** [ADR-001: Cloud Run para Hospedagem Serverless](001-why-cloud-run.md) · [ADR-025: Adoção de Terraform e GitOps](025-terraform-iac-architecture.md) · [ADR-027: Topologia de States do Terraform](027-terraform-state-topology.md) · [ADR-033: GitHub Flow Puro e Produção Única](033-github-flow-single-production.md) · [Tutorial GitOps](../../onboarding/gitops-sprint-workflow.md) · [Fluxo de CI/CD](../concepts/ci-cd-pipeline-flow.md)
+
+> [!WARNING]
+> **Decisão Histórica / Superada pela [ADR-033: GitHub Flow Puro e Ambiente Único de Produção](033-github-flow-single-production.md)**:
+> O modelo com duas branches permanentes (`develop` e `main`) e ambiente fixo de homologação (`staging` / Environment `Preview`) foi descontinuado em dezembro de 2026 por representar sobrecarga operacional desnecessária em um projeto solo. Consulte a [ADR-033](033-github-flow-single-production.md) para o fluxo vigente baseado em GitHub Flow puro (`main`).
 
 ---
 
