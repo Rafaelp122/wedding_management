@@ -3,7 +3,7 @@ name: "AI Code Review"
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches: [develop]
+    branches: [main]
     paths-ignore:
       - '**.lock'
       - 'uv.lock'
@@ -42,12 +42,12 @@ jobs:
         run: |
           echo "PR_TITLE=$PR_RAW_TITLE" >> $GITHUB_ENV
 
-          DIFF_STAT=$(git diff origin/develop...HEAD --stat | head -n 40)
+          DIFF_STAT=$(git diff origin/main...HEAD --stat | head -n 40)
           echo "DIFF_STAT<<EOF" >> $GITHUB_ENV
           echo "$DIFF_STAT" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
 
-          DIFF_CONTENT=$(git diff origin/develop...HEAD -U2 -- . ':(exclude)*.lock' ':(exclude)uv.lock' ':(exclude)package-lock.json' ':(exclude)*.min.*' ':(exclude)openapi.json' ':(exclude)site/**' ':(exclude)frontend/src/api/generated/**' | head -n 400)
+          DIFF_CONTENT=$(git diff origin/main...HEAD -U2 -- . ':(exclude)*.lock' ':(exclude)uv.lock' ':(exclude)package-lock.json' ':(exclude)*.min.*' ':(exclude)openapi.json' ':(exclude)site/**' ':(exclude)frontend/src/api/generated/**' | head -n 400)
           echo "DIFF_CONTENT<<EOF" >> $GITHUB_ENV
           echo "$DIFF_CONTENT" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV

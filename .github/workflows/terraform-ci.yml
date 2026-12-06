@@ -4,19 +4,15 @@ on:
   push:
     branches:
       - main
-      - develop
     paths:
       - "terraform/**"
       - ".github/workflows/terraform-ci.yml"
-      - ".github/workflows/staging-pipeline.yml"
   pull_request:
     branches:
       - main
-      - develop
     paths:
       - "terraform/**"
       - ".github/workflows/terraform-ci.yml"
-      - ".github/workflows/staging-pipeline.yml"
 
 jobs:
   terraform-validation:
@@ -41,12 +37,6 @@ jobs:
 
       - name: Terraform Init & Validate (Shared)
         working-directory: terraform/shared
-        run: |
-          terraform init -backend=false
-          terraform validate -no-color
-
-      - name: Terraform Init & Validate (Staging)
-        working-directory: terraform/staging
         run: |
           terraform init -backend=false
           terraform validate -no-color
