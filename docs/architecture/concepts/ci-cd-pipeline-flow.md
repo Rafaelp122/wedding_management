@@ -51,8 +51,7 @@ flowchart TD
         DOCKER_PROD --> MIGRATE_PROD["Aplica Migrations (Neon DB Main)"]
         MIGRATE_PROD --> CLOUD_RUN_PROD["Deploy Cloud Run (wedding-backend)"]
         CLOUD_RUN_PROD --> VERCEL_PROD["Deploy Frontend & Landing Production (Vercel)"]
-        MERGE_MAIN --> TF_PLAN_PROD["Terraform Plan (shared + production)"]
-        TF_PLAN_PROD -->|Aprovação Explícita (opt-in)| TF_APPLY_PROD["Terraform Apply"]
+        MERGE_MAIN -->|TERRAFORM_PRODUCTION_APPLY_ENABLED == true| TF_APPLY_PROD["Terraform Plan & Apply (shared + production)"]
     end
 
     CI_GATE -->|Todos os Gates Aprovados| MERGE_MAIN

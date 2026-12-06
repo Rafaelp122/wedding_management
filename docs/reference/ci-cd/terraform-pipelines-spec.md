@@ -39,11 +39,10 @@ flowchart TD
     end
 
     subgraph Prod_Phase["2. Push em main (Production Pipeline)"]
-        MainPush["Merge em main"] --> WIFProd["Autentica via GCP OIDC (Production)"]
-        WIFProd --> PlanProd["terraform plan (terraform/shared & terraform/production)"]
-        PlanProd --> CheckApply{TERRAFORM_PRODUCTION_APPLY_ENABLED == true?}
-        CheckApply -->|Sim| ApplyProd["terraform apply -input=false tfplan"]
-        CheckApply -->|Não| LogPlanOnly["Plan/Apply condicionado ao opt-in"]
+        MainPush["Merge em main"] --> CheckOptIn{TERRAFORM_PRODUCTION_APPLY_ENABLED == true?}
+        CheckOptIn -->|Sim| WIFProd["Autentica via GCP OIDC (Production)"]
+        WIFProd --> PlanApplyProd["terraform plan + apply (terraform/shared & terraform/production)"]
+        CheckOptIn -->|Não| SkipRemote["Job terraform-apply ignorado (somente terraform-validation)"]
     end
 ```
 

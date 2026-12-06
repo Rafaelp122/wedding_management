@@ -11,7 +11,7 @@ O projeto adota **GitHub Flow puro** ([ADR-033](../architecture/adr/033-github-f
 
 | Branch | Uso | Resultado após o merge |
 | :--- | :--- | :--- |
-| `main` | Branch principal única e sempre implantável | CI aprovada aciona o CD no Environment `Production` (`wedding-backend`, Vercel Production, Neon `main`); mudanças em `terraform/**` executam `plan` em `shared` e `production` (com `apply` condicionado ao opt-in). |
+| `main` | Branch principal única e sempre implantável | CI aprovada aciona o CD no Environment `Production` (`wedding-backend`, Vercel Production, Neon `main`); mudanças em `terraform/**` executam `plan` + `apply` em `shared` e `production` apenas quando `TERRAFORM_PRODUCTION_APPLY_ENABLED == 'true'`. |
 | `feature/*`, `fix/*`, `docs/*`, `hotfix/*` | Trabalho diário ou correções urgentes, criadas a partir de `main` | Validação completa no Pull Request; nenhum deploy nem acesso a state remoto. |
 
 O Environment `Production` armazena somente identificadores e versões de secrets do GCP, além das configurações de destino. Os valores de `DATABASE_URL`, `SECRET_KEY` e `EMAIL_HOST_PASSWORD` permanecem no Secret Manager.
@@ -64,7 +64,7 @@ Após aprovação e merge em `main`:
 
 1. A CI (`ci-pr-validation.yml`) valida o commit resultante e chama o workflow reutilizável `cd-deploy.yml` no Environment `Production`.
 2. Os componentes alterados são implantados: o backend publica a imagem `wedding-api` no Artifact Registry, executa migrations e atualiza o serviço `wedding-backend` no Cloud Run; frontend e landing seguem para a Vercel Production.
-3. Quando `terraform/**` ou `.github/workflows/terraform-ci.yml` mudarem, `terraform-ci.yml` planeja `shared` e `production`; o `apply` só ocorre quando `TERRAFORM_PRODUCTION_APPLY_ENABLED == 'true'`.
+3. Quando `terraform/**` ou `.github/workflows/terraform-ci.yml` mudarem, `terraform-ci.yml` executa `terraform-validation` e aciona o job `terraform-apply` (`plan` + `apply` em `shared` e `production`) somente quando `TERRAFORM_PRODUCTION_APPLY_ENABLED == 'true'`.
 4. Atualizações de documentação disparam `docs-ci.yml` para publicar no GitHub Pages (`gh-pages`).
 
 As operações Terraform remotas são serializadas pelo grupo `terraform-remote-state`; os states permanecem separados por prefixo (`shared` e `production`).
