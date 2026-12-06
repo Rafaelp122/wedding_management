@@ -15,8 +15,8 @@ Os workflows de IA realizam auditorias automáticas de código e prestam assist�
 
 ### 2.1 `ai-code-review.yml` (Revisão Automática por SHA)
 
-- **Gatilho**: Disparado automaticamente na abertura, reabertura ou envio de novos commits (`synchronize`) em Pull Requests direcionados para `develop`.
-- **Isolamento de Estado**: Analisa estritamente o diff do SHA atual do commit contra `origin/develop`. Não utiliza labels do GitHub como armazenamento de estado.
+- **Gatilho**: Disparado automaticamente na abertura, reabertura ou envio de novos commits (`synchronize`) em Pull Requests direcionados para `main`.
+- **Isolamento de Estado**: Analisa estritamente o diff do SHA atual do commit contra `origin/main`. Não utiliza labels do GitHub como armazenamento de estado.
 - **Auditoria de Qualidade**: Avalia o diff procurando violações de multi-tenancy, queries N+1, falhas de acessibilidade, desvios do Design System e quebras do padrão da camada de serviços (`services.py`).
 - **Feedback**: Publica o relatório da revisão como comentário estruturado e sugestões inline (_1-click apply_) no Pull Request.
 
@@ -33,7 +33,7 @@ O diagrama abaixo ilustra o ciclo de vida da Action no GitHub Actions desde o di
 
 ```mermaid
 flowchart TD
-    A["Evento: PR opened / synchronize / reopened"] --> B{"Branch destino é develop?"}
+    A["Evento: PR opened / synchronize / reopened"] --> B{"Branch destino é main?"}
     B -- Não --> C["Ignorar Workflow"]
     B -- Sim --> D{"Alterou apenas *.lock, .gitignore ou .vscode?"}
     D -- Sim --> E["Ignorar Workflow (paths-ignore)"]
@@ -57,7 +57,7 @@ flowchart TD
     A["Recebe Contexto do PR (Título, Diff Stat, Diff Unificado)"] --> B{"Tipo de Evento: Novo PR ou synchronize?"}
     B -- "synchronize (Novo Commit)" --> C1["1. Checa resolução/justificativas dos itens anteriores"]
     C1 --> C2["2. Exige revisão completa das NOVAS implementações (OBRIGATÓRIO)"]
-    B -- "opened / reopened" --> D["Inicia análise do diff completo contra origin/develop"]
+    B -- "opened / reopened" --> D["Inicia análise do diff completo contra origin/main"]
     C2 --> D
     D --> E["Inspecionar arquivos alterados no Diff Stat e Diff Unificado"]
 

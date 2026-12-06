@@ -1,16 +1,16 @@
 # Especificação Técnica: Pipelines de Infraestrutura Terraform (IaC & OIDC)
 
 > **Categoria:** Referência Técnica (CI/CD & DevOps)
-> **Relacionados:** [Validação de PR (CI)](ci-pr-validation-spec.md) · [Módulo Terraform Cloud Run](../terraform/cloud-run-service-module.md) · [ADR-025: Arquitetura Terraform](../../architecture/adr/025-terraform-iac-architecture.md) · [ADR-027: Topologia de States](../../architecture/adr/027-terraform-state-topology.md)
-> **Workflows:** `.github/workflows/terraform-ci.yml` e `.github/workflows/staging-pipeline.yml`
+> **Relacionados:** [Validação de PR (CI)](ci-pr-validation-spec.md) · [Módulo Terraform Cloud Run](../terraform/cloud-run-service-module.md) · [ADR-025: Arquitetura Terraform](../../architecture/adr/025-terraform-iac-architecture.md) · [ADR-027: Topologia de States](../../architecture/adr/027-terraform-state-topology.md) · [ADR-033: GitHub Flow Puro e Produção Única](../../architecture/adr/033-github-flow-single-production.md)
+> **Workflow:** `.github/workflows/terraform-ci.yml`
 
 ---
 
 ## 1. Visão Geral e Autenticação Sem Chaves (GCP OIDC WIF)
 
-Os workflows de infraestrutura gerenciam a validação sintática, planejamento de mudanças HCL e aplicação controlada do Terraform sob os três roots desacoplados (`shared`, `staging`, `production`).
+Os workflows de infraestrutura gerenciam a validação sintática, planejamento de mudanças HCL e aplicação controlada do Terraform sob os dois roots desacoplados (`shared` e `production`).
 
-A comunicação com o Google Cloud Platform e Cloudflare é **100% livre de chaves estáticas de longa duração** (Service Account Keys JSON). Em vez disso, o GitHub Actions utiliza **Workload Identity Federation (WIF)** através de tokens OIDC efêmeros.
+A comunicação com o Google Cloud Platform e Cloudflare é **100% livre de chaves estáticas de longa duração** (Service Account Keys JSON). Em vez disso, o GitHub Actions utiliza **Workload Identity Federation (WIF)** através de tokens OIDC efêmeros restritos à branch `main`.
 
 ```mermaid
 sequenceDiagram
@@ -20,7 +20,7 @@ sequenceDiagram
     participant WIF as GCP Workload Identity Pool
     participant GCS as GCS Remote State Bucket
 
-    GHA->>STS: Envia GitHub JWT assinado (repo, branch, commit)
+    GHA->>STS: Envia GitHub JWT assinado (repo, main, commit)
     STS->>WIF: Valida claims e mapeia para Service Account do Deployer
     WIF-->>GHA: Retorna GCP Access Token temporário (vida útil de 1h)
     GHA->>GCS: Executa terraform init & plan com lock remoto no GCS
@@ -32,53 +32,37 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    subgraph PR_Phase["1. Pull Request (Todos os Ambientes)"]
+    subgraph PR_Phase["1. Pull Request (main)"]
         PR["Abertura de PR"] --> Format["terraform fmt -check -recursive"]
-        Format --> Validate["terraform validate (shared, staging, prod)"]
+        Format --> Validate["terraform validate (shared, production)"]
         Validate --> UnitTest["terraform test (unit_test.tftest.hcl com mocks)"]
     end
 
-    subgraph Staging_Phase["2. Push em develop (Staging Pipeline)"]
-        DevPush["Merge em develop"] --> WIFStaging["Autentica via GCP OIDC (Staging)"]
-        WIFStaging --> PlanStaging["terraform plan (roots/staging)"]
-        PlanStaging --> PublishSummary["Publica Plan no Job Summary"]
-    end
-
-    subgraph Prod_Phase["3. Push em main (Production Pipeline)"]
+    subgraph Prod_Phase["2. Push em main (Production Pipeline)"]
         MainPush["Merge em main"] --> WIFProd["Autentica via GCP OIDC (Production)"]
-        WIFProd --> PlanProd["terraform plan (roots/shared & roots/production)"]
+        WIFProd --> PlanProd["terraform plan (terraform/shared & terraform/production)"]
         PlanProd --> CheckApply{TERRAFORM_PRODUCTION_APPLY_ENABLED == true?}
-        CheckApply -->|Sim| ApplyProd["terraform apply -auto-approve tfplan"]
-        CheckApply -->|Não| LogPlanOnly["✅ Plan registrado com sucesso (Apply manual requerido)"]
+        CheckApply -->|Sim| ApplyProd["terraform apply -input=false tfplan"]
+        CheckApply -->|Não| LogPlanOnly["Plan/Apply condicionado ao opt-in"]
     end
 ```
 
 ---
 
-## 3. Detalhamento dos Workflows
+## 3. Detalhamento do Workflow `terraform-ci.yml`
 
-### 3.1 `terraform-ci.yml` (Validação de PR e Produção)
-- **Em Pull Requests:**
-  - `terraform fmt -check -recursive`: Garante formatação canônica HCL.
+- **Em Pull Requests para `main` (`terraform-validation`):**
+  - `terraform fmt -check -recursive terraform`: Garante formatação canônica HCL.
   - `terraform init -backend=false`: Inicializa módulos localmente sem consultar o storage remoto.
-  - `terraform validate`: Valida tipos, variáveis obrigatórias e referências nos 3 roots.
+  - `terraform validate`: Valida tipos, variáveis obrigatórias e referências nos 2 roots (`shared` e `production`).
   - `terraform test`: Executa asserções declarativas em `tests/unit_test.tftest.hcl` usando `mock_provider` nativo (consulte [terraform-testing-spec](../testing/terraform-testing-spec.md)).
   - **Segurança:** PRs **nunca** recebem tokens OIDC da GCP e não acessam o estado remoto.
 
-- **Em Push na branch `main` (Produção):**
-  - Conecta ao Workload Identity Pool do GCP.
-  - Inicializa o backend GCS em `gs://<project-id>-tfstate/roots/shared/` e `gs://<project-id>-tfstate/roots/production/`.
-  - Gera os planos binários de execução: `terraform plan -out=shared.tfplan` e `terraform plan -out=prod.tfplan`.
-  - **Trava de Segurança (Opt-In Apply):** A execução de `terraform apply` é estritamente condicionada à variável de repositório `TERRAFORM_PRODUCTION_APPLY_ENABLED == "true"`.
-
----
-
-### 3.2 `staging-pipeline.yml` (Homologação Contínua)
-- **Em Push na branch `develop` (Staging):**
-  - Conecta ao ambiente GCP de staging via OIDC.
-  - Gera o plano de mudanças para `roots/staging/`.
-  - Publica o relatório detalhado do `plan` no resumo do GitHub Actions (`$GITHUB_STEP_SUMMARY`).
-  - **Regra de Ouro:** O workflow de staging **nunca** executa apply automático destrutivo.
+- **Em Push na branch `main` (`terraform-apply`):**
+  - Condicionado a `vars.TERRAFORM_PRODUCTION_APPLY_ENABLED == 'true'`.
+  - Conecta ao Workload Identity Pool do GCP via OIDC.
+  - Inicializa os backends GCS em `gs://<project-id>-tfstate/terraform/shared/` e `gs://<project-id>-tfstate/terraform/production/`.
+  - Gera os planos binários e executa `terraform apply -input=false tfplan` em `shared` e `production`.
 
 ---
 
