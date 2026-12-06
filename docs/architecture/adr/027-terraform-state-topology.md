@@ -1,10 +1,14 @@
 # ADR-027: Topologia e Ownership dos States Terraform
 
 > **Categoria:** Decisões de Arquitetura (ADR)
-> **Status:** 🟢 Vigente
+> **Status:** 🟡 Emendada pela [ADR-033](033-github-flow-single-production.md) (Dezembro 2026)
 > **Data:** Agosto 2026
 > **Decisor:** Rafael
-> **Relacionados:** [ADR-025: Adoção de Terraform e GitOps](025-terraform-iac-architecture.md) · [ADR-026: Estratégia GitOps de Branching e Deploy](026-gitops-branching-and-deployment-strategy.md) · [Guia de Onboarding Terraform](../../guides/ops-troubleshooting/terraform-service-onboarding.md)
+> **Relacionados:** [ADR-025: Adoção de Terraform e GitOps](025-terraform-iac-architecture.md) · [ADR-026: Estratégia GitOps de Branching e Deploy](026-gitops-branching-and-deployment-strategy.md) · [ADR-033: GitHub Flow Puro e Produção Única](033-github-flow-single-production.md) · [Guia de Onboarding Terraform](../../guides/ops-troubleshooting/terraform-service-onboarding.md)
+
+> [!NOTE]
+> **Emenda Arquitetural (Dezembro 2026 — [ADR-033](033-github-flow-single-production.md)):**
+> O root e prefixo `terraform/staging` foram descomissionados com a adoção do ambiente único de produção. A topologia ativa passa a contar exclusivamente com dois roots e states independentes: `shared` (`terraform/shared`) e `production` (`terraform/production`).
 
 ---
 
