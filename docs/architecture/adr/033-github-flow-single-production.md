@@ -26,7 +26,7 @@ Adotamos **GitHub Flow puro** com **ambiente único persistente de nuvem (`Produ
 
 | Branch | Papel | Resultado após Merge |
 | :--- | :--- | :--- |
-| `main` | Branch principal única e sempre implantável | CI aprovada executa CD direto para **Production** (Cloud Run `wedding-backend`, Vercel Production, Neon `main`) e planos Terraform (`shared` + `production`). |
+| `main` | Branch principal única e sempre implantável | CI aprovada executa CD direto para **Production** (Cloud Run `wedding-backend`, Vercel Production, Neon `main`) e `terraform-apply` (`plan` + `apply` em `shared` e `production` condicionado a `TERRAFORM_PRODUCTION_APPLY_ENABLED == 'true'`). |
 | `feature/*`, `fix/*`, `docs/*`, `hotfix/*` | Branches curtas criadas a partir de `main` | Validação completa em Pull Request para `main` (sem credenciais OIDC e sem deploy). |
 
 ### 2.1 Infraestrutura Terraform (`shared` + `production`)

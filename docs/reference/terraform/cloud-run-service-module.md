@@ -17,7 +17,7 @@ O módulo **`gcp/cloud-run-service`** é responsável pela orquestração multi-
 flowchart TD
     subgraph Module["Módulo: gcp/cloud-run-service"]
         CR["1. google_cloud_run_v2_service
-        (Autoscaling 0..10 / Porta 8080)"]
+        (Autoscaling 0..20 / Porta 8080)"]
 
         SM["2. google_secret_manager_secret
         (DB, Django Key, SMTP Pass)"]
