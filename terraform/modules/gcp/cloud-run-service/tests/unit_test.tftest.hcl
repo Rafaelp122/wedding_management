@@ -3,18 +3,18 @@ mock_provider "cloudflare" {}
 mock_provider "vercel" {}
 
 variables {
-  environment                   = "staging"
-  service_name                  = "wedding-backend-staging"
-  database_secret_id            = "neon-database-staging"
-  django_secret_id              = "django-secret-staging"
-  email_smtp_password_secret_id = "email-smtp-password-staging"
-  r2_bucket_name                = "wedding-management-staging"
+  environment                   = "production"
+  service_name                  = "wedding-backend"
+  database_secret_id            = "neon-database"
+  django_secret_id              = "django-secret"
+  email_smtp_password_secret_id = "email-smtp-password"
+  r2_bucket_name                = "wedding-management-prod"
   cloudflare_account_id         = "dummy-cloudflare-account-id"
   deployer_email                = "deployer@example.com"
   runtime_email                 = "runtime@example.com"
   web_app_project_id            = "prj_dummy_web_app"
-  vercel_target                 = ["preview"]
-  vercel_git_branch             = "develop"
+  vercel_target                 = ["production"]
+  vercel_git_branch             = "main"
   initial_image                 = "us-central1-docker.pkg.dev/dummy-project/wedding-repo/wedding-api:test"
 }
 
@@ -72,6 +72,18 @@ run "validate_invalid_environment_rejection" {
 
   variables {
     environment = "invalid-env"
+  }
+
+  expect_failures = [
+    var.environment,
+  ]
+}
+
+run "validate_staging_environment_rejection" {
+  command = plan
+
+  variables {
+    environment = "staging"
   }
 
   expect_failures = [
