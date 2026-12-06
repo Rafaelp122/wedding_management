@@ -1,4 +1,4 @@
-name: "Continuous Deployment & Previews"
+name: "Continuous Deployment"
 
 on:
   workflow_call:
@@ -49,10 +49,10 @@ jobs:
     needs: [detect-changes]
     if: |
       (needs.detect-changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch') &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preview' }}
+    environment: Production
     permissions:
       contents: read
       id-token: write
@@ -65,17 +65,10 @@ jobs:
       - name: Set Target Environment & Service Name
         id: env
         run: |
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            echo "service=wedding-backend" >> "$GITHUB_OUTPUT"
-            echo "environment=production" >> "$GITHUB_OUTPUT"
-            echo "allowed_hosts=${{ vars.ALLOWED_HOSTS || 'api.simaceito.rafaelpdev.com.br\,simaceito.rafaelpdev.com.br\,app.simaceito.rafaelpdev.com.br\,api.simaceito.site\,simaceito.site\,www.simaceito.site\,app.simaceito.site\,.run.app\,localhost' }}" >> "$GITHUB_OUTPUT"
-            echo "cors_allowed_origins=${{ vars.CORS_ALLOWED_ORIGINS || 'https://simaceito.rafaelpdev.com.br\,https://app.simaceito.rafaelpdev.com.br\,https://simaceito.site\,https://www.simaceito.site\,https://app.simaceito.site' }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "service=wedding-backend-staging" >> "$GITHUB_OUTPUT"
-            echo "environment=staging" >> "$GITHUB_OUTPUT"
-            echo "allowed_hosts=${{ vars.STAGING_ALLOWED_HOSTS || '.run.app\,localhost' }}" >> "$GITHUB_OUTPUT"
-            echo "cors_allowed_origins=${{ vars.STAGING_CORS_ALLOWED_ORIGINS || 'https://wedding-web-app-staging.vercel.app\,https://wedding-landing-staging.vercel.app' }}" >> "$GITHUB_OUTPUT"
-          fi
+          echo "service=wedding-backend" >> "$GITHUB_OUTPUT"
+          echo "environment=production" >> "$GITHUB_OUTPUT"
+          echo "allowed_hosts=${{ vars.ALLOWED_HOSTS || 'api.simaceito.rafaelpdev.com.br\,simaceito.rafaelpdev.com.br\,app.simaceito.rafaelpdev.com.br\,api.simaceito.site\,simaceito.site\,www.simaceito.site\,app.simaceito.site\,.run.app\,localhost' }}" >> "$GITHUB_OUTPUT"
+          echo "cors_allowed_origins=${{ vars.CORS_ALLOWED_ORIGINS || 'https://simaceito.rafaelpdev.com.br\,https://app.simaceito.rafaelpdev.com.br\,https://simaceito.site\,https://www.simaceito.site\,https://app.simaceito.site' }}" >> "$GITHUB_OUTPUT"
 
       - name: Validate Secret Manager Configuration
         env:
@@ -176,10 +169,10 @@ jobs:
     needs: [detect-changes]
     if: |
       (needs.detect-changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch') &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preview' }}
+    environment: Production
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -195,38 +188,20 @@ jobs:
       - name: Install Vercel CLI
         run: pnpm add -g vercel@latest
 
-      - name: Set Vercel Env
-        id: env
-        run: |
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            echo "type=production" >> "$GITHUB_OUTPUT"
-            echo "flag=--prod" >> "$GITHUB_OUTPUT"
-            echo "git_branch_flag=" >> "$GITHUB_OUTPUT"
-          else
-            echo "type=preview" >> "$GITHUB_OUTPUT"
-            echo "flag=" >> "$GITHUB_OUTPUT"
-            echo "git_branch_flag=--git-branch=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Pull Vercel Environment Information
-        run: vercel pull --yes --environment=${{ steps.env.outputs.type }} ${{ steps.env.outputs.git_branch_flag }} --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_FRONTEND }}
 
       - name: Build Project Artifacts
-        run: vercel build ${{ steps.env.outputs.flag }} --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_FRONTEND }}
 
       - name: Deploy Artifacts to Vercel
-        run: |
-          deployment_url="$(vercel deploy --prebuilt ${{ steps.env.outputs.flag }} --token=${{ secrets.VERCEL_TOKEN }})"
-          printf '%s\n' "$deployment_url"
-          if [ "${{ github.ref }}" = "refs/heads/develop" ]; then
-            vercel alias set "$deployment_url" wedding-web-app-staging.vercel.app --token=${{ secrets.VERCEL_TOKEN }}
-          fi
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_FRONTEND }}
@@ -236,10 +211,10 @@ jobs:
     needs: [detect-changes]
     if: |
       (needs.detect-changes.outputs.landing == 'true' || github.event_name == 'workflow_dispatch') &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preview' }}
+    environment: Production
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -255,36 +230,20 @@ jobs:
       - name: Install Vercel CLI
         run: pnpm add -g vercel@latest
 
-      - name: Set Vercel Env
-        id: env
-        run: |
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            echo "type=production" >> "$GITHUB_OUTPUT"
-            echo "flag=--prod" >> "$GITHUB_OUTPUT"
-          else
-            echo "type=preview" >> "$GITHUB_OUTPUT"
-            echo "flag=" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Pull Vercel Environment Information
-        run: vercel pull --yes --environment=${{ steps.env.outputs.type }} --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_LANDING }}
 
       - name: Build Project Artifacts
-        run: vercel build ${{ steps.env.outputs.flag }} --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_LANDING }}
 
       - name: Deploy Artifacts to Vercel
-        run: |
-          deployment_url="$(vercel deploy --prebuilt ${{ steps.env.outputs.flag }} --token=${{ secrets.VERCEL_TOKEN }})"
-          printf '%s\n' "$deployment_url"
-          if [ "${{ github.ref }}" = "refs/heads/develop" ]; then
-            vercel alias set "$deployment_url" wedding-landing-staging.vercel.app --token=${{ secrets.VERCEL_TOKEN }}
-          fi
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_LANDING }}

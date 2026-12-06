@@ -2,7 +2,7 @@ name: "Documentation Quality CI & Deploy"
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
@@ -19,7 +19,7 @@ on:
       - 'landing/package.json'
       - 'justfile'
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
