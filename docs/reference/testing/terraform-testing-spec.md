@@ -48,7 +48,7 @@ run "verify_cloud_run_defaults" {
 
   variables {
     project_id   = "test-project-123"
-    environment  = "staging"
+    environment  = "production"
     service_name = "wedding-backend"
   }
 

@@ -43,7 +43,7 @@ flowchart TD
 
 | Variável | Tipo | Requerida | Padrão | Descrição & Validação |
 | :--- | :--- | :--- | :--- | :--- |
-| **`environment`** | `string` | Sim | - | Nome do ambiente (`staging` ou `production`). Validado via `contains()`. |
+| **`environment`** | `string` | Sim | - | Nome do ambiente (`production`). Validado via `contains()`. |
 | **`service_name`** | `string` | Sim | - | Nome do serviço Cloud Run v2 provisionado. |
 | **`gcp_region`** | `string` | Não | `"us-central1"` | Região geográfica no GCP para o Cloud Run. |
 | **`database_secret_id`** | `string` | Sim | - | ID do contêiner do segredo de banco de dados no Secret Manager. |
@@ -54,8 +54,8 @@ flowchart TD
 | **`deployer_email`** | `string` | Sim | - | E-mail da Service Account do deployer CI/CD. |
 | **`runtime_email`** | `string` | Sim | - | E-mail da Service Account de runtime do Cloud Run. |
 | **`web_app_project_id`** | `string` | Sim | - | ID do projeto SPA na Vercel para injeção de URL. |
-| **`vercel_target`** | `list(string)` | Sim | - | Ambientes Vercel de destino (`["production"]` ou `["preview"]`). |
-| **`vercel_git_branch`** | `string` | Não | `null` | Branch Git específica na Vercel para ambientes preview. |
+| **`vercel_target`** | `list(string)` | Sim | - | Ambientes Vercel de destino (`["production"]`). |
+| **`vercel_git_branch`** | `string` | Não | `null` | Branch Git específica na Vercel (ex.: `"main"`). |
 | **`initial_image`** | `string` | Sim | - | Imagem OCI de referência inicial para o primeiro deploy. |
 | **`max_concurrency`** | `number` | Não | `80` | Concorrência máxima de requisições simultâneas por container. |
 | **`tasks_backend`** | `string` | Não | `"db"` | Backend de processamento de tarefas em segundo plano. |
@@ -80,7 +80,7 @@ flowchart TD
 ### 4.1 `google_cloud_run_v2_service.wedding_api`
 - **Porta:** 8080.
 - **Ingress:** `INGRESS_TRAFFIC_ALL`.
-- **Autoscaling:** Escalonamento automático de `min_instance_count = 0` (zero cold cost em staging) até `max_instance_count = 10`.
+- **Autoscaling:** Escalonamento automático de `min_instance_count = 0` (escala a zero sem tráfego) até `max_instance_count = 20`.
 - **Concorrência:** 80 conexões HTTP por réplica.
 - **`lifecycle { ignore_changes }`:**
   ```hcl

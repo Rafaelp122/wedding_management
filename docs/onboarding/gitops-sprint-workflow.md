@@ -1,110 +1,76 @@
-# Tutorial: Fluxo de Trabalho por Sprints, Branches e GitOps
+# Tutorial: Fluxo GitOps, GitHub Flow e Deploy Contínuo
 
 > **Módulo:** Onboarding & Tutoriais | [onboarding-quickstart](onboarding-quickstart.md)
-> **Relacionados:** [onboarding-quickstart](onboarding-quickstart.md) | [ci-cd-pipeline-flow](../architecture/concepts/ci-cd-pipeline-flow.md) | [ADR-025](../architecture/adr/025-terraform-iac-architecture.md) | [ADR-026](../architecture/adr/026-gitops-branching-and-deployment-strategy.md)
+> **Relacionados:** [onboarding-quickstart](onboarding-quickstart.md) | [ci-cd-pipeline-flow](../architecture/concepts/ci-cd-pipeline-flow.md) | [ADR-025](../architecture/adr/025-terraform-iac-architecture.md) | [ADR-033](../architecture/adr/033-github-flow-single-production.md)
 
 ---
 
-## 1. Entenda as Branches e os Ambientes
+## 1. Entenda as Branches e o Ambiente Único
+
+O projeto adota **GitHub Flow puro** ([ADR-033](../architecture/adr/033-github-flow-single-production.md)), com apenas uma branch permanente (`main`) conectada diretamente ao ambiente de **Production**:
 
 | Branch | Uso | Resultado após o merge |
-|:---|:---|:---|
-| `main` | Código estável | CI aprovada chama o CD no Environment `Production`; Terraform planeja `shared` e `production`, com apply condicionado ao opt-in. |
-| `develop` | Integração da Sprint | CI aprovada chama o CD no Environment `Preview`; Terraform planeja `shared` e `staging`, sem aplicar. |
-| `feature/*`, `fix/*`, `docs/*` | Trabalho da Sprint, criado a partir de `develop` | Apenas validação no PR; nenhum deploy. |
-| `hotfix/*` | Correção urgente, criada a partir de `main` | Apenas validação no PR; o deploy ocorre depois do merge em `main`. |
+| :--- | :--- | :--- |
+| `main` | Branch principal única e sempre implantável | CI aprovada aciona o CD no Environment `Production` (`wedding-backend`, Vercel Production, Neon `main`); mudanças em `terraform/**` executam `plan` em `shared` e `production` (com `apply` condicionado ao opt-in). |
+| `feature/*`, `fix/*`, `docs/*`, `hotfix/*` | Trabalho diário ou correções urgentes, criadas a partir de `main` | Validação completa no Pull Request; nenhum deploy nem acesso a state remoto. |
 
-Os Environments `Preview` e `Production` armazenam somente identificadores e versões de secrets do GCP, além das configurações de cada destino. Os valores de `DATABASE_URL` e `SECRET_KEY` permanecem no Secret Manager.
+O Environment `Production` armazena somente identificadores e versões de secrets do GCP, além das configurações de destino. Os valores de `DATABASE_URL`, `SECRET_KEY` e `EMAIL_HOST_PASSWORD` permanecem no Secret Manager.
 
 ---
 
-## 2. Abra um PR para `develop`
+## 2. Crie sua Branch e Abra um PR para `main`
 
-Crie a branch da tarefa:
-
-```bash
-git switch develop
-git pull origin develop
-git switch -c feature/nome-da-funcionalidade
-```
-
-Depois de desenvolver e criar commits no padrão [Conventional Commits](../reference/architecture-standards/commit-convention-spec.md), publique a branch e abra o PR:
+Crie a branch da tarefa sempre a partir da `main` atualizada:
 
 ```bash
-git push -u origin feature/nome-da-funcionalidade
+git switch main
+git pull origin main
+git switch -c feat/nome-da-funcionalidade
 ```
 
-O PR executa, conforme os caminhos alterados:
+Antes de abrir o Pull Request, valide localmente com `just check-ci`. Em seguida, crie commits no padrão [Conventional Commits](../reference/architecture-standards/commit-convention-spec.md) e publique a branch:
 
-- Ruff format/lint, mypy, checks Django, migrations e Pytest no backend;
+```bash
+git push -u origin feat/nome-da-funcionalidade
+```
+
+O PR para `main` executa, conforme os caminhos alterados:
+
+- Ruff format/lint, mypy, Tach, checks Django, verificação de migrations e Pytest no backend;
 - lint, type-check, Vitest e `pnpm build` no frontend;
 - `astro check` e build da landing;
 - sincronização OpenAPI/Orval;
-- build da imagem Docker de produção, sem push, seguido de smoke test do container;
-- E2E em duas shards Playwright, somente Chromium;
-- revisão por IA a cada novo SHA;
-- para mudanças Terraform, apenas `fmt`, `init -backend=false` e `validate`.
+- build da imagem Docker de produção (sem push) seguido de smoke test do container;
+- E2E em duas shards Playwright (Chromium);
+- revisão automatizada de código a cada novo SHA;
+- para mudanças Terraform, `fmt -check`, `init -backend=false`, `validate` e `terraform test`.
 
 O PR não autentica no GCP, não acessa o state remoto, não comenta um plano Terraform e não faz deploy. Corrija todos os checks antes do merge.
 
 ---
 
-## 3. Faça o Merge em `develop`
+## 3. Validação de Migrações Arriscadas (Neon Branching Sob Demanda)
 
-O push resultante executa a CI novamente. Depois do sucesso de todos os gates, ela chama o workflow reutilizável de CD:
+Como não existe ambiente fixo de staging, o deploy em `main` aplica `python manage.py migrate --noinput` diretamente contra o banco Neon de produção antes de atualizar a revisão do Cloud Run.
 
-1. Alterações no backend publicam a imagem `wedding-api` no Artifact Registry, carregam os secrets da versão pinada, executam migrations e atualizam `wedding-backend-staging` no Cloud Run.
-2. Alterações no frontend ou landing fazem deploy de preview na Vercel.
-3. O Environment `Preview` seleciona as configurações do staging fixo; ele não representa um preview efêmero de PR.
-
-Separadamente, `staging-pipeline.yml` autentica via WIF e planeja os dois roots relevantes:
-
-```bash
-terraform -chdir=terraform/shared plan
-terraform -chdir=terraform/staging plan
-```
-
-Cada plano usa seu próprio prefixo GCS. O workflow de staging nunca executa `apply`.
-
-Valide a aplicação no ambiente Preview antes de promover a Sprint.
+- **Migrações aditivas/retrocompatíveis:** podem seguir o fluxo normal via `just check-ci` + PR em `main`.
+- **Migrações destrutivas ou de alto risco (rename/drop de coluna, backfills pesados):** crie uma branch efêmera no Neon a partir de `main` ([ADR-002](../architecture/adr/002-why-neon.md)), execute `migrate` localmente contra ela para validar duração e integridade, e apague a branch temporária após a validação.
 
 ---
 
-## 4. Promova a Sprint para Produção
-
-Abra um PR de `develop` para `main`. Ele repete os mesmos gates estáticos, builds e E2E do fluxo anterior. Mudanças em Terraform continuam recebendo somente validação local, sem comentário de plano e sem OIDC.
+## 4. Merge em `main` (Deploy Contínuo em Produção)
 
 Após aprovação e merge em `main`:
 
-1. a CI aprovada chama o CD no Environment `Production`;
-2. os componentes alterados são implantados; o backend atualiza `wedding-backend` no Cloud Run com a imagem `wedding-api`, e frontend/landing seguem para a Vercel;
-3. quando `terraform/**` ou o workflow Terraform mudou, `terraform-ci.yml` planeja `shared` e `production`; o apply permanece bloqueado até os imports convergirem e o opt-in ser habilitado manualmente.
+1. A CI (`ci-pr-validation.yml`) valida o commit resultante e chama o workflow reutilizável `cd-deploy.yml` no Environment `Production`.
+2. Os componentes alterados são implantados: o backend publica a imagem `wedding-api` no Artifact Registry, executa migrations e atualiza o serviço `wedding-backend` no Cloud Run; frontend e landing seguem para a Vercel Production.
+3. Quando `terraform/**` ou `.github/workflows/terraform-ci.yml` mudarem, `terraform-ci.yml` planeja `shared` e `production`; o `apply` só ocorre quando `TERRAFORM_PRODUCTION_APPLY_ENABLED == 'true'`.
+4. Atualizações de documentação disparam `docs-ci.yml` para publicar no GitHub Pages (`gh-pages`).
 
-As operações Terraform remotas são serializadas pelo grupo `terraform-remote-state`; os states permanecem separados por prefixo.
-
----
-
-## 5. Faça um Hotfix
-
-Crie o hotfix a partir de `main`:
-
-```bash
-git switch main
-git pull origin main
-git switch -c hotfix/corrige-login-google
-```
-
-Abra o PR para `main`. O deploy só acontece após aprovação, merge e sucesso da CI. Em seguida, sincronize `develop`:
-
-```bash
-git switch develop
-git pull origin develop
-git merge main
-git push origin develop
-```
+As operações Terraform remotas são serializadas pelo grupo `terraform-remote-state`; os states permanecem separados por prefixo (`shared` e `production`).
 
 ---
 
-## 6. Execute um Deploy Manual
+## 5. Execute um Deploy Manual de Recuperação
 
-Use `workflow_dispatch` de `cd-deploy.yml` apenas para recuperação operacional. Selecione `main` ou `develop`; outras branches não executam jobs de deploy. A execução manual implanta backend, frontend e landing, mantendo os Environments e secrets pinados da branch escolhida.
+Use `workflow_dispatch` de `cd-deploy.yml` apenas para recuperação operacional em `main`. A execução manual implanta backend, frontend e landing usando os secrets e configurações do Environment `Production`.

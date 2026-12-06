@@ -1,7 +1,7 @@
 # Arquitetura & System Design da Plataforma
 
 > **Categoria:** Arquitetura (System Design & Decision Records)
-> **Relacionados:** [Modelagem de Negócio & Visão](business-vision.md) | [Especificação de Requisitos (SRS)](requirements.md) | [Topologia de Domínios](domains/index.md) | [Catálogo de Regras de Negócio](business-rules/index.md) | [Índice de ADRs (001–031)](adr/README.md) | [Racional de Design System](concepts/design-system-rationale.md)
+> **Relacionados:** [Modelagem de Negócio & Visão](business-vision.md) | [Especificação de Requisitos (SRS)](requirements.md) | [Topologia de Domínios](domains/index.md) | [Catálogo de Regras de Negócio](business-rules/index.md) | [Índice de ADRs (001–033)](adr/README.md) | [Racional de Design System](concepts/design-system-rationale.md)
 
 <p class="mdx-hero__subtitle" style="font-size: 1.15rem; font-weight: 500; color: var(--md-default-fg-color--light); margin-top: -0.5rem; margin-bottom: 1.5rem;">
 Hub executivo de engenharia, topologia de microsserviços e padrões de projeto do Wedding Management System.
@@ -200,9 +200,9 @@ A arquitetura do **Wedding Management System** foi construída sobre princípios
 
     ---
 
-    Infraestrutura declarativa multi-cloud gerenciada via Terraform com isolamento de states (`shared`, `staging`, `production`) e pipelines automatizados no GitHub Actions.
+    Infraestrutura declarativa multi-cloud gerenciada via Terraform com isolamento de states (`shared`, `production`) e pipelines automatizados em `main` no GitHub Actions.
 
-    [:octicons-arrow-right-24: Pipeline CI/CD](concepts/ci-cd-pipeline-flow.md) · [:octicons-shield-check-24: ADR-025](adr/025-terraform-iac-architecture.md) · [:octicons-shield-check-24: ADR-027](adr/027-terraform-state-topology.md)
+    [:octicons-arrow-right-24: Pipeline CI/CD](concepts/ci-cd-pipeline-flow.md) · [:octicons-shield-check-24: ADR-025](adr/025-terraform-iac-architecture.md) · [:octicons-shield-check-24: ADR-027](adr/027-terraform-state-topology.md) · [:octicons-shield-check-24: ADR-033](adr/033-github-flow-single-production.md)
 
 </div>
 
@@ -231,7 +231,7 @@ Para uma navegação aprofundada em cada bounded context, consulte a [Topologia 
 ---
 
 <a id="catalogo-de-decisoes-arquiteturais-adrs-001031"></a>
-## Catálogo de Decisões Arquiteturais (ADRs 001–031)
+## Catálogo de Decisões Arquiteturais (ADRs 001–033)
 
 Todas as decisões arquiteturais fundamentais, alternativas descartadas e trade-offs técnicos são registrados formalmente em **Architecture Decision Records (ADRs)** com numeração sequencial imutável.
 
@@ -242,14 +242,15 @@ Todas as decisões arquiteturais fundamentais, alternativas descartadas e trade-
     | ADR | Título & Decisão | Trade-off / Racional | Status |
     | :--- | :--- | :--- | :--- |
     | **[ADR-001](adr/001-why-cloud-run.md)** | **Cloud Run para Backend Django** | Hospedagem serverless com escala a zero, custos proporcionais ao tráfego e suporte nativo a containers OCI. | `Aceita` |
-    | **[ADR-002](adr/002-why-neon.md)** | **Neon Serverless PostgreSQL** | Suporte a Database Branching por ambiente de homologação, autoscaling e alta confiabilidade transacional. | `Aceita` |
+    | **[ADR-002](adr/002-why-neon.md)** | **Neon Serverless PostgreSQL** | Suporte a Database Branching sob demanda, autoscaling e alta confiabilidade transacional. | `Aceita` |
     | **[ADR-003](adr/003-why-r2.md)** | **Cloudflare R2 Storage** | Armazenamento de PDFs e anexos com custo zero de transferência (egress) e alta compatibilidade com AWS S3 API. | `Aceita` |
     | **[ADR-004](adr/004-presigned-urls.md)** | **Upload Direto via Presigned URLs** | Upload seguro de arquivos direto do browser para o R2, evitando sobrecarga de I/O e processamento no backend Django. | `Aceita` |
     | **[ADR-005](adr/005-oidc-scheduler.md)** | **Cloud Scheduler & OIDC** | Automação de tarefas cron através de requisições HTTPS autenticadas por OIDC Service Accounts do GCP. | `Aceita` |
     | **[ADR-020](adr/020-storage-service-abstraction.md)** | **StorageService Abstraction** | Abstração da camada de armazenamento com injeção de dependência para isolar a API de provedores específicos. | `Aceita` |
-    | **[ADR-025](adr/025-terraform-iac-architecture.md)** | **Terraform IaC & GitOps** | Provisionamento declarativo de toda a infraestrutura multi-cloud (GCP + Cloudflare + Neon) via Terraform. | `Aceita` |
-    | **[ADR-026](adr/026-gitops-branching-and-deployment-strategy.md)** | **Estratégia de Branches & Staging** | Modelo de branches (`main`/`develop`), deploy contínuo em ambientes isolados e validação por Sprints. | `Aceita` |
-    | **[ADR-027](adr/027-terraform-state-topology.md)** | **Topologia de States Terraform** | Separação física de states (`shared`, `staging`, `production`) no GCS para evitar acoplamento de blast radius. | `Aceita` |
+    | **[ADR-025](adr/025-terraform-iac-architecture.md)** | **Terraform IaC & GitOps** | Provisionamento declarativo da infraestrutura multi-cloud (GCP + Cloudflare + Vercel) via Terraform. | `Emendada` |
+    | **[ADR-026](adr/026-gitops-branching-and-deployment-strategy.md)** | **Estratégia de Branches & Staging** | Modelo anterior (`main`/`develop`) com staging fixo, superado pela ADR-033. | `Superada` |
+    | **[ADR-027](adr/027-terraform-state-topology.md)** | **Topologia de States Terraform** | Separação física de states (`shared`, `production`) no GCS para isolar o blast radius. | `Emendada` |
+    | **[ADR-033](adr/033-github-flow-single-production.md)** | **GitHub Flow Puro & Produção Única** | Fluxo único em `main`, descomissionamento de staging e validação de schema via Neon branching efêmero. | `Aceita` |
 
 === "Backend, Segurança & Integridade"
 
