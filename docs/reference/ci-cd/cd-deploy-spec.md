@@ -9,16 +9,15 @@
 
 O workflow **`cd-deploy.yml`** é responsável pela entrega contínua (CD) da aplicação nas plataformas **Google Cloud Run**, **Neon Database** e **Vercel**.
 
-Ele é invocado de forma automática via `workflow_call` após o sucesso do `ci-pr-validation.yml` em `develop` ou `main`, ou manualmente via `workflow_dispatch`.
+Ele é invocado de forma automática via `workflow_call` após o sucesso do `ci-pr-validation.yml` em `main`, ou manualmente via `workflow_dispatch`.
 
 ---
 
-## 2. Ambientes de Deployment
+## 2. Ambiente de Deployment
 
 | Branch Target | GitHub Environment | Target Cloud Run | Target Vercel | Neon DB Target |
-|:---|:---|:---|:---|:---|
-| `develop` | `Preview` (Staging) | `wedding-backend-staging` | Staging Alias | `staging` branch |
-| `main` | `Production` | `wedding-backend-prod` | Production Domain | `main` (production) |
+| :--- | :--- | :--- | :--- | :--- |
+| `main` | `Production` | `wedding-backend` | Production Domain | `main` (production) |
 
 ---
 

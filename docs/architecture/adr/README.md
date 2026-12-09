@@ -54,11 +54,11 @@ Esta pasta reúne todos os **Architecture Decision Records (ADRs)** do Wedding M
 - **[ADR-004: Presigned URLs](004-presigned-urls.md)** 🟢 — Upload direto e seguro de contratos para o R2 sem sobrecarregar o backend.
 - **[ADR-005: Cloud Scheduler & OIDC](005-oidc-scheduler.md)** 🟢 — Automação de tarefas cron via requisições autenticadas por OIDC Service Accounts.
 - **[ADR-020: StorageService Abstraction](020-storage-service-abstraction.md)** 🟢 — Camada de abstração e injeção de dependência de serviço de storage.
-- **[ADR-025: Terraform & GitOps](025-terraform-iac-architecture.md)** 🟢 — Infraestrutura como código (IaC), ownership e automação GitOps multi-cloud.
-- **[ADR-026: Estratégia de Branches & Staging](026-gitops-branching-and-deployment-strategy.md)** 🟢 — Modelo de branches (`main`/`develop`), homologação privada e ciclo por Sprints.
-- **[ADR-027: Topologia dos States Terraform](027-terraform-state-topology.md)** 🟢 — States isolados de `shared`, `staging` e `production`, com adoção sem recriação.
+- **[ADR-025: Terraform & GitOps](025-terraform-iac-architecture.md)** 🟡 *(Emendada)* — Infraestrutura como código (IaC), ownership e automação GitOps multi-cloud (emendada pela [ADR-033](033-github-flow-single-production.md)).
+- **[ADR-027: Topologia dos States Terraform](027-terraform-state-topology.md)** 🟡 *(Emendada)* — States isolados de `shared` e `production` (root `staging` descontinuado pela [ADR-033](033-github-flow-single-production.md)).
 - **[ADR-029: Modern Task Runner (Just)](029-modern-task-runner-just.md)** 🟢 — Adoção do Just e PoeThePoet para orquestração unificada multiplataforma.
 - **[ADR-032: Lazy Imports + Granian WSGI](032-lazy-imports-granian-wsgi.md)** 🟢 — Imports pesados sob demanda e runtime Rust em modo WSGI para reduzir cold start no Cloud Run.
+- **[ADR-033: GitHub Flow Puro & Produção Única](033-github-flow-single-production.md)** 🟢 — Simplificação para branch principal única (`main`), ambiente único de produção e Neon branching sob demanda.
 
 ---
 
@@ -74,6 +74,7 @@ As decisões abaixo cumpriram papel fundamental nas fases iniciais da plataforma
 | **[ADR-011: BaseModel full_clean](011-basemodel-save-full-clean.md)** | 🟢 Consolidada | **[ADR-030](030-rich-domain-model-service-layer.md)** | Incorporada formalmente como o Nível 2 (Invariantes de Domínio) na arquitetura Rich Domain Model. |
 | **[ADR-015: (Proposta Legada)](README.md)** | ⚪ Descontinuada | *Nenhum* | Proposta preliminar descartada na fase inicial do projeto. Numeração preservada por integridade. |
 | **[ADR-019: Tenant Validation](019-tenant-validation-service-layer.md)** | 🟡 Consolidada | **[ADR-016](016-pragmatic-multi-tenancy.md)** | O helper `validate_tenant_ownership` foi incorporado como o Pilar 4 do modelo pragmático da ADR-016. |
+| **[ADR-026: Estratégia de Branches & Staging](026-gitops-branching-and-deployment-strategy.md)** | 🟡 Superada | **[ADR-033](033-github-flow-single-production.md)** | O fluxo com `develop` e ambiente fixo de staging foi substituído por GitHub Flow puro (`main`) e produção única para reduzir sobrecarga operacional em projeto solo. |
 | **[ADR-028: Diátaxis & Notas Atômicas](028-diataxis-atomic-notes.md)** | 🟡 Emendada | **[ADR-030](030-rich-domain-model-service-layer.md)** / Emenda 2 | Emenda 1: eliminação de code-drift em transclusões. Emenda 2: transição para MkDocs-First, abolição de MOCs intermediários e consolidação em Hubs de Domínio Ricos. |
 
 ---
