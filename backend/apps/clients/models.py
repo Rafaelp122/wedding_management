@@ -30,11 +30,13 @@ class Client(TenantModel):
     notes = models.TextField("Observações", blank=True, default="")
 
     class Meta:
+        base_manager_name = "unscoped"
         db_table = "clients"
         verbose_name = "Cliente"
         verbose_name_plural = "Clientes"
         ordering = ["name"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "name"]),
             models.Index(fields=["company", "cpf"]),
             models.Index(fields=["company", "email"]),

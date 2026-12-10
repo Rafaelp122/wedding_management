@@ -194,6 +194,7 @@ module = [
     "apps.core.tests.test_cascade_delete_safety",
     "apps.tenants.tests.test_services",
     "apps.tenants.tests.test_managers",
+    "apps.tenants.tests.test_context_and_scoping",
     "apps.finances.tests.test_managers",
     "apps.core.tests.test_storage_service",
     "apps.core.tests.test_cache_fallback",

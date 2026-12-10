@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.core.exceptions import BusinessRuleViolation
 from apps.core.mixins import WeddingOwnedMixin
 from apps.tenants.models import TenantModel
-from apps.weddings.managers import WeddingQuerySet
+from apps.weddings.managers import WeddingManager
 
 
 def validate_future_date(value: date) -> None:
@@ -29,7 +29,7 @@ class Wedding(TenantModel):
     invariantes de data, dados do contratante e template de cronograma.
     """
 
-    objects = WeddingQuerySet.as_manager()  # type: ignore[assignment,misc]
+    objects = WeddingManager()  # type: ignore[misc]
 
     class StatusChoices(models.TextChoices):
         PROPOSAL = "PROPOSAL", "Proposta"
@@ -120,10 +120,12 @@ class Wedding(TenantModel):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         verbose_name = "Casamento"
         verbose_name_plural = "Casamentos"
         ordering = ["-date"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "status"]),
             models.Index(fields=["date"]),
             models.Index(fields=["status"]),
@@ -450,11 +452,13 @@ class WeddingClient(TenantModel, WeddingOwnedMixin):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         db_table = "wedding_participants"
         verbose_name = "Participante do Casamento"
         verbose_name_plural = "Participantes do Casamento"
         unique_together = [("wedding", "client", "role")]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "wedding"]),
             models.Index(fields=["wedding", "role"]),
             models.Index(fields=["client"]),

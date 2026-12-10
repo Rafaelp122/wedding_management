@@ -246,7 +246,7 @@ class TaskService:
                 due_date__lte=threshold_date,
             )
         else:
-            tasks = Task.objects.filter(
+            tasks = Task.unscoped.filter(
                 company__is_active=True,
                 is_completed=False,
                 due_date__isnull=False,

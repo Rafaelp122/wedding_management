@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from django.db.models import Count, Q
 
@@ -56,11 +56,13 @@ class SupplierQuerySet(TenantQuerySet["Supplier"]):
 class SupplierManager(TenantManager["Supplier"]):
     """Manager com suporte a isolamento de tenant e métodos utilitários de fornecedor."""
 
+    _queryset_class = SupplierQuerySet
+
     def get_queryset(self) -> SupplierQuerySet:
-        return SupplierQuerySet(self.model, using=self._db)
+        return cast(SupplierQuerySet, super().get_queryset())
 
     def for_tenant(self, company: Company) -> SupplierQuerySet:
-        return self.get_queryset().for_tenant(company)
+        return cast(SupplierQuerySet, super().for_tenant(company))
 
     def search(self, query: str) -> SupplierQuerySet:
         return self.get_queryset().search(query)

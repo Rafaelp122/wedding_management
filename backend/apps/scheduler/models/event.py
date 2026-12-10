@@ -6,14 +6,14 @@ from django.db import models
 
 from apps.core.exceptions import BusinessRuleViolation
 from apps.core.mixins import WeddingOwnedMixin
-from apps.scheduler.managers import EventQuerySet
+from apps.scheduler.managers import EventManager
 from apps.tenants.models import TenantModel
 
 
 class Event(TenantModel, WeddingOwnedMixin):
     """Modelo que representa um evento/compromisso no calendário."""
 
-    objects = EventQuerySet.as_manager()  # type: ignore[assignment,misc]
+    objects = EventManager()  # type: ignore[misc]
 
     class TypeChoices(models.TextChoices):
         """Tipos de eventos disponíveis no calendário."""
@@ -74,10 +74,12 @@ class Event(TenantModel, WeddingOwnedMixin):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         verbose_name = "Evento"
         verbose_name_plural = "Eventos"
         ordering = ["start_time"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "start_time"]),
             models.Index(fields=["wedding", "start_time"]),
             models.Index(fields=["event_type"]),

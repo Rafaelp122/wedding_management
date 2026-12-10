@@ -15,7 +15,7 @@ Destaques Técnicos:
 import factory
 
 from apps.users.tests.factories import UserFactory
-from apps.weddings.models import Wedding
+from apps.weddings.models import Wedding, WeddingClient
 
 
 class WeddingFactory(factory.django.DjangoModelFactory):
@@ -54,3 +54,20 @@ class CompletedWeddingFactory(WeddingFactory):
 
     date = factory.Faker("past_date")
     status = Wedding.StatusChoices.COMPLETED
+
+
+class WeddingClientFactory(factory.django.DjangoModelFactory):
+    """Fábrica para participação de clientes em casamentos (WeddingClient)."""
+
+    class Meta:
+        model = WeddingClient
+
+    wedding = factory.SubFactory(WeddingFactory)
+    company = factory.SelfAttribute("wedding.company")
+    client = factory.SubFactory(
+        "apps.clients.tests.factories.ClientFactory",
+        company=factory.SelfAttribute("..company"),
+    )
+    role = WeddingClient.RoleChoices.BRIDE
+    is_primary_signatory = False
+    notes = ""

@@ -14,7 +14,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 
-from apps.contracts.managers import ContractAddendumQuerySet
+from apps.contracts.managers import ContractAddendumManager
 from apps.contracts.mixins import SignableDocumentMixin
 from apps.core.mixins import WeddingOwnedMixin
 from apps.core.validators import MaxFileSizeValidator
@@ -27,7 +27,7 @@ class ContractAddendum(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
     Vinculada exclusivamente a um contrato principal de forma acíclica.
     """
 
-    objects = ContractAddendumQuerySet.as_manager()  # type: ignore[assignment,misc]
+    objects = ContractAddendumManager()  # type: ignore[misc]
 
     class StatusChoices(models.TextChoices):
         PENDING = "PENDING", "Pendente"
@@ -88,11 +88,13 @@ class ContractAddendum(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
     }
 
     class Meta:
+        base_manager_name = "unscoped"
         db_table = "contract_addendums"
         verbose_name = "Termo Aditivo"
         verbose_name_plural = "Termos Aditivos"
         ordering = ["-created_at"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "wedding"]),
             models.Index(fields=["contract"]),
             models.Index(fields=["status"]),
