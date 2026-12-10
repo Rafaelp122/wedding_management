@@ -89,6 +89,7 @@ class Supplier(TenantModel):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         # Tabela física preservada do Bounded Context original (logistics_supplier)
         # para garantir ZERO migração de dados ou downtime no Postgres.
         db_table = "logistics_supplier"
@@ -96,6 +97,7 @@ class Supplier(TenantModel):
         verbose_name_plural = "Fornecedores"
         ordering = ["name"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "name"]),
             models.Index(fields=["is_active"]),
             models.Index(fields=["city", "state"]),

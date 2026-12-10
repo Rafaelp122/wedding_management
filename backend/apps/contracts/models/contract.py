@@ -15,7 +15,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 
-from apps.contracts.managers import ContractQuerySet
+from apps.contracts.managers import ContractManager
 from apps.contracts.mixins import SignableDocumentMixin
 from apps.core.exceptions import BusinessRuleViolation
 from apps.core.mixins import WeddingOwnedMixin
@@ -31,7 +31,7 @@ class Contract(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
     quanto contratos com prestadores logísticos externos (SUPPLIER).
     """
 
-    objects = ContractQuerySet.as_manager()  # type: ignore[assignment,misc]
+    objects = ContractManager()  # type: ignore[misc]
 
     class ContractTypeChoices(models.TextChoices):
         PLANNER = "PLANNER", "Assessoria"
@@ -182,11 +182,13 @@ class Contract(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
     }
 
     class Meta:
+        base_manager_name = "unscoped"
         db_table = "contracts"
         verbose_name = "Contrato"
         verbose_name_plural = "Contratos"
         ordering = ["-created_at"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "wedding"]),
             models.Index(fields=["company", "contract_type"]),
             models.Index(fields=["status"]),

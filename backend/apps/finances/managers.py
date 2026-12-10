@@ -7,13 +7,13 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
 from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 
-from apps.tenants.managers import TenantManager, TenantQuerySet
+from apps.tenants.managers import TenantManager, WeddingOwnedQuerySet
 
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from apps.weddings.models import Wedding
 
 
-class BudgetQuerySet(TenantQuerySet["Budget"]):
+class BudgetQuerySet(WeddingOwnedQuerySet["Budget"]):
     """QuerySet customizado para Budget com métodos encadeáveis."""
 
     def with_total_spent(self) -> BudgetQuerySet:
@@ -34,7 +34,10 @@ class BudgetQuerySet(TenantQuerySet["Budget"]):
         from apps.finances.models.installment import Installment
 
         allocated_subquery = Subquery(
-            BudgetCategory.objects.filter(budget_id=OuterRef("pk"))
+            BudgetCategory.objects.filter(
+                company=OuterRef("company"),
+                budget_id=OuterRef("pk"),
+            )
             .values("budget_id")
             .annotate(total=Sum("allocated_budget"))
             .values("total")[:1]
@@ -53,37 +56,17 @@ class BudgetQuerySet(TenantQuerySet["Budget"]):
             ),
         )
 
-    def for_wedding(
-        self, wedding: Wedding | UUID | str | int | None = None
-    ) -> BudgetQuerySet:
-        """
-        Filtra orçamentos associados a um casamento específico.
-
-        Args:
-            wedding: Instância de Wedding, UUID, string ou id numérico.
-
-        Returns:
-            BudgetQuerySet filtrado pelo casamento.
-        """
-        if not wedding:
-            return self
-        if hasattr(wedding, "_meta"):
-            return self.filter(wedding=wedding)  # type: ignore[misc]
-        if hasattr(wedding, "uuid"):
-            return self.filter(wedding__uuid=wedding.uuid)
-        if isinstance(wedding, int):
-            return self.filter(wedding_id=wedding)
-        return self.filter(wedding__uuid=wedding)
-
 
 class BudgetManager(TenantManager["Budget"]):
     """Manager customizado para Budget."""
 
+    _queryset_class = BudgetQuerySet
+
     def get_queryset(self) -> BudgetQuerySet:
-        return BudgetQuerySet(self.model, using=self._db)
+        return cast(BudgetQuerySet, super().get_queryset())
 
     def for_tenant(self, company: Company) -> BudgetQuerySet:
-        return self.get_queryset().filter(company=company)
+        return cast(BudgetQuerySet, super().for_tenant(company))
 
     def with_total_spent(self) -> BudgetQuerySet:
         """Anota cada orçamento com o total geral pago."""
@@ -96,7 +79,7 @@ class BudgetManager(TenantManager["Budget"]):
         return self.get_queryset().for_wedding(wedding)
 
 
-class BudgetCategoryQuerySet(TenantQuerySet["BudgetCategory"]):
+class BudgetCategoryQuerySet(WeddingOwnedQuerySet["BudgetCategory"]):
     """QuerySet customizado para BudgetCategory com métodos encadeáveis."""
 
     def with_total_spent(self) -> BudgetCategoryQuerySet:
@@ -141,37 +124,17 @@ class BudgetCategoryQuerySet(TenantQuerySet["BudgetCategory"]):
             return self.filter(budget_id=budget)
         return self.filter(budget__uuid=budget)
 
-    def for_wedding(
-        self, wedding: Wedding | UUID | str | int | None = None
-    ) -> BudgetCategoryQuerySet:
-        """
-        Filtra categorias pertencentes a um casamento específico.
-
-        Args:
-            wedding: Instância de Wedding, UUID, string ou id numérico.
-
-        Returns:
-            BudgetCategoryQuerySet filtrado pelo casamento.
-        """
-        if not wedding:
-            return self
-        if hasattr(wedding, "_meta"):
-            return self.filter(wedding=wedding)  # type: ignore[misc]
-        if hasattr(wedding, "uuid"):
-            return self.filter(wedding__uuid=wedding.uuid)
-        if isinstance(wedding, int):
-            return self.filter(wedding_id=wedding)
-        return self.filter(wedding__uuid=wedding)
-
 
 class BudgetCategoryManager(TenantManager["BudgetCategory"]):
     """Manager customizado para BudgetCategory."""
 
+    _queryset_class = BudgetCategoryQuerySet
+
     def get_queryset(self) -> BudgetCategoryQuerySet:
-        return BudgetCategoryQuerySet(self.model, using=self._db)
+        return cast(BudgetCategoryQuerySet, super().get_queryset())
 
     def for_tenant(self, company: Company) -> BudgetCategoryQuerySet:
-        return self.get_queryset().filter(company=company)
+        return cast(BudgetCategoryQuerySet, super().for_tenant(company))
 
     def with_total_spent(self) -> BudgetCategoryQuerySet:
         """Anota cada categoria com o total pago (soma de parcelas PAID)."""
@@ -190,7 +153,7 @@ class BudgetCategoryManager(TenantManager["BudgetCategory"]):
         return self.get_queryset().for_wedding(wedding)
 
 
-class ExpenseQuerySet(TenantQuerySet["Expense"]):
+class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
     """QuerySet customizado para Expense com métodos encadeáveis."""
 
     def with_details(self) -> ExpenseQuerySet:
@@ -246,28 +209,6 @@ class ExpenseQuerySet(TenantQuerySet["Expense"]):
             return self.filter(category_id=category)
         return self.filter(category__uuid=category)
 
-    def for_wedding(
-        self, wedding: Wedding | UUID | str | int | None = None
-    ) -> ExpenseQuerySet:
-        """
-        Filtra despesas associadas a um casamento específico.
-
-        Args:
-            wedding: Instância de Wedding, UUID, string ou id numérico.
-
-        Returns:
-            ExpenseQuerySet filtrado pelo casamento.
-        """
-        if not wedding:
-            return self
-        if hasattr(wedding, "_meta"):
-            return self.filter(wedding=wedding)  # type: ignore[misc]
-        if hasattr(wedding, "uuid"):
-            return self.filter(wedding__uuid=wedding.uuid)
-        if isinstance(wedding, int):
-            return self.filter(wedding_id=wedding)
-        return self.filter(wedding__uuid=wedding)
-
     def in_date_range(
         self,
         start_date: date | datetime | None = None,
@@ -300,11 +241,13 @@ class ExpenseQuerySet(TenantQuerySet["Expense"]):
 class ExpenseManager(TenantManager["Expense"]):
     """Manager customizado para Expense."""
 
+    _queryset_class = ExpenseQuerySet
+
     def get_queryset(self) -> ExpenseQuerySet:
-        return ExpenseQuerySet(self.model, using=self._db)
+        return cast(ExpenseQuerySet, super().get_queryset())
 
     def for_tenant(self, company: Company) -> ExpenseQuerySet:
-        return self.get_queryset().filter(company=company)
+        return cast(ExpenseQuerySet, super().for_tenant(company))
 
     def with_details(self) -> ExpenseQuerySet:
         """Anota cada despesa com contagem de parcelas e valores totais."""
@@ -333,7 +276,7 @@ class ExpenseManager(TenantManager["Expense"]):
         )
 
 
-class InstallmentQuerySet(TenantQuerySet["Installment"]):
+class InstallmentQuerySet(WeddingOwnedQuerySet["Installment"]):
     """QuerySet customizado para Installment com métodos encadeáveis."""
 
     def pending(self) -> InstallmentQuerySet:
@@ -411,28 +354,6 @@ class InstallmentQuerySet(TenantQuerySet["Installment"]):
             qs = qs.filter(due_date__lte=end_date)
         return qs
 
-    def for_wedding(
-        self, wedding: Wedding | UUID | str | int | None = None
-    ) -> InstallmentQuerySet:
-        """
-        Filtra parcelas associadas a um casamento específico.
-
-        Args:
-            wedding: Instância de Wedding, UUID, string ou id numérico.
-
-        Returns:
-            InstallmentQuerySet filtrado pelo casamento.
-        """
-        if not wedding:
-            return self
-        if hasattr(wedding, "_meta"):
-            return self.filter(wedding=wedding)  # type: ignore[misc]
-        if hasattr(wedding, "uuid"):
-            return self.filter(wedding__uuid=wedding.uuid)
-        if isinstance(wedding, int):
-            return self.filter(wedding_id=wedding)
-        return self.filter(wedding__uuid=wedding)
-
     def for_expense(
         self, expense: Expense | UUID | str | int | None = None
     ) -> InstallmentQuerySet:
@@ -459,11 +380,13 @@ class InstallmentQuerySet(TenantQuerySet["Installment"]):
 class InstallmentManager(TenantManager["Installment"]):
     """Manager customizado para Installment."""
 
+    _queryset_class = InstallmentQuerySet
+
     def get_queryset(self) -> InstallmentQuerySet:
-        return InstallmentQuerySet(self.model, using=self._db)
+        return cast(InstallmentQuerySet, super().get_queryset())
 
     def for_tenant(self, company: Company) -> InstallmentQuerySet:
-        return self.get_queryset().filter(company=company)
+        return cast(InstallmentQuerySet, super().for_tenant(company))
 
     def pending(self) -> InstallmentQuerySet:
         """Filtra parcelas com status pendente (PENDING)."""

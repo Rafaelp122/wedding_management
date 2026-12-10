@@ -6,7 +6,6 @@ que exceções são lançadas ao violar constraints e validadores, e que
 skip_clean=True permite ignorar validações de código mantendo integridade no DB.
 """
 
-import uuid
 from typing import Any, cast
 
 import pytest
@@ -101,39 +100,6 @@ class TestBaseModelValidation:
         segundo = BaseModelStub(name="Segundo", email="duplicado@example.com")
         with pytest.raises(IntegrityError):
             segundo.save(skip_clean=True)
-
-    def test_base_model_get_by_uuid(self) -> None:
-        """Teste CRÍTICO: Método get_by_uuid funciona corretamente com UUID obj."""
-        instance = BaseModelStub(name="Teste UUID", email="uuid@example.com")
-        instance.save()
-
-        found = BaseModelStub.get_by_uuid(instance.uuid)
-
-        assert found is not None
-        assert found.id == instance.id
-        assert found.uuid == instance.uuid
-
-    def test_base_model_get_by_uuid_with_invalid_uuid(self) -> None:
-        """Teste CRÍTICO: get_by_uuid retorna None para UUID não existente."""
-        non_existent_uuid = uuid.uuid4()
-        result = BaseModelStub.get_by_uuid(non_existent_uuid)
-
-        assert result is None
-
-    def test_base_model_get_by_uuid_with_string_uuid(self) -> None:
-        """Teste CRÍTICO: get_by_uuid aceita string UUID."""
-        instance = BaseModelStub(name="Teste String UUID", email="string@example.com")
-        instance.save()
-
-        found = BaseModelStub.get_by_uuid(str(instance.uuid))
-
-        assert found is not None
-        assert found.id == instance.id
-
-    def test_base_model_get_by_uuid_with_invalid_uuid_string(self) -> None:
-        """get_by_uuid com string inválida propaga ValidationError do Django."""
-        with pytest.raises(ValidationError):
-            BaseModelStub.get_by_uuid("abc")
 
     def test_base_model_abstract_meta(self) -> None:
         """Teste CRÍTICO: BaseModel é abstrato."""

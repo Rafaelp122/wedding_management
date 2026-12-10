@@ -44,11 +44,13 @@ class Expense(TenantModel, WeddingOwnedMixin):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         app_label = "finances"
         verbose_name = "Despesa"
         verbose_name_plural = "Despesas"
         ordering = ["-created_at"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "wedding"]),
             models.Index(fields=["category"]),
         ]

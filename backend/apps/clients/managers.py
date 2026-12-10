@@ -4,7 +4,7 @@ Managers e QuerySets para o modelo Client do domínio de clientes.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Self, cast
 
 from django.db.models import Q
 
@@ -43,11 +43,13 @@ class ClientQuerySet(TenantQuerySet["Client"]):
 class ClientManager(TenantManager["Client"]):
     """Manager com suporte a isolamento de tenant e buscas textuais."""
 
+    _queryset_class = ClientQuerySet
+
     def get_queryset(self) -> ClientQuerySet:
-        return ClientQuerySet(self.model, using=self._db)
+        return cast(ClientQuerySet, super().get_queryset())
 
     def for_tenant(self, company: Company) -> ClientQuerySet:
-        return self.get_queryset().for_tenant(company)
+        return cast(ClientQuerySet, super().for_tenant(company))
 
     def search(self, query: str) -> ClientQuerySet:
         """Executa busca de clientes usando o QuerySet customizado."""
