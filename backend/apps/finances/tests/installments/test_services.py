@@ -1033,3 +1033,54 @@ class TestInstallmentServiceAdjust:
                 other_installment,
                 InstallmentAdjustIn(amount=Decimal("300.00")),
             )
+
+    def test_redistribute_cross_tenant(self, user: User) -> None:
+        """Despesa de outro tenant não pode ser redistribuída."""
+        other_user = UserFactory()
+        other_expense = _setup_expense(other_user, actual_amount=Decimal("500.00"))
+
+        with pytest.raises(ObjectNotFoundError):
+            InstallmentService.redistribute(
+                user.company,
+                other_expense,
+                num_installments=2,
+                first_due_date=date.today() + timedelta(days=30),
+            )
+
+    def test_mark_overdue_reference_date_and_skips_inactive_company(
+        self, user: User
+    ) -> None:
+        """Marca parcelas usando reference_date e ignora empresas inativas."""
+        active_expense = _setup_expense(user, actual_amount=Decimal("400.00"))
+        active_inst = InstallmentFactory(
+            company=user.company,
+            expense=active_expense,
+            amount=Decimal("400.00"),
+            due_date=date.today() + timedelta(days=10),
+            status=Installment.StatusChoices.PENDING,
+        )
+
+        inactive_user = UserFactory()
+        inactive_expense = _setup_expense(
+            inactive_user, actual_amount=Decimal("600.00")
+        )
+        inactive_inst = InstallmentFactory(
+            company=inactive_user.company,
+            expense=inactive_expense,
+            amount=Decimal("600.00"),
+            due_date=date.today() - timedelta(days=5),
+            status=Installment.StatusChoices.PENDING,
+        )
+        inactive_user.company.is_active = False
+        inactive_user.company.save(update_fields=["is_active", "updated_at"])
+
+        updated_count = InstallmentService.mark_overdue_installments(
+            company=None,
+            today=date.today() + timedelta(days=30),
+        )
+
+        active_inst.refresh_from_db()
+        inactive_inst.refresh_from_db()
+        assert updated_count >= 1
+        assert active_inst.status == Installment.StatusChoices.OVERDUE
+        assert inactive_inst.status == Installment.StatusChoices.PENDING

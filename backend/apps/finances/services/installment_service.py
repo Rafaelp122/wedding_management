@@ -4,7 +4,7 @@ import logging
 from datetime import date
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.db import connection, transaction
 
 from apps.core.exceptions import (
     BusinessRuleViolation,
@@ -71,6 +71,14 @@ class InstallmentService:
                 inválido.
         """
 
+        validate_tenant_ownership(
+            company,
+            expense,
+            detail="Despesa não encontrada ou acesso negado.",
+            code="expense_not_found_or_denied",
+        )
+        Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
+
         # Bloqueio preventivo contra reentrada e duplicação de parcelas na despesa.
         if expense.installments.exists():
             raise BusinessRuleViolation(
@@ -133,6 +141,14 @@ class InstallmentService:
             BusinessRuleViolation: Se existirem parcelas já pagas (status PAID)
                 na despesa.
         """
+        validate_tenant_ownership(
+            company,
+            expense,
+            detail="Despesa não encontrada ou acesso negado.",
+            code="expense_not_found_or_denied",
+        )
+        Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
+
         if expense.has_paid_installments:
             raise BusinessRuleViolation(
                 detail=(
@@ -182,6 +198,7 @@ class InstallmentService:
             detail="Despesa não encontrada ou acesso negado.",
             code="expense_not_found_or_denied",
         )
+        Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
 
         # 2. Injeção de Contexto e Instanciação
         installment = Installment(
@@ -240,6 +257,9 @@ class InstallmentService:
             instance,
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
+        )
+        Expense.objects.for_tenant(company).select_for_update().get(
+            pk=instance.expense_id
         )
         logger.info(
             f"Atualizando Parcela uuid={instance.uuid} por company_id={company.id}"
@@ -406,6 +426,9 @@ class InstallmentService:
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
+        Expense.objects.for_tenant(company).select_for_update().get(
+            pk=instance.expense_id
+        )
         if instance.status == Installment.StatusChoices.PAID:
             raise BusinessRuleViolation(
                 detail="Não é possível ajustar uma parcela já marcada como paga. "
@@ -465,6 +488,9 @@ class InstallmentService:
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
+        Expense.objects.for_tenant(company).select_for_update().get(
+            pk=instance.expense_id
+        )
         logger.info(
             f"Tentativa de deleção da Parcela uuid={instance.uuid} "
             f"por company_id={company.id}"
@@ -497,7 +523,6 @@ class InstallmentService:
             ) from e
 
     @staticmethod
-    @transaction.atomic
     def mark_overdue_installments(
         company: Company | None = None,
         today: date | None = None,
@@ -516,48 +541,67 @@ class InstallmentService:
         if today is None:
             today = date.today()
 
-        qs = Installment.objects.filter(
-            status=Installment.StatusChoices.PENDING,
-            due_date__lt=today,
-        )
         if company is not None:
-            qs = qs.filter(company=company)
+            company_ids = [company.id]
+        else:
+            company_ids = list(
+                Installment.objects.filter(
+                    company__is_active=True,
+                    status=Installment.StatusChoices.PENDING,
+                    due_date__lt=today,
+                )
+                .values_list("company_id", flat=True)
+                .distinct()
+            )
 
-        pending_overdue = list(
-            qs.select_related(
-                "company", "expense", "expense__wedding"
-            ).prefetch_related("company__users")
-        )
-
-        if not pending_overdue:
+        if not company_ids:
             return 0
 
         count = 0
         from apps.notifications.interfaces import notify_installment_overdue
 
-        for inst in pending_overdue:
-            inst.mark_as_overdue()
-            inst.save(update_fields=["status", "updated_at"])
-            count += 1
+        for target_company_id in company_ids:
+            with transaction.atomic():
+                tenant_qs = (
+                    Installment.objects.filter(
+                        company_id=target_company_id,
+                        status=Installment.StatusChoices.PENDING,
+                        due_date__lt=today,
+                    )
+                    .select_related("company", "expense", "expense__wedding")
+                    .prefetch_related("company__users")
+                )
+                if connection.vendor == "postgresql":
+                    tenant_qs = tenant_qs.select_for_update(
+                        of=("self",), skip_locked=True
+                    )
 
-            users = [u for u in inst.company.users.all() if u.is_active]
-            wedding = inst.expense.wedding if inst.expense else None
-            wedding_name = (
-                f"Casamento de {wedding.bride_name} e {wedding.groom_name}"
-                if wedding
-                else None
-            )
+                pending_overdue = list(tenant_qs)
+                for inst in pending_overdue:
+                    inst.mark_as_overdue(reference_date=today)
+                    inst.save(update_fields=["status", "updated_at"])
+                    count += 1
 
-            notify_installment_overdue(
-                company=inst.company,
-                installment_uuid=inst.expense.uuid if inst.expense else inst.uuid,
-                expense_name=inst.expense.name if inst.expense else "Despesa",
-                installment_number=inst.installment_number,
-                amount=inst.amount,
-                due_date=inst.due_date,
-                wedding_uuid=wedding.uuid if wedding else None,
-                wedding_name=wedding_name,
-                users=users,
-            )
+                    users = [u for u in inst.company.users.all() if u.is_active]
+                    wedding = inst.expense.wedding if inst.expense else None
+                    wedding_name = (
+                        f"Casamento de {wedding.bride_name} e {wedding.groom_name}"
+                        if wedding
+                        else None
+                    )
+
+                    notify_installment_overdue(
+                        company=inst.company,
+                        installment_uuid=(
+                            inst.expense.uuid if inst.expense else inst.uuid
+                        ),
+                        expense_name=(inst.expense.name if inst.expense else "Despesa"),
+                        installment_number=inst.installment_number,
+                        amount=inst.amount,
+                        due_date=inst.due_date,
+                        wedding_uuid=wedding.uuid if wedding else None,
+                        wedding_name=wedding_name,
+                        users=users,
+                    )
 
         return count

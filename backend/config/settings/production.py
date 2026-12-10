@@ -111,6 +111,11 @@ LOGGING = {
             "level": "WARNING",
             "propagate": False,
         },
+        "apps": {
+            "handlers": ["console"],
+            "level": env("LOG_LEVEL", default="INFO"),
+            "propagate": False,
+        },
         "wedding_management": {
             "handlers": ["console"],
             "level": env("LOG_LEVEL", default="INFO"),
@@ -150,7 +155,15 @@ STORAGES = {
 }
 
 # --- Cache Configuration (Redis for production) ---
-if env("REDIS_HOST", default=""):
+_prod_redis_url = env("REDIS_URL", default="")
+if _prod_redis_url:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": f"{_prod_redis_url.rstrip('/')}/1",
+        }
+    }
+elif env("REDIS_HOST", default=""):
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",

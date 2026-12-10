@@ -7,8 +7,10 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 from typing import Any, cast
+from unittest.mock import patch
 
 import pytest
+from django.db import transaction
 from django.utils import timezone
 
 from apps.clients.tests.factories import ClientFactory as _ClientFactory
@@ -377,3 +379,127 @@ class TestContractAddendumService:
             addendum_id=addendum.uuid,
         )
         assert not ContractAddendum.objects.filter(pk=addendum.pk).exists()
+
+
+@pytest.mark.django_db
+class TestContractStorageSecurity:
+    """Testes de validação de chaves R2/S3 e remoção segura pós-commit."""
+
+    @pytest.mark.parametrize(
+        "build_bad_key",
+        [
+            lambda own_uuid, other_uuid: f"contracts/{other_uuid}/contrato.pdf",
+            lambda own_uuid, other_uuid: f"contracts/{own_uuid}/../{other_uuid}/a.pdf",
+            lambda own_uuid, other_uuid: f"/contracts/{own_uuid}/contrato.pdf",
+        ],
+    )
+    def test_storage_key_rejects_cross_tenant_traversal_and_leading_slash(
+        self,
+        user: Any,
+        build_bad_key: Any,
+    ) -> None:
+        """Todos os pontos de entrada devem rejeitar chave fora do prefixo do tenant."""
+        other_supplier = SupplierFactory()
+        bad_key = build_bad_key(user.company.uuid, other_supplier.company.uuid)
+
+        wedding = cast(Wedding, WeddingFactory(company=user.company))
+        supplier = SupplierFactory(company=user.company)
+        contract = ContractFactory(company=user.company, wedding=wedding)
+
+        create_payload = ContractIn(
+            wedding=wedding.uuid,
+            contract_type=Contract.ContractTypeChoices.SUPPLIER,
+            supplier=supplier.uuid,
+            name="Contrato com Chave Inválida",
+            total_amount=Decimal("2000.00"),
+            pdf_file_key=bad_key,
+        )
+        with pytest.raises(BusinessRuleViolation) as exc_create:
+            ContractService.create(company=user.company, payload=create_payload)
+        assert exc_create.value.code == "invalid_storage_key"
+
+        patch_payload = ContractPatchIn(pdf_file_key=bad_key)
+        with pytest.raises(BusinessRuleViolation) as exc_update:
+            ContractService.update(
+                company=user.company, instance=contract, payload=patch_payload
+            )
+        assert exc_update.value.code == "invalid_storage_key"
+
+        with pytest.raises(BusinessRuleViolation) as exc_upload:
+            ContractService.upload_file(
+                company=user.company, instance=contract, pdf_file_key=bad_key
+            )
+        assert exc_upload.value.code == "invalid_storage_key"
+
+        with pytest.raises(BusinessRuleViolation) as exc_attach:
+            ContractService.attach_file(
+                company=user.company, instance=contract, file=bad_key
+            )
+        assert exc_attach.value.code == "invalid_storage_key"
+
+        with pytest.raises(BusinessRuleViolation) as exc_sign:
+            ContractService.sign(
+                company=user.company, instance=contract, pdf_file_key=bad_key
+            )
+        assert exc_sign.value.code == "invalid_storage_key"
+
+        addendum_payload = ContractAddendumIn(
+            amount=Decimal("500.00"),
+            justification="Teste chave inválida",
+            pdf_file_key=bad_key,
+        )
+        with pytest.raises(BusinessRuleViolation) as exc_addendum:
+            ContractAddendumService.create(
+                company=user.company,
+                contract_id=contract.uuid,
+                payload=addendum_payload,
+            )
+        assert exc_addendum.value.code == "invalid_storage_key"
+
+    def test_detach_and_delete_file_only_delete_storage_on_commit(
+        self,
+        user: Any,
+        django_capture_on_commit_callbacks: Any,
+    ) -> None:
+        """Exclusão no storage ocorre somente após commit, nunca em rollback."""
+        wedding = cast(Wedding, WeddingFactory(company=user.company))
+        valid_key = f"contracts/{user.company.uuid}/{wedding.uuid}/doc-1.pdf"
+
+        contract = ContractFactory(company=user.company, wedding=wedding)
+        ContractService.upload_file(
+            company=user.company, instance=contract, pdf_file_key=valid_key
+        )
+
+        # Rollback não deve disparar delete no storage
+        with (
+            patch.object(contract.pdf_file.storage, "delete") as mock_delete,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            with pytest.raises(RuntimeError, match="abort_tx"):
+                with transaction.atomic():
+                    ContractService.detach_file(company=user.company, instance=contract)
+                    raise RuntimeError("abort_tx")
+            mock_delete.assert_not_called()
+
+        # Commit efetivo em detach_file deve deletar o arquivo uma única vez
+        contract.refresh_from_db()
+        assert contract.pdf_file.name == valid_key
+        with (
+            patch.object(contract.pdf_file.storage, "delete") as mock_delete,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            ContractService.detach_file(company=user.company, instance=contract)
+        mock_delete.assert_called_once_with(valid_key)
+
+        # Novo anexo + delete_file deve igualmente deletar no storage apenas no commit
+        second_key = f"contracts/{user.company.uuid}/{wedding.uuid}/doc-2.pdf"
+        ContractService.upload_file(
+            company=user.company, instance=contract, pdf_file_key=second_key
+        )
+        contract.refresh_from_db()
+        with (
+            patch.object(contract.pdf_file.storage, "delete") as mock_delete,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            ContractService.delete_file(company=user.company, uuid=contract.uuid)
+        mock_delete.assert_called_once_with(second_key)

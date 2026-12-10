@@ -21,7 +21,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.contracts.models import Contract, Supplier
+from apps.contracts.models import Contract
 from apps.contracts.tests.factories import SupplierFactory
 from apps.finances.models import Budget, Expense, Installment
 from apps.finances.tests.factories import (
@@ -36,6 +36,7 @@ from apps.logistics.tests.factories import (
 )
 from apps.scheduler.models import Event, Task
 from apps.scheduler.tests.factories import EventFactory, TaskFactory
+from apps.suppliers.models import Supplier
 from apps.users.tests.factories import AdminFactory, UserFactory
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory

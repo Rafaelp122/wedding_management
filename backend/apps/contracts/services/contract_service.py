@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from datetime import date
+from pathlib import Path
 from typing import Any, cast
 from uuid import UUID
 
@@ -45,12 +47,58 @@ from apps.weddings.models import Wedding
 
 
 logger = logging.getLogger(__name__)
+_SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]")
+
+
+def _sanitize_filename(filename: str) -> str:
+    """Normaliza o nome do arquivo removendo diretórios e caracteres inseguros."""
+    base = Path(str(filename).replace("\\", "/")).name
+    sanitized = _SAFE_FILENAME_RE.sub("_", base).strip(".")
+    if not sanitized or sanitized in {".", ".."}:
+        raise BusinessRuleViolation(
+            detail="Nome de arquivo inválido.",
+            code="invalid_filename",
+        )
+    return sanitized
 
 
 class ContractService:
     """Camada de serviço para gestão e ciclo de vida de contratos unificados."""
 
     _storage_service: StorageService | None = None
+
+    @staticmethod
+    def validate_storage_key(company: Company, pdf_file_key: str) -> str:
+        """Valida se a chave de storage pertence ao prefixo seguro do tenant.
+
+        Args:
+            company: O tenant atual para isolamento de dados.
+            pdf_file_key: Chave do objeto informada pelo cliente.
+
+        Returns:
+            Chave validada e normalizada.
+
+        Raises:
+            BusinessRuleViolation: Se a chave estiver fora do prefixo do tenant
+                ou contiver segmentos inválidos.
+        """
+        key = pdf_file_key.strip()
+        expected_prefix = f"contracts/{company.uuid}/"
+        parts = key.split("/") if key else []
+        if (
+            not key
+            or "\x00" in key
+            or "\\" in key
+            or key.startswith("/")
+            or not key.startswith(expected_prefix)
+            or len(parts) < 3
+            or any(part in {"", ".", ".."} for part in parts)
+        ):
+            raise BusinessRuleViolation(
+                detail="Chave de arquivo inválida para esta organização.",
+                code="invalid_storage_key",
+            )
+        return key
 
     @classmethod
     def get_storage_client(cls) -> StorageService:
@@ -225,6 +273,9 @@ class ContractService:
         if client_input:
             client = get_client_for_tenant(company=company, client_id=client_input)
 
+        if isinstance(pdf_file_key, str):
+            pdf_file_key = ContractService.validate_storage_key(company, pdf_file_key)
+
         contract = Contract(
             company=company,
             wedding=wedding,
@@ -271,7 +322,8 @@ class ContractService:
         contract = ContractService.create(company=company, payload=contract_data)
 
         if pdf_file_key:
-            contract.attach_file(pdf_file_key)
+            validated_key = ContractService.validate_storage_key(company, pdf_file_key)
+            contract.attach_file(validated_key)
             contract.save(update_fields=["pdf_file", "updated_at"])
 
         if items_data:
@@ -353,7 +405,8 @@ class ContractService:
 
         pdf_key = data.pop("pdf_file_key", None)
         if pdf_key is not None:
-            instance.attach_file(pdf_key)
+            validated_key = ContractService.validate_storage_key(company, pdf_key)
+            instance.attach_file(validated_key)
             updated_fields.add("pdf_file")
 
         data.pop("parent", None)
@@ -440,6 +493,10 @@ class ContractService:
         )
 
         effective_file = pdf_file if pdf_file is not None else pdf_file_key
+        if isinstance(effective_file, str):
+            effective_file = ContractService.validate_storage_key(
+                company, effective_file
+            )
         instance.sign(signed_date=signed_date, pdf_file=effective_file)
 
         updated_fields = {"status", "signed_date", "updated_at"}
@@ -623,6 +680,8 @@ class ContractService:
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
         )
+        if isinstance(file, str):
+            file = ContractService.validate_storage_key(company, file)
         instance.attach_file(file)
         instance.save(update_fields=["pdf_file", "updated_at"])
         return instance
@@ -648,8 +707,18 @@ class ContractService:
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
         )
+        old_storage = instance.pdf_file.storage if instance.pdf_file else None
+        old_name = instance.pdf_file.name if instance.pdf_file else None
         instance.detach_file()
         instance.save(update_fields=["pdf_file", "updated_at"])
+        if old_storage is not None and old_name:
+            storage_ref = old_storage
+            file_name = old_name
+
+            def _delete_detached_file() -> None:
+                storage_ref.delete(file_name)
+
+            transaction.on_commit(_delete_detached_file)
         return instance
 
     @staticmethod
@@ -700,13 +769,16 @@ class ContractService:
             code="wedding_not_found_or_denied",
         )
 
+        safe_filename = _sanitize_filename(actual_filename or "")
         content_type = "application/pdf"
-        ext = actual_filename.split(".")[-1].lower() if actual_filename else ""
+        ext = safe_filename.split(".")[-1].lower() if "." in safe_filename else ""
         if ext in ["png", "jpg", "jpeg"]:
             content_type = f"image/{ext if ext != 'jpg' else 'jpeg'}"
 
         unique_id = uuid.uuid4()
-        object_key = f"contracts/{wedding.uuid}/{unique_id}/{actual_filename}"
+        object_key = (
+            f"contracts/{company.uuid}/{wedding.uuid}/{unique_id}/{safe_filename}"
+        )
 
         r2_bucket = getattr(settings, "AWS_STORAGE_BUCKET_NAME", None) or getattr(
             settings, "R2_BUCKET", None
@@ -769,7 +841,8 @@ class ContractService:
                 code="missing_contract",
             )
 
-        target.pdf_file = pdf_file_key
+        validated_key = ContractService.validate_storage_key(company, pdf_file_key)
+        target.pdf_file = validated_key
         target.save(update_fields=["pdf_file", "updated_at"])
         return target
 
@@ -784,6 +857,16 @@ class ContractService:
         """
         logger.info("Removendo arquivo do contrato uuid=%s", uuid)
         contract = contract_get_selector(company, uuid)
+        old_storage = contract.pdf_file.storage if contract.pdf_file else None
+        old_name = contract.pdf_file.name if contract.pdf_file else None
         contract.detach_file()
         contract.save(update_fields=["pdf_file", "updated_at"])
+        if old_storage is not None and old_name:
+            storage_ref = old_storage
+            file_name = old_name
+
+            def _delete_detached_file() -> None:
+                storage_ref.delete(file_name)
+
+            transaction.on_commit(_delete_detached_file)
         logger.info("Arquivo removido do contrato uuid=%s", uuid)

@@ -114,6 +114,7 @@ class BudgetService:
             detail="Orçamento não encontrado ou acesso negado.",
             code="budget_not_found_or_denied",
         )
+        Budget.objects.for_tenant(company).select_for_update().get(pk=instance.pk)
         logger.info(
             f"Atualizando Orçamento uuid={instance.uuid} por company_id={company.id}"
         )

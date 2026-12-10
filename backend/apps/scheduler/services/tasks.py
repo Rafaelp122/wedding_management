@@ -2,6 +2,7 @@ import logging
 from datetime import date, timedelta
 
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from apps.core.shortcuts import resolve_tenant_resource
@@ -236,15 +237,25 @@ class TaskService:
         if today is None:
             today = timezone.localdate()
 
-        tasks = Task.objects.filter(is_completed=False, due_date__isnull=False)
+        threshold_date = today + timedelta(days=days_threshold)
+        tasks: QuerySet[Task]
         if company is not None:
-            tasks = tasks.filter(company=company)
+            tasks = Task.objects.for_tenant(company).filter(
+                is_completed=False,
+                due_date__isnull=False,
+                due_date__lte=threshold_date,
+            )
+        else:
+            tasks = Task.objects.filter(
+                company__is_active=True,
+                is_completed=False,
+                due_date__isnull=False,
+                due_date__lte=threshold_date,
+            )
 
         tasks = tasks.select_related("company", "wedding").prefetch_related(
             "company__users"
         )
-
-        threshold_date = today + timedelta(days=days_threshold)
         notified_tasks_count = 0
 
         for task in tasks:

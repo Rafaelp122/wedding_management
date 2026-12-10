@@ -97,6 +97,14 @@ class TokenService:
                 code="invalid_credentials",
             )
 
+        company = getattr(user, "company", None)
+        if company is None or not company.is_active:
+            logger.warning(f"Tentativa de login em empresa inativa para email={masked}")
+            raise AuthenticationFailedError(
+                "Credenciais inválidas ou conta desativada.",
+                code="invalid_credentials",
+            )
+
         # Sucesso: limpa contador de falhas acumuladas
         LockoutService.reset_failures(email)
 
