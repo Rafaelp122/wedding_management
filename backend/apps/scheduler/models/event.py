@@ -155,22 +155,13 @@ class Event(TenantModel, WeddingOwnedMixin):
     def reschedule(
         self, start_time: datetime, end_time: datetime | None = None
     ) -> None:
-        """Reagenda o evento para novo horário validando suas invariantes.
-
-        Args:
-            start_time: Novo início do evento.
-            end_time: Novo término do evento opcional.
-        """
+        """Reagenda o evento para novo horário validando suas invariantes."""
         self.start_time = start_time
         self.end_time = end_time
         self.clean()
 
     def enable_reminder(self, minutes_before: int = 60) -> None:
-        """Habilita o lembrete automático com antecedência em minutos.
-
-        Args:
-            minutes_before: Antecedência em minutos para disparo do lembrete.
-        """
+        """Habilita o lembrete automático com antecedência em minutos."""
         self.reminder_enabled = True
         self.reminder_minutes_before = minutes_before
 

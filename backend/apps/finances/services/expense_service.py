@@ -33,10 +33,6 @@ class ExpenseService:
     def _validate_contract_wedding(category: BudgetCategory, contract: Any) -> None:
         """Valida a fronteira cross-wedding entre categoria e contrato.
 
-        Args:
-            category: Categoria financeira que define o casamento da despesa.
-            contract: Contrato logístico opcional vinculado à despesa.
-
         Raises:
             DomainIntegrityError: Se o contrato pertencer a outro casamento.
         """
@@ -55,13 +51,6 @@ class ExpenseService:
 
         Garante o preenchimento de campos obrigatórios com base nos valores
         do contrato.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            contract_uuid: O UUID do contrato de origem.
-
-        Returns:
-            dict[str, Any]: Dicionário formatado contendo os dados sugeridos.
 
         Raises:
             ObjectNotFoundError: Se o contrato não for encontrado.
@@ -104,13 +93,6 @@ class ExpenseService:
         Decisão Arquitetural:
             ADR-006 (docs/architecture/adr/006-service-layer.md)
             ADR-030 (docs/architecture/adr/030-rich-domain-model-service-layer.md)
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para criação da despesa.
-
-        Returns:
-            Expense: A instância da despesa criada.
 
         Raises:
             BusinessRuleViolation: Se infringir a regra BR-F02 ou as parcelas
@@ -205,10 +187,6 @@ class ExpenseService:
         Garante que o valor da despesa vinculada a um contrato seja exatamente
         igual ao total do contrato.
 
-        Args:
-            instance: A instância da despesa sendo validada.
-            data: Dicionário contendo os dados atualizados para validação.
-
         Raises:
             BusinessRuleViolation: Se o valor da despesa diferir do valor do contrato.
         """
@@ -233,11 +211,6 @@ class ExpenseService:
         company: Company, instance: Expense, contract_input: Any
     ) -> None:
         """Resolve e vincula um contrato a uma despesa no update.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A despesa que receberá a vinculação do contrato.
-            contract_input: Instância, UUID ou ID do contrato a ser resolvido.
 
         Raises:
             ObjectNotFoundError: Se o contrato especificado não for encontrado.
@@ -269,14 +242,6 @@ class ExpenseService:
 
         Trata a re-distribuição de parcelas caso o valor total ou a quantidade de
         parcelas sejam alterados, validando a regra BR-F02 quando aplicável.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da despesa a ser atualizada.
-            payload: Dados parciais de atualização da despesa.
-
-        Returns:
-            Expense: A instância da despesa atualizada.
 
         Raises:
             BusinessRuleViolation: Se a alteração de valor for bloqueada por parcelas
@@ -356,10 +321,6 @@ class ExpenseService:
 
         Previamente valida a propriedade pelo tenant. Exclui a despesa e remove
         todas as parcelas vinculadas em cascata.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da despesa a ser excluída.
         """
         validate_tenant_ownership(
             company,
@@ -389,15 +350,6 @@ class ExpenseService:
 
         Remove as parcelas anteriores e gera um novo cronograma com a quantidade
         de parcelas informada e data de primeiro vencimento.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            expense: A despesa associada.
-            num_installments: Novo número total de parcelas.
-            first_due_date: Data de vencimento da primeira parcela (opcional).
-
-        Returns:
-            Expense: A despesa com parcelas renegociadas.
 
         Raises:
             BusinessRuleViolation: Se o número de parcelas for menor que 1 ou

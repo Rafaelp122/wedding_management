@@ -30,16 +30,7 @@ class TaskSummarySelector:
 
     @staticmethod
     def urgent_tasks_count(*, company: Company, today: date | None = None) -> int:
-        """
-        Retorna a quantidade de tarefas não concluídas e atrasadas do tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência (caso não informada, usa a data atual).
-
-        Returns:
-            Quantidade total de tarefas atrasadas.
-        """
+        """Retorna a quantidade de tarefas não concluídas e atrasadas do tenant."""
         today = today or date.today()
         return int(
             Task.objects.for_tenant(company)
@@ -49,16 +40,7 @@ class TaskSummarySelector:
 
     @staticmethod
     def wedding_task_stats(*, company: Company, wedding: Wedding) -> tuple[int, int]:
-        """
-        Retorna as estatísticas de tarefas concluídas e totais de um casamento.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: Instância do casamento a ser consultado.
-
-        Returns:
-            Uma tupla contendo (tarefas_concluidas, total_tarefas).
-        """
+        """Retorna as estatísticas de tarefas concluídas e totais de um casamento."""
         tasks = Task.objects.for_tenant(company).filter(wedding=wedding)
         total = int(tasks.count())
         completed = int(tasks.filter(is_completed=True).count())
@@ -73,16 +55,6 @@ class TaskSummarySelector:
 
         Ordena as tarefas de forma ascendente pela data de vencimento, com
         valores nulos ao final.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: Instância do casamento a ser consultado.
-            today: Data de referência (caso não informada, usa a data atual).
-            limit: Limite máximo de tarefas a serem retornadas (padrão: 3).
-
-        Returns:
-            Lista contendo até `limit` dicionários com as chaves `uuid`, `title`
-            e `due_date`.
         """
         today = today or date.today()
         urgent = (
@@ -107,16 +79,6 @@ class TaskSummarySelector:
         """
         Agrupa tarefas por casamento no tenant via SQL Count("id") e
         Count("id", filter=Q(is_completed=True)).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            year: Ano opcional para filtragem dos casamentos (wedding__date__year=year).
-            limit: Quantidade máxima de casamentos retornados (padrão: 10).
-
-        Returns:
-            Lista ordenada pelo volume total de tarefas em ordem decrescente,
-            contendo wedding_uuid, wedding_name, total_tasks, completed_tasks
-            e progress_pct.
         """
         qs = Task.objects.for_tenant(company)
         if year is not None:
@@ -161,17 +123,7 @@ class TaskSummarySelector:
         today: date | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """
-        Retorna as Top N tarefas atrasadas do tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência (caso não informada, usa a data atual).
-            limit: Quantidade máxima de registros retornados (padrão: 10).
-
-        Returns:
-            Lista de dicionários contendo uuid, wedding_name, title e due_date.
-        """
+        """Retorna as Top N tarefas atrasadas do tenant."""
         today = today or date.today()
 
         tasks = (

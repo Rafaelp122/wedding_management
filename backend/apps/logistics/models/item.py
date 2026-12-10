@@ -193,9 +193,6 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
         """
         Associa o item a um contrato garantindo consistência de casamento.
 
-        Args:
-            contract: Contrato a ser vinculado.
-
         Raises:
             BusinessRuleViolation: Se o contrato pertencer a outro casamento.
         """

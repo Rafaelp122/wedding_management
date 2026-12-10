@@ -50,10 +50,6 @@ class PasswordResetService:
         transacional contendo o link de recuperação de forma assíncrona pós-commit.
         Retorna silenciosamente caso o usuário não exista para evitar
         enumeração de e-mails.
-
-        Args:
-            email: E-mail do usuário que solicita a redefinição.
-            frontend_url: URL base opcional do frontend para construção do link.
         """
         email_normalized = email.strip().lower()
         masked = mask_email(email_normalized)
@@ -82,11 +78,6 @@ class PasswordResetService:
     def confirm_password_reset(uid: str, token: str, new_password: str) -> None:
         """
         Confirma a redefinição de senha validando o uid e o token.
-
-        Args:
-            uid: Identificador do usuário em base64 (uidb64).
-            token: Token criptográfico de redefinição de senha.
-            new_password: Nova senha a ser validada e salva para o usuário.
 
         Raises:
             ApplicationError: Se o token for inválido, expirado ou se a senha for fraca.

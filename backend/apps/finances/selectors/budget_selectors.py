@@ -45,13 +45,6 @@ def budget_list_selector(
     """
     Lista os orçamentos pertencentes ao tenant com filtros opcionais
     e anotação de gasto total.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador opcional do casamento para filtragem.
-
-    Returns:
-        BudgetQuerySet filtrado e anotado com o gasto total calculado.
     """
     qs: BudgetQuerySet = (
         Budget.objects.for_tenant(company).with_total_spent().select_related("wedding")
@@ -70,14 +63,6 @@ def budget_get_selector(
     """
     Recupera um orçamento específico pelo UUID ou pelo casamento com o
     total gasto anotado.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        uuid: Identificador único do orçamento (opcional).
-        wedding_id: ID primário ou UUID do casamento associado (opcional).
-
-    Returns:
-        A instância do Budget encontrada com total gasto anotado.
 
     Raises:
         ObjectNotFoundError: Se o orçamento não for encontrado ou
@@ -117,13 +102,6 @@ def budget_get_for_wedding_selector(
 ) -> Budget:
     """
     Recupera o orçamento de um casamento específico pelo UUID do casamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_uuid: Identificador único do casamento.
-
-    Returns:
-        A instância do Budget vinculada ao casamento com total gasto anotado.
 
     Raises:
         ObjectNotFoundError: Se o orçamento não for encontrado para

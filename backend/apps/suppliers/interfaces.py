@@ -22,15 +22,7 @@ def get_supplier_for_company(
     company: Company,
     supplier_uuid_or_id: UUID | str | Supplier,
 ) -> Supplier:
-    """Recupera um fornecedor validando o isolamento multitenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        supplier_uuid_or_id: UUID, identificador numérico ou instância de Supplier.
-
-    Returns:
-        Instância de Supplier pertencente à organização tenant.
-    """
+    """Recupera um fornecedor validando o isolamento multitenant."""
     return resolve_tenant_resource(
         Supplier,
         company,
@@ -44,14 +36,7 @@ def list_active_suppliers_for_company(
     *,
     company: Company,
 ) -> list[Supplier]:
-    """Lista todos os fornecedores ativos da organização tenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-
-    Returns:
-        Lista de instâncias ativas de Supplier.
-    """
+    """Lista todos os fornecedores ativos da organização tenant."""
     return list(Supplier.objects.for_tenant(company).active().order_by("name"))
 
 

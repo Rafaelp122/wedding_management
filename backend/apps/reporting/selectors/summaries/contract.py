@@ -23,15 +23,7 @@ class ContractSummarySelector:
 
     @staticmethod
     def pending_contracts_count(*, company: Company) -> int:
-        """
-        Retorna a quantidade de contratos em rascunho ou pendentes do tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-
-        Returns:
-            Quantidade total de contratos nos status DRAFT ou PENDING.
-        """
+        """Retorna a quantidade de contratos em rascunho ou pendentes do tenant."""
         return int(
             Contract.objects.for_tenant(company)
             .filter(
@@ -51,13 +43,6 @@ class ContractSummarySelector:
         Retorna as estatísticas de contratos assinados e totais de um casamento.
 
         Considera apenas contratos que não foram cancelados no cômputo total.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: Instância do casamento a ser consultado.
-
-        Returns:
-            Uma tupla contendo (contratos_assinados, total_contratos_ativos).
         """
         contracts = Contract.objects.for_tenant(company).filter(wedding=wedding)
         total = int(contracts.exclude(status=Contract.StatusChoices.CANCELED).count())
@@ -107,17 +92,7 @@ class ContractSummarySelector:
         company: Company,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """
-        Retorna os Top N contratos pendentes ou em rascunho do tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            limit: Quantidade máxima de contratos retornados (padrão: 10).
-
-        Returns:
-            Lista de dicionários contendo uuid, wedding_name, supplier_name,
-            total_amount e status.
-        """
+        """Retorna os Top N contratos pendentes ou em rascunho do tenant."""
         contracts = (
             Contract.objects.for_tenant(company)
             .filter(

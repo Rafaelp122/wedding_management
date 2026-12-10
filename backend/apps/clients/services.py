@@ -34,13 +34,6 @@ class ClientService:
         """
         Cria e persiste um novo cliente associado ao tenant.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados validados de entrada para criação do cliente.
-
-        Returns:
-            A nova instância de Client criada e validada.
-
         Raises:
             BusinessRuleViolation: Se houver violação de validação nos dados do cliente.
         """
@@ -75,14 +68,6 @@ class ClientService:
         """
         Atualiza os dados cadastrais de um cliente existente do tenant.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do modelo Client a ser atualizada.
-            payload: Dados parciais validados para alteração do cliente.
-
-        Returns:
-            A instância de Client atualizada e persistida.
-
         Raises:
             BusinessRuleViolation: Se os dados informados violarem regras de validação.
         """
@@ -114,13 +99,6 @@ class ClientService:
     def delete(company: Company, instance: Client) -> None:
         """
         Remove com segurança um cliente pertencente ao tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do cliente a ser removido.
-
-        Returns:
-            None.
 
         Raises:
             DomainIntegrityError: Se o cliente estiver protegido por vínculos ativos

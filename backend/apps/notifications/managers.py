@@ -41,11 +41,7 @@ class NotificationQuerySet(TenantQuerySet["Notification"]):
         return self
 
     def mark_as_read(self) -> int:
-        """Marca notificações pendentes do queryset como lidas de forma atômica.
-
-        Returns:
-            int: Quantidade de registros atualizados.
-        """
+        """Marca notificações pendentes do queryset como lidas de forma atômica."""
         from django.utils import timezone
 
         now = timezone.now()

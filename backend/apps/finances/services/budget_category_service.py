@@ -39,13 +39,6 @@ class BudgetCategoryService:
         (TOCTOU) e delega a validação de conservação do teto ao BudgetCategory.clean()
         via BaseModel.save().
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada validados para a categoria.
-
-        Returns:
-            BudgetCategory: A instância persistida da categoria criada.
-
         Raises:
             ObjectNotFoundError: Se o orçamento mestre não for encontrado.
             BusinessRuleViolation: Se a soma das categorias exceder o orçamento.
@@ -98,14 +91,6 @@ class BudgetCategoryService:
         Garante o isolamento do tenant e re-valida o teto do orçamento mestre
         sob lock (select_for_update) através do BaseModel.save().
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da categoria de orçamento a ser atualizada.
-            payload: Dados parciais para atualização da categoria.
-
-        Returns:
-            BudgetCategory: A instância da categoria atualizada.
-
         Raises:
             BusinessRuleViolation: Se exceder o teto do orçamento mestre.
         """
@@ -152,10 +137,6 @@ class BudgetCategoryService:
         Verifica se a categoria pertence ao tenant e se não possui despesas
         ativas vinculadas, prevenindo quebras de integridade.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da categoria de orçamento a ser excluída.
-
         Raises:
             DomainIntegrityError: Se a categoria possuir despesas vinculadas.
         """
@@ -195,11 +176,6 @@ class BudgetCategoryService:
 
         Método idempotente. Espera-se que o budget esteja protegido por
         select_for_update() no chamador para evitar condições de corrida.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: A instância do casamento correspondente.
-            budget: A instância do orçamento mestre associado.
         """
         logger.info(f"Gerando categorias padrão para o casamento {wedding.uuid}")
 

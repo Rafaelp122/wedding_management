@@ -21,16 +21,7 @@ def client_list_selector(
     company: Company,
     q: str = "",
 ) -> QuerySet[Client]:
-    """
-    Retorna a listagem de clientes do tenant com suporte a busca textual.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        q: Termo opcional para busca textual em nome, CPF, e-mail ou telefone.
-
-    Returns:
-        QuerySet de instâncias de Client ordenadas por nome.
-    """
+    """Retorna a listagem de clientes do tenant com suporte a busca textual."""
     qs = Client.objects.for_tenant(company)
     if q:
         qs = qs.search(q)
@@ -43,13 +34,6 @@ def client_get_selector(
 ) -> Client:
     """
     Recupera um cliente específico pelo identificador público (UUID).
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        uuid: Identificador único público do cliente.
-
-    Returns:
-        A instância de Client encontrada e pertencente à empresa.
 
     Raises:
         ObjectNotFoundError: Se o cliente não existir ou pertencer a outro tenant.

@@ -90,16 +90,7 @@ class Client(TenantModel):
         phone: str | None = None,
         notes: str | None = None,
     ) -> None:
-        """
-        Atualiza dados cadastrais e de contato do cliente.
-
-        Args:
-            name: Nome completo atualizado.
-            cpf: CPF atualizado.
-            email: E-mail de contato atualizado.
-            phone: Telefone com DDD atualizado.
-            notes: Observações cadastrais atualizadas.
-        """
+        """Atualiza dados cadastrais e de contato do cliente."""
         if name is not None:
             self.name = name
         if cpf is not None:

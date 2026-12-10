@@ -27,18 +27,7 @@ def event_list_selector(
     start_date: date | None = None,
     end_date: date | None = None,
 ) -> EventQuerySet:
-    """
-    Lista eventos do calendário vinculados ao tenant, com filtros opcionais.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador opcional do casamento para filtragem.
-        start_date: Data inicial opcional do intervalo de busca.
-        end_date: Data final opcional do intervalo de busca.
-
-    Returns:
-        EventQuerySet com os eventos filtrados e ordenados cronologicamente.
-    """
+    """Lista eventos do calendário vinculados ao tenant, com filtros opcionais."""
     qs = Event.objects.for_tenant(company).select_related("wedding", "company")
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
@@ -50,13 +39,6 @@ def event_list_selector(
 def event_get_selector(*, company: Company, uuid: UUID | str) -> Event:
     """
     Recupera um evento específico pelo UUID, garantindo o isolamento multitenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        uuid: O identificador único do evento.
-
-    Returns:
-        A instância do Event encontrado.
 
     Raises:
         ObjectNotFoundError: Se o evento não existir ou pertencer a outro tenant.
@@ -71,15 +53,7 @@ def event_get_selector(*, company: Company, uuid: UUID | str) -> Event:
 
 
 def scheduler_summary_selector(*, company: Company) -> dict[str, Any]:
-    """
-    Retorna contagens e métricas consolidadas dos eventos do tenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-
-    Returns:
-        Dicionário com total, upcoming_7_days e with_reminder.
-    """
+    """Retorna contagens e métricas consolidadas dos eventos do tenant."""
     today = timezone.localdate()
     end_7_days = today + timedelta(days=7)
     tenant_events = Event.objects.for_tenant(company)

@@ -22,15 +22,6 @@ def validate_tenant_ownership[ModelT: models.Model](
     de ler ou alterar o recurso, preservando a semântica de 404 para não revelar
     a existência de dados de outra empresa.
 
-    Args:
-        company: Empresa do usuário autenticado.
-        instance: Modelo tenant-owned já carregado pelo chamador.
-        detail: Mensagem segura retornada quando o tenant não confere.
-        code: Código de erro seguro retornado quando o tenant não confere.
-
-    Returns:
-        A própria instância validada, permitindo uso em expressões.
-
     Raises:
         ObjectNotFoundError: Se a instância pertencer a outro tenant.
     """

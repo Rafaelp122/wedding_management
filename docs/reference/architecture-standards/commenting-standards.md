@@ -25,8 +25,8 @@ class SupplierService:
     """
 ```
 
-### Docstrings de Método (Google Style)
-Para métodos públicos ou com regras de negócio complexas, use o formato **Google Style**. Ele deve incluir seções explícitas de `Args`, `Returns` e `Raises` (se aplicável).
+### Docstrings de Método (Pragmáticas em PT-BR)
+Em serviços públicos e fluxos complexos, escreva docstrings concisas focadas em **intenção, efeitos colaterais e `Raises:` não óbvios**. Não repita em `Args:` ou `Returns:` o que o nome do parâmetro e a assinatura `mypy` já deixam explícitos.
 
 ```python
 def auto_generate_installments(
@@ -36,22 +36,14 @@ def auto_generate_installments(
     first_due_date: date,
 ) -> list[Installment]:
     """
-    Gera automaticamente as parcelas de uma despesa com ajuste na última
-    parcela (Tolerância Zero).
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        expense: A despesa pai que receberá o parcelamento.
-        num_installments: Número total de parcelas (> 0).
-        first_due_date: Data de vencimento da primeira parcela.
-
-    Returns:
-        Lista com as instâncias de parcelas geradas e salvas no banco.
+    Gera as parcelas de uma despesa ajustando a última para manter tolerância zero.
 
     Raises:
         BusinessRuleViolation: Se a despesa já possuir parcelas ou valor inválido.
     """
 ```
+
+Só inclua `Args:`/`Returns:` quando houver semântica que o tipo não comunica (ex: unidades de medida, formato esperado de string não validado por schema, comportamento especial de `None`).
 
 ---
 
@@ -104,19 +96,17 @@ Cada camada arquitetural do Django Ninja possui necessidades diferentes de docum
 
 | Camada | Padrão de Documentação Recomendado | Finalidade Principal |
 | :--- | :--- | :--- |
-| **API / Views (`api.py`)** | Docstring descritiva simples (1 a 2 linhas). Sem necessidade de `Args:` ou `Returns:`. | Alimentar automaticamente a descrição da rota na documentação gerada pelo Swagger / OpenAPI do Django Ninja. |
-| **Services (`services/`)** | Docstrings completas em estilo **Google Style** (`Args`, `Returns`, `Raises`). | Documentar a orquestração de lógica de negócios, tipos internos e fluxo de exceções. |
-| **Models (`models.py`)** | Docstring de classe simples focada no papel da entidade. Docstrings Google Style apenas para métodos de *Manager* / *QuerySet*. | Explicar o papel do modelo no domínio de negócio e relações. |
-| **Schemas (`schemas.py`)** | Sem docstrings nas classes. Apenas comentários inline quando houver resolvedores ou validadores (`@model_validator`) complexos. | Manter a camada de transporte de dados limpa (os tipos Pydantic já são autoexplicativos). |
+| **API / Views (`api.py`)** | Docstring descritiva simples (1 a 2 linhas). Sem `Args:` ou `Returns:`. | Alimentar automaticamente a descrição da rota no Swagger / OpenAPI do Django Ninja. |
+| **Services (`services/`)** | Docstring concisa (intenção, invariantes e efeitos pós-commit) + `Raises:` relevantes. Omitir `Args`/`Returns` redundantes com `mypy`. | Documentar regras de orquestração e contratos de erro sem duplicar tipos. |
+| **Models (`models.py`)** | Docstring de classe simples + resumo curto em métodos de ciclo de vida e *Managers*/*QuerySets*. | Explicar o papel da entidade no domínio e transições de estado. |
+| **Schemas (`schemas.py`)** | Sem docstrings obrigatórias nas classes. Apenas comentários inline quando houver resolvedores ou validadores (`@model_validator`) complexos. | Manter a camada de transporte limpa (tipos Pydantic são autoexplicativos). |
 
 ---
 
-## 7. Rastreabilidade Bidirecional (*Code $\leftrightarrow$ Docs*)
-
-Para manter sincronização contínua entre o código-fonte e as especificações técnicas sem fragilidade a mudanças de linhas de código:
+## 7. Rastreabilidade (*Code $\leftrightarrow$ Docs*)
 
 ### 7.1 Do Código para a Documentação (*Code $\to$ Docs*)
-Docstrings de métodos ou classes que implementam regras de negócio atômicas (`BR-XXX`) ou padrões arquiteturais específicos (`ADR-XXX`) devem declarar as referências no corpo da docstring Google Style:
+Não carimbe `BR-XXX` ou `ADR-XXX` mecanicamente em todo método. Cite uma nota em `docs/` somente quando o método implementa uma regra não óbvia ou algoritmo de domínio cuja leitura completa ajude quem mantém o código:
 
 ```python
 def create_contract(
@@ -127,19 +117,12 @@ def create_contract(
     Cria um contrato e dispara a geração inicial de obrigações financeiras.
 
     Regra de Negócio:
-        BR-L01 (docs/architecture/business-rules/logistics/contract-parent-child-hierarchy.md)
-    Decisão Arquitetural:
-        ADR-030 (docs/architecture/adr/030-rich-domain-model-service-layer.md)
-
-    Args:
-        company: Empresa locatária (tenant) proprietária.
-        payload: Dados validados de entrada para a criação do contrato.
-    ...
+        docs/architecture/business-rules/logistics/contract-parent-child-hierarchy.md
     """
 ```
 
 > [!NOTE]
-> O validador automatizado `scripts/validate_docs_links.py` inspeciona todas as docstrings do backend e falha no CI caso o caminho referenciado não exista na pasta `docs/`.
+> Quando existir um caminho `docs/...` explícito em docstring ou comentário, `scripts/validate_docs_links.py` valida no CI se o arquivo referenciado existe.
 
 ### 7.2 Da Documentação para o Código (*Docs $\to$ Code*)
 As notas atômicas em `docs/` devem apontar diretamente para os símbolos semânticos e arquivos do backend/frontend utilizando links Markdown relativos, dispensando citações de números de linha que sofrem drift com facilidade:

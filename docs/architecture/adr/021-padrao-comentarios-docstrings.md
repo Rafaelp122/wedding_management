@@ -20,30 +20,32 @@ Com o crescimento do repositório, identificamos inconsistências na documentaç
 
 ## 2. Decisão
 
-1. **Adoção do Padrão Google Style em Português (PT-BR):** Obrigatório em todos os métodos públicos de `services/`, `selectors/`, `managers.py` e `models/`.
-2. **Docstrings Curtas e Semânticas em Endpoints (`api.py`):** O Django Ninja extrai automaticamente a primeira linha da docstring da função para o campo `summary` do OpenAPI/Swagger.
-3. **Banimento Estrito de Menções a Ferramentas de IA:** Proibido qualquer referência a nomes de assistentes ou modelos em comentários, docstrings e mensagens de commit.
-4. **Foco no "Porquê" (Design Intent):** Comentários inline devem focar exclusivamente em decisões não óbvias, contornos de bugs upstream ou regras de domínio (ex: *tolerância zero financeira*).
+1. **Docstrings Pragmáticas em Português (PT-BR):** Resumo claro da intenção, efeitos colaterais e `Raises:` relevantes nos métodos públicos de `services/`, `selectors/`, `managers.py` e `models/`. Não duplicar em `Args:`/`Returns:` informações já cobertas pelos tipos `mypy`.
+2. **Docstrings Curtas em Endpoints (`api.py`):** O Django Ninja extrai a primeira linha da docstring para o `summary` do OpenAPI/Swagger.
+3. **Banimento Estrito de Menções a Ferramentas de IA:** Proibido referenciar nomes de assistentes ou modelos em comentários, docstrings e commits (verificado em `test_commenting_standards.py`).
+4. **Foco no "Porquê" (Design Intent):** Comentários inline documentam decisões não óbvias, limites de transação ou invariantes de domínio (nunca narração de sintaxe).
 
 ```mermaid
 flowchart LR
-    SourceCode["Código Python (services / selectors / api)"] --> GoogleStyle["Docstring Google Style (PT-BR)"]
-    GoogleStyle --> DevOnboarding["Onboarding & Manutenção Humana"]
-    GoogleStyle --> NinjaOpenAPI["OpenAPI 3.1 & Swagger UI"]
-    GoogleStyle --> ASTAudit["Guard-Rail de Auditoria (pytest)"]
+    SourceCode["Código Python (services / selectors / api)"] --> PragmaticDoc["Docstrings Pragmáticas (PT-BR)"]
+    SourceCode --> MypyTypes["Assinaturas Tipadas (mypy)"]
+    PragmaticDoc --> DevOnboarding["Onboarding & Manutenção Humana"]
+    PragmaticDoc --> NinjaOpenAPI["OpenAPI 3.1 & Swagger UI"]
+    SourceCode --> AIBlockAudit["Guarda Anti-Menção IA (pytest)"]
 ```
 
 ---
 
 ## 3. Exemplos Reais de Implementação
 
-### 3.1 Método de Domínio na Service Layer (Google Style)
+### 3.1 Método de Domínio na Service Layer (Pragmático)
 
 ```python
 # apps/finances/services/installment_service.py
+from datetime import date
 from decimal import Decimal
 from django.db import transaction
-from apps.core.exceptions import ValidationError
+from apps.core.exceptions import BusinessRuleViolation
 from apps.finances.models import Installment
 from apps.logistics.models import Contract
 from apps.tenants.models import Company
@@ -59,24 +61,10 @@ class InstallmentService:
         due_date: date,
     ) -> Installment:
         """
-        Cria uma nova parcela associada a um contrato logístico.
-
-        Garante a validação de tolerância zero em relação ao valor global
-        contratado e bloqueia a criação se ultrapassar o saldo remanescente.
-
-        Args:
-            company: Instância da empresa proprietária do registro.
-            contract: Contrato de logística ao qual a parcela pertence.
-            number: Número ordinal da parcela (ex: 1 para 1ª parcela).
-            value: Valor nominal da parcela em moeda corrente.
-            due_date: Data limite para o vencimento do pagamento.
-
-        Returns:
-            A instância recém-criada de Installment persistida no banco.
+        Cria uma parcela de contrato logístico validando tolerância zero e posse do tenant.
 
         Raises:
-            ValidationError: Se o valor da parcela for menor ou igual a zero,
-                ou se a data de vencimento for anterior à data do contrato.
+            BusinessRuleViolation: Se o valor exceder o saldo restante ou for inválido.
             ObjectNotFoundError: Se o contrato não pertencer ao tenant fornecido.
         """
         ...
@@ -84,13 +72,12 @@ class InstallmentService:
 
 ---
 
-### 3.2 Query Selector (Google Style)
+### 3.2 Query Selector
 
 ```python
 # apps/logistics/selectors/contract_selectors.py
 from django.db.models import QuerySet
 from pydantic import UUID4
-from apps.core.shortcuts import get_object_or_404_for_tenant
 from apps.logistics.models import Contract
 from apps.tenants.models import Company
 
@@ -99,19 +86,7 @@ def contract_list_selector(
     wedding_id: UUID4 | None = None,
     status: str | None = None,
 ) -> QuerySet[Contract]:
-    """Retorna queryset preguiçoso de contratos filtrados por empresa e filtros opcionais.
-
-    Aplica pré-carregamento de relações (select_related) para fornecedor e casamento,
-    otimizando o número de queries no banco de dados (prevenção de problema N+1).
-
-    Args:
-        company: Empresa proprietária dos contratos.
-        wedding_id: UUID opcional do casamento para isolamento por evento.
-        status: Status opcional do contrato (ex: 'DRAFT', 'SIGNED', 'CANCELED').
-
-    Returns:
-        QuerySet[Contract]: Queryset chainable otimizado para serialização.
-    """
+    """Retorna queryset chainable de contratos com select_related para fornecedor e casamento."""
     qs = Contract.objects.for_tenant(company).select_related("supplier", "wedding")
     if wedding_id:
         qs = qs.filter(wedding__uuid=wedding_id)
@@ -151,7 +126,7 @@ def generate_upload_url(
 Para assegurar alinhamento perpétuo entre o código-fonte e o repositório de conhecimento sem acoplamento a linhas de arquivo:
 
 1. **Do Código para a Documentação (*Code $\to$ Docs*):**
-   Docstrings de classes e métodos que implementam regras complexas ou decisões arquiteturais estruturantes referenciam explicitamente o identificador canônico e o caminho relativo do arquivo Markdown:
+   Somente quando um método implementa regra não óbvia ou algoritmo de domínio cuja especificação ajude na manutenção, cite o caminho em `docs/`:
    ```python
    def auto_generate_installments(
        company: Company,
@@ -163,13 +138,11 @@ Para assegurar alinhamento perpétuo entre o código-fonte e o repositório de c
        Gera automaticamente as parcelas de uma despesa com ajuste na última parcela.
 
        Regra de Negócio:
-           BR-F02 (docs/architecture/business-rules/finances/financial-integrity-rules.md)
-       Decisão Arquitetural:
-           ADR-030 (docs/architecture/adr/030-rich-domain-model-service-layer.md)
+           docs/architecture/business-rules/finances/financial-integrity-rules.md
        """
        ...
    ```
-   *Guard-Rail:* O script `scripts/validate_docs_links.py` inspeciona continuamente todas as docstrings do backend e falha no CI se qualquer caminho `docs/...` apontar para um arquivo inexistente.
+   *Guard-Rail:* O script `scripts/validate_docs_links.py` valida caminhos `docs/...` explícitos para evitar referências quebradas.
 
 2. **Da Documentação para o Código (*Docs $\to$ Code*):**
    A documentação técnica e as notas de regras de negócio (`BR-XXX`) apontam diretamente para os símbolos canônicos de classes, métodos e testes correspondentes via links Markdown navegáveis:

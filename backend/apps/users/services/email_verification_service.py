@@ -20,12 +20,7 @@ class EmailVerificationService:
     def send_verification_email(
         cls, user: User, frontend_url: str | None = None
     ) -> None:
-        """Gera o token e envia o e-mail de verificação para o usuário.
-
-        Args:
-            user (User): Usuário que receberá o e-mail.
-            frontend_url (str | None): URL base do frontend. Se None, usará do settings.
-        """
+        """Gera o token e envia o e-mail de verificação para o usuário."""
         uidb64 = urlsafe_base64_encode(force_bytes(str(user.uuid)))
         token = default_token_generator.make_token(user)
 
@@ -55,13 +50,6 @@ class EmailVerificationService:
     @classmethod
     def verify_email(cls, uid: str, token: str) -> User:
         """Verifica o token de e-mail e ativa o usuário.
-
-        Args:
-            uid (str): UID codificado em base64 do usuário.
-            token (str): Token gerado pelo default_token_generator.
-
-        Returns:
-            User: O usuário verificado.
 
         Raises:
             ApplicationError: Se o uid, token forem inválidos ou expirados.
@@ -98,11 +86,6 @@ class EmailVerificationService:
         """Reenvia o e-mail de verificação.
 
         Apenas reenvia se o usuário existir e não estiver verificado.
-
-
-        Args:
-            email (str): E-mail do usuário.
-            frontend_url (str | None): URL base do frontend.
         """
         email = User.objects.normalize_email(email)
         user = User.objects.filter(email=email).first()

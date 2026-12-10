@@ -32,13 +32,6 @@ class SupplierService:
             docs/architecture/business-rules/logistics/cnpj-validation-rules.md
         Decisão Arquitetural:
             ADR-030 (docs/architecture/adr/030-rich-domain-model-service-layer.md)
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para criação do fornecedor.
-
-        Returns:
-            A instância do Supplier criada e salva.
         """
         logger.info(f"Iniciando criação de Fornecedor para company_id={company.id}")
 
@@ -61,14 +54,6 @@ class SupplierService:
         Atualiza os dados de um fornecedor existente.
 
         Valida a propriedade do tenant antes de aplicar e salvar as alterações.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Supplier a ser atualizada.
-            payload: Dados parciais para atualização do fornecedor.
-
-        Returns:
-            A instância atualizada do Supplier.
 
         Raises:
             ObjectNotFoundError: Se o fornecedor não pertencer ao tenant.
@@ -112,10 +97,6 @@ class SupplierService:
         Remove um fornecedor do banco de dados.
 
         Valida a propriedade do tenant antes da exclusão.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Supplier a ser removida.
 
         Raises:
             ObjectNotFoundError: Se o fornecedor não pertencer ao tenant.

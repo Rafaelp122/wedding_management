@@ -15,12 +15,6 @@ class MockOIDCVerifier:
         """
         Retorna claims simuladas para ambiente de testes e desenvolvimento.
 
-        Args:
-            token: O token recebido na requisição.
-
-        Returns:
-            Dicionário com as claims simuladas da service account.
-
         Raises:
             ValueError: Se o token for inválido no ambiente mock.
         """

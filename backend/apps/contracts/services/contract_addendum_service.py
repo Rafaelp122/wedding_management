@@ -42,14 +42,6 @@ class ContractAddendumService:
     ) -> ContractAddendum:
         """Cria um novo termo aditivo vinculado ao contrato especificado.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            contract_id: Identificador do contrato principal.
-            payload: Dados de entrada do termo aditivo.
-
-        Returns:
-            Instância persistida de ContractAddendum.
-
         Raises:
             BusinessRuleViolation: Se ocorrer falha de validação de modelo.
         """
@@ -101,15 +93,6 @@ class ContractAddendumService:
 
         Funciona tanto para contratos de fornecedores quanto para contratos de assessoria.
         Enfileira tarefa reativa assíncrona pós-commit (ADR-017).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            contract_id: Identificador do contrato principal.
-            addendum_id: Identificador do termo aditivo.
-            payload: Metadados opcionais da assinatura (ex: data).
-
-        Returns:
-            Instância de ContractAddendum com status SIGNED.
 
         Raises:
             DomainIntegrityError: Se o aditivo não pertencer ao contrato especificado.
@@ -185,14 +168,6 @@ class ContractAddendumService:
     ) -> ContractAddendum:
         """Cancela um termo aditivo previamente registrado.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            contract_id: Identificador do contrato principal.
-            addendum_id: Identificador do termo aditivo a cancelar.
-
-        Returns:
-            Instância de ContractAddendum com status CANCELED.
-
         Raises:
             DomainIntegrityError: Se o aditivo não pertencer ao contrato especificado.
         """
@@ -234,11 +209,6 @@ class ContractAddendumService:
         addendum_id: UUID | str,
     ) -> None:
         """Exclui um termo aditivo pendente do banco de dados.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            contract_id: Identificador do contrato principal.
-            addendum_id: Identificador do termo aditivo a excluir.
 
         Raises:
             DomainIntegrityError: Se o aditivo não pertencer ao contrato informado.

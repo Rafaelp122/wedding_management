@@ -34,12 +34,6 @@ class OAuthProvider(Protocol):
         """
         Verifica o token do provedor e retorna as informações do usuário.
 
-        Args:
-            token: O token JWT/ID emitido pelo provedor OAuth.
-
-        Returns:
-            OAuthUserInfo com os dados extraídos e validados.
-
         Raises:
             HttpError: Se a verificação falhar ou os dados forem inválidos.
         """

@@ -106,9 +106,6 @@ class Installment(TenantModel, WeddingOwnedMixin):
         """
         Valida a regra BR-F05 de consistência temporal com parcelas vizinhas.
 
-        Args:
-            new_due_date: Nova data de vencimento proposta.
-
         Raises:
             BusinessRuleViolation: Se a data conflitar com parcelas vizinhas.
         """
@@ -152,22 +149,12 @@ class Installment(TenantModel, WeddingOwnedMixin):
             )
 
     def can_transition_to(self, target_status: str | StatusChoices) -> bool:
-        """Verifica se a transição para o status informado é válida.
-
-        Args:
-            target_status: Status de destino a ser avaliado.
-
-        Returns:
-            True se a transição for permitida, False caso contrário.
-        """
+        """Verifica se a transição para o status informado é válida."""
         target = str(target_status)
         return target in self.ALLOWED_TRANSITIONS.get(self.status, set())
 
     def transition_to(self, target_status: str | StatusChoices) -> None:
         """Executa a transição de status da parcela validando as regras do domínio.
-
-        Args:
-            target_status: Status de destino desejado.
 
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
@@ -186,9 +173,6 @@ class Installment(TenantModel, WeddingOwnedMixin):
 
     def mark_as_paid(self, *, paid_date: date | None = None) -> None:
         """Marca a parcela como paga com a data informada ou atual.
-
-        Args:
-            paid_date: Data opcional do pagamento. Se omitida, utiliza a data atual.
 
         Raises:
             BusinessRuleViolation: Se a parcela já estiver marcada como paga.

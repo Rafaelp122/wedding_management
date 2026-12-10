@@ -17,9 +17,6 @@ def validate_cnpj_modulo11(value: str) -> None:
     4. Valida o primeiro dígito verificador (DV1) via pesos [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2].
     5. Valida o segundo dígito verificador (DV2) via pesos [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2].
 
-    Args:
-        value: String contendo o CNPJ mascarado ou somente dígitos.
-
     Raises:
         ValidationError: Se o CNPJ for matematicamente inválido ou não seguir as especificações.
     """
