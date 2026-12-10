@@ -27,8 +27,7 @@ dependencies = [
     "boto3>=1.43.63",
     "google-auth>=2.56.2",
     "requests>=2.34.2",
-    # Tasks & Cache (Huey + Valkey/Redis)
-    "huey>=2.5.0",
+    # Cache (Valkey/Redis)
     "redis>=5.0.0",
     "sentry-sdk[django]>=2.66.1",
     "reportlab>=5.0.0",
@@ -160,7 +159,6 @@ module = [
     "environ",
     "google.*",
     "sentry_sdk.*",
-    "huey.*",
     "reportlab.*",
 ]
 ignore_missing_imports = true

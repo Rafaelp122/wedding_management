@@ -150,6 +150,13 @@ class TestErrorEnvelopeConsistency:
         assert "detail" in data, "Resposta 422 não contém a chave 'detail'."
         assert "code" in data, "Resposta 422 não contém a chave 'code'."
         assert data["code"] == "validation_error"
+        assert isinstance(data["detail"], list)
+        for err in data["detail"]:
+            assert isinstance(err, dict)
+            assert set(err.keys()) <= {"loc", "msg", "type"}
+            assert "input" not in err
+            assert "ctx" not in err
+            assert "url" not in err
 
     def test_400_bad_request_error_envelope(self, client: Client) -> None:
         """
@@ -197,3 +204,54 @@ class TestErrorEnvelopeConsistency:
         assert "detail" in data, "Resposta 500 não contém a chave 'detail'."
         assert "code" in data, "Resposta 500 não contém a chave 'code'."
         assert data["code"] == "internal_error"
+
+    def test_500_http_error_masks_internal_detail(
+        self, client: Client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Garante que HttpError com status >= 500 mascara a mensagem interna.
+        """
+        user = cast(User, UserFactory())
+        headers = _get_auth_headers(user)
+
+        def _mock_http_500(*args: object, **kwargs: object) -> NoReturn:
+            from ninja.errors import HttpError
+
+            raise HttpError(500, "detalhe interno sensivel do banco")
+
+        monkeypatch.setattr(
+            "apps.weddings.api.WeddingSummarySelector.list_weddings_with_metrics",
+            _mock_http_500,
+        )
+
+        response = client.get("/api/v1/weddings/", **headers)
+        assert response.status_code == 500
+        data = response.json()
+        assert data["code"] == "internal_error"
+        assert data["detail"] == "Erro interno do servidor."
+        assert "sensivel" not in str(data)
+
+    def test_django_validation_error_without_messages_uses_safe_fallback(
+        self, client: Client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Garante fallback seguro para DjangoValidationError sem message_dict/messages.
+        """
+        user = cast(User, UserFactory())
+        headers = _get_auth_headers(user)
+
+        def _mock_django_val(*args: object, **kwargs: object) -> NoReturn:
+            from django.core.exceptions import ValidationError as DjangoValidationError
+
+            raise DjangoValidationError([])
+
+        monkeypatch.setattr(
+            "apps.weddings.api.WeddingSummarySelector.list_weddings_with_metrics",
+            _mock_django_val,
+        )
+
+        response = client.get("/api/v1/weddings/", **headers)
+        assert response.status_code == 400
+        data = response.json()
+        assert data["code"] == "validation_error"
+        assert data["detail"] == "Erro de validação nos dados enviados."

@@ -13,7 +13,7 @@ from unittest.mock import patch
 import pytest
 from django.db import transaction
 
-from apps.contracts.models import Contract, Supplier
+from apps.contracts.models import Contract
 from apps.contracts.tests.factories import SupplierFactory
 from apps.finances.models import BudgetCategory, Expense, Installment
 from apps.finances.schemas import ExpenseIn
@@ -21,6 +21,7 @@ from apps.finances.services.expense_service import ExpenseService
 from apps.finances.tests.factories import BudgetCategoryFactory
 from apps.logistics.tests.factories import ContractFactory
 from apps.scheduler.models import Event
+from apps.suppliers.models import Supplier
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory
 from apps.weddings.models import Wedding

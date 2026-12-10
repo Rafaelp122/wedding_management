@@ -1,8 +1,10 @@
 from typing import Any
 from unittest.mock import patch
 
+import pytest
 from django.http import HttpRequest, HttpResponse
 
+from apps.core.logging import get_request_id
 from apps.core.middleware import RequestIDMiddleware
 
 
@@ -62,3 +64,36 @@ class TestRequestIDMiddleware:
         call_args = mock_set_context.call_args
         assert call_args[0][0] == "request"
         assert "request_id" in call_args[0][1]
+
+    def test_sanitizes_invalid_request_id_and_resets_context(self) -> None:
+        observed_ids: list[str] = []
+
+        def get_response(request: HttpRequest) -> HttpResponse:
+            observed_ids.append(get_request_id())
+            return HttpResponse("ok")
+
+        middleware = RequestIDMiddleware(get_response)
+        request = HttpRequest()
+        malicious_id = "bad\nid\r\n" + ("x" * 80)
+        request.META = {"HTTP_X_REQUEST_ID": malicious_id}
+
+        response = middleware(request)
+
+        assert response["X-Request-ID"] != malicious_id
+        assert "\n" not in response["X-Request-ID"]
+        assert observed_ids == [response["X-Request-ID"]]
+        assert get_request_id() == "system"
+
+    def test_resets_request_id_context_when_view_raises(self) -> None:
+        def raising_response(request: HttpRequest) -> HttpResponse:
+            assert get_request_id() == "temp-req-id-1"
+            raise RuntimeError("Erro simulado no handler")
+
+        middleware = RequestIDMiddleware(raising_response)
+        request = HttpRequest()
+        request.META = {"HTTP_X_REQUEST_ID": "temp-req-id-1"}
+
+        with pytest.raises(RuntimeError, match="Erro simulado no handler"):
+            middleware(request)
+
+        assert get_request_id() == "system"

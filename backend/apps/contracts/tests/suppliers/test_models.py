@@ -1,8 +1,8 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from apps.contracts.models import Supplier
 from apps.contracts.tests.factories import SupplierFactory
+from apps.suppliers.models import Supplier
 
 
 @pytest.mark.django_db

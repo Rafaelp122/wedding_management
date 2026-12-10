@@ -11,9 +11,18 @@ Cobre:
 - Verificação de token inválido (401)
 """
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
+
+from apps.core.exceptions import AuthenticationFailedError
+from apps.core.services.social_auth.base import OAuthUserInfo
+from apps.tenants.models import Company
+from apps.tenants.tests.factories import CompanyFactory
+from apps.users.models import User
+from apps.users.services.google_auth_service import GoogleAuthService
+from apps.users.services.token_service import TokenService
+from apps.users.tests.factories import UserFactory
 
 
 pytestmark = pytest.mark.django_db
@@ -127,3 +136,57 @@ def test_verify_token_invalid(auth_client: Any) -> None:
         content_type="application/json",
     )
     assert response.status_code == 401
+
+
+class _FakeOAuthProvider:
+    """Provedor OAuth falso para simular retorno do Google em testes."""
+
+    def __init__(self, user_info: OAuthUserInfo) -> None:
+        self._user_info = user_info
+
+    def verify_token(self, token: str) -> OAuthUserInfo:
+        """Retorna os dados de usuário configurados para o teste."""
+        return self._user_info
+
+
+def test_inactive_company_rejected_by_jwt_token_and_google_auth(client: Any) -> None:
+    """Empresa inativa deve ser bloqueada no JWTAuth, TokenService e GoogleAuthService."""
+    company = cast(Company, CompanyFactory(is_active=True))
+    user = cast(
+        User,
+        UserFactory(
+            company=company,
+            email="inactive.company@example.com",
+            is_active=True,
+            is_email_verified=True,
+        ),
+    )
+
+    tokens = TokenService.obtain(user.email, "password123")
+    company.is_active = False
+    company.save(update_fields=["is_active", "updated_at"])
+
+    response = client.get(
+        "/api/v1/weddings/",
+        HTTP_AUTHORIZATION=f"Bearer {tokens.access}",
+    )
+    assert response.status_code == 401
+
+    with pytest.raises(AuthenticationFailedError) as token_exc:
+        TokenService.obtain(user.email, "password123")
+    assert token_exc.value.code == "invalid_credentials"
+
+    provider = _FakeOAuthProvider(
+        OAuthUserInfo(
+            email=user.email,
+            email_verified=True,
+            first_name=user.first_name,
+            last_name=user.last_name,
+            sub="google-sub-inactive",
+        )
+    )
+    with pytest.raises(AuthenticationFailedError) as google_exc:
+        GoogleAuthService.authenticate_with_google(
+            "fake-google-token", provider=provider
+        )
+    assert google_exc.value.code == "invalid_credentials"

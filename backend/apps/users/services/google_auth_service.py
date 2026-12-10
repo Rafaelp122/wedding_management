@@ -5,6 +5,7 @@ from django.utils import timezone
 from ninja_jwt.tokens import RefreshToken
 
 from apps.core.exceptions import AuthenticationFailedError
+from apps.core.logging import mask_email
 from apps.core.services.social_auth import (
     GoogleOAuthProvider,
     OAuthProvider,
@@ -16,18 +17,6 @@ from apps.users.schemas import TokenOut, UserDataOut
 
 
 logger = logging.getLogger(__name__)
-
-
-def _mask_email(email: str) -> str:
-    """Mascara e-mail para evitar vazamento de PII em logs de auditoria."""
-    if "@" not in email:
-        return "***"
-    name, domain = email.split("@", 1)
-    if len(name) <= 2:
-        masked_name = name[0] + "*"
-    else:
-        masked_name = name[0] + "*" * (len(name) - 2) + name[-1]
-    return f"{masked_name}@{domain}"
 
 
 class GoogleAuthService:
@@ -78,7 +67,7 @@ class GoogleAuthService:
             ),
         )
 
-        masked = _mask_email(user.email)
+        masked = mask_email(user.email)
         logger.info(
             f"Autenticação via Google concluída para o usuário ID {user.id} ({masked})"
         )
@@ -100,13 +89,15 @@ class GoogleAuthService:
             HttpError: Se a conta do usuário existente estiver desativada.
         """
         # Tenant desconhecido no fluxo de login — email é global único
-        user = User.objects.filter(email=user_info.email).first()
-        masked_email = _mask_email(user_info.email)
+        user = (
+            User.objects.select_related("company").filter(email=user_info.email).first()
+        )
+        masked_email = mask_email(user_info.email)
 
         if user:
-            if not user.is_active:
+            if not user.is_active or not user.company_id or not user.company.is_active:
                 logger.warning(
-                    f"Tentativa de login via Google em conta inativa: {masked_email}"
+                    f"Tentativa de login via Google em conta ou empresa inativa: {masked_email}"
                 )
                 raise AuthenticationFailedError(
                     "Credenciais inválidas ou conta desativada.",

@@ -1,10 +1,23 @@
 import logging
-import threading
+from contextvars import ContextVar, Token
 
 
-# Armazenamento isolado por thread. Essencial para não misturar IDs
-# num ambiente com dezenas de requisições concorrentes.
-_thread_locals = threading.local()
+_request_id_var: ContextVar[str] = ContextVar("request_id", default="system")
+
+
+def get_request_id() -> str:
+    """Retorna o identificador de requisição ativo no contexto atual."""
+    return _request_id_var.get()
+
+
+def set_request_id(request_id: str) -> Token[str]:
+    """Define o request_id no ContextVar atual e retorna o token de restauração."""
+    return _request_id_var.set(request_id)
+
+
+def reset_request_id(token: Token[str]) -> None:
+    """Restaura o valor anterior de request_id no ContextVar."""
+    _request_id_var.reset(token)
 
 
 class RequestIDFilter(logging.Filter):
@@ -15,7 +28,7 @@ class RequestIDFilter(logging.Filter):
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        record.request_id = getattr(_thread_locals, "request_id", "system")
+        record.request_id = _request_id_var.get()
         return True
 
 

@@ -16,14 +16,14 @@ from apps.contracts.schemas import (
     ContractUploadIn,
     ContractUploadUrlIn,
 )
-from apps.contracts.schemas.supplier import (
-    SupplierIn,
-    SupplierPatchIn,
-)
 from apps.logistics.schemas import (
     ItemIn,
     ItemPatchIn,
     ItemStatusTransitionIn,
+)
+from apps.suppliers.schemas import (
+    SupplierIn,
+    SupplierPatchIn,
 )
 
 
@@ -33,7 +33,7 @@ class TestSupplierSchemas:
     def test_supplier_in_valid(self) -> None:
         schema = SupplierIn(
             name="  Buffet Estrela  ",
-            cnpj="  00.000.000/0001-00  ",
+            cnpj="  11.222.333/0001-81  ",
             phone="  11999999999  ",
             email="  contato@estrela.com  ",
             address="  Rua das Flores, 123  ",
@@ -43,7 +43,7 @@ class TestSupplierSchemas:
             notes="Observação",
         )
         assert schema.name == "Buffet Estrela"
-        assert schema.cnpj == "00.000.000/0001-00"
+        assert schema.cnpj == "11.222.333/0001-81"
         assert schema.phone == "11999999999"
         assert schema.email == "contato@estrela.com"
         assert schema.address == "Rua das Flores, 123"
@@ -64,7 +64,7 @@ class TestSupplierSchemas:
         with pytest.raises(ValidationError):
             SupplierIn(
                 name="Fornecedor",
-                cnpj="00.000.000/0001-00",
+                cnpj="11.222.333/0001-81",
                 phone="11999999999",
                 email="a@b.com",
                 website="not-a-valid-url",
@@ -73,11 +73,11 @@ class TestSupplierSchemas:
     def test_supplier_patch_in_whitespace_and_validations(self) -> None:
         schema = SupplierPatchIn(
             name="  Buffet Lunar  ",
-            cnpj="  00.000.000/0001-00  ",
+            cnpj="  11.222.333/0001-81  ",
             website="https://lunar.com",
         )
         assert schema.name == "Buffet Lunar"
-        assert schema.cnpj == "00.000.000/0001-00"
+        assert schema.cnpj == "11.222.333/0001-81"
 
         with pytest.raises(ValidationError):
             SupplierPatchIn(cnpj="invalido")

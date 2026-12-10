@@ -18,6 +18,7 @@ from apps.contracts.schemas.contract_addendum import (
     ContractAddendumIn,
     ContractAddendumSignIn,
 )
+from apps.contracts.services.contract_service import ContractService
 from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
@@ -61,6 +62,12 @@ class ContractAddendumService:
             code="contract_not_found_or_denied",
         )
 
+        pdf_file_key = (
+            ContractService.validate_storage_key(company, payload.pdf_file_key)
+            if payload.pdf_file_key is not None
+            else None
+        )
+
         addendum = ContractAddendum(
             company=company,
             wedding=contract.wedding,
@@ -68,7 +75,7 @@ class ContractAddendumService:
             amount=payload.amount,
             justification=payload.justification,
             signed_date=payload.signed_date,
-            pdf_file=payload.pdf_file_key,
+            pdf_file=pdf_file_key,
             status=ContractAddendum.StatusChoices.PENDING,
         )
 

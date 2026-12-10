@@ -4,6 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import IntegrityError, transaction
 
 from apps.core.exceptions import DomainIntegrityError
+from apps.core.logging import mask_email
 from apps.tenants.services.tenant_service import TenantService
 from apps.users.models import User
 
@@ -52,7 +53,8 @@ class RegistrationService:
             ValidationError: Se a senha não atender aos requisitos de segurança.
             DomainIntegrityError: Se o e-mail já estiver cadastrado no sistema.
         """
-        logger.info(f"Iniciando registro de novo proprietário: {email}")
+        masked_email = mask_email(email)
+        logger.info(f"Iniciando registro de novo proprietário: {masked_email}")
 
         # Validação de senha preventiva antes de persistir dados no banco.
         validate_password(password)
@@ -89,7 +91,7 @@ class RegistrationService:
                 robust=True,
             )
         except IntegrityError as e:
-            logger.exception(f"Erro de integridade ao registrar usuário {email}")
+            logger.exception(f"Erro de integridade ao registrar usuário {masked_email}")
             raise DomainIntegrityError(
                 detail="Este e-mail já está cadastrado em outra conta.",
                 code="email_already_exists",

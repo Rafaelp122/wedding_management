@@ -22,11 +22,6 @@ from apps.contracts.schemas.contract_addendum import (
     ContractAddendumOut,
     ContractAddendumSignIn,
 )
-from apps.contracts.schemas.supplier import (
-    SupplierIn,
-    SupplierOut,
-    SupplierPatchIn,
-)
 
 
 __all__ = [
@@ -48,7 +43,4 @@ __all__ = [
     "ContractUploadUrlIn",
     "ContractUploadUrlOut",
     "ServiceTierEnum",
-    "SupplierIn",
-    "SupplierOut",
-    "SupplierPatchIn",
 ]

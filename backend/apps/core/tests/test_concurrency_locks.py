@@ -18,6 +18,7 @@ from apps.finances.models import Budget, BudgetCategory, Installment
 from apps.finances.schemas import (
     BudgetCategoryIn,
     BudgetCategoryPatchIn,
+    BudgetPatchIn,
     ExpenseIn,
 )
 from apps.finances.services.budget_category_service import BudgetCategoryService
@@ -140,6 +141,37 @@ class TestConcurrencyLocks:
         assert budget is not None
         assert spy.called, (
             "select_for_update() não foi invocado ao gerar categorias padrão no Budget."
+        )
+
+        if connection.vendor != "sqlite":
+            sql_queries = [q["sql"] for q in ctx.captured_queries]
+            assert any("FOR UPDATE" in sql.upper() for sql in sql_queries)
+
+    def test_budget_update_invokes_select_for_update(self, mocker: Any) -> None:
+        """
+        Garante que BudgetService.update invoca select_for_update() no Budget.
+        """
+        company = cast(Company, CompanyFactory())
+        wedding = cast(Wedding, WeddingFactory(company=company))
+        budget = cast(
+            Budget,
+            BudgetFactory(
+                company=company, wedding=wedding, total_estimated=Decimal("10000.00")
+            ),
+        )
+        payload = BudgetPatchIn(total_estimated=Decimal("12000.00"))
+
+        spy = mocker.spy(QuerySet, "select_for_update")
+
+        with CaptureQueriesContext(connection) as ctx:
+            updated = BudgetService.update(
+                company=company, instance=budget, payload=payload
+            )
+
+        assert updated.total_estimated == Decimal("12000.00")
+        assert spy.called, (
+            "select_for_update() não foi invocado no QuerySet "
+            "durante BudgetService.update."
         )
 
         if connection.vendor != "sqlite":
