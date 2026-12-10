@@ -22,14 +22,7 @@ class SignableDocumentMixin(models.Model):
         abstract = True
 
     def can_transition_to(self, target_status: str | Any) -> bool:
-        """Verifica se a transição para o status informado é válida.
-
-        Args:
-            target_status: Status de destino pretendido.
-
-        Returns:
-            True se a transição for permitida, False caso contrário.
-        """
+        """Verifica se a transição para o status informado é válida."""
         target = str(target_status)
         if self.status == target:
             return True
@@ -49,9 +42,6 @@ class SignableDocumentMixin(models.Model):
 
     def transition_to(self, target_status: str | Any) -> None:
         """Executa a transição de status validando as regras do autômato de estados.
-
-        Args:
-            target_status: Status de destino para transição.
 
         Raises:
             BusinessRuleViolation: Se a transição for negada pelas regras de negócio.
@@ -85,12 +75,7 @@ class SignableDocumentMixin(models.Model):
         self.status = target
 
     def sign(self, signed_date: dt.date | None = None, pdf_file: Any = None) -> None:
-        """Formaliza a assinatura do documento.
-
-        Args:
-            signed_date: Data formal da assinatura do instrumento.
-            pdf_file: Arquivo opcional do documento assinado.
-        """
+        """Formaliza a assinatura do documento."""
         if signed_date is not None:
             self.signed_date = signed_date
         elif not getattr(self, "signed_date", None):

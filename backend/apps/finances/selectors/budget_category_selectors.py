@@ -25,17 +25,7 @@ def budget_category_list_selector(
     budget_id: UUID | str | None = None,
     wedding_id: UUID | str | None = None,
 ) -> BudgetCategoryQuerySet:
-    """
-    Lista categorias de orçamento vinculadas ao tenant com filtros opcionais.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        budget_id: Identificador opcional do orçamento pai para filtragem.
-        wedding_id: Identificador opcional do casamento para filtragem.
-
-    Returns:
-        BudgetCategoryQuerySet filtrado e anotado com o total pago por categoria.
-    """
+    """Lista categorias de orçamento vinculadas ao tenant com filtros opcionais."""
     qs: BudgetCategoryQuerySet = (
         BudgetCategory.objects.for_tenant(company)
         .with_total_spent()
@@ -55,13 +45,6 @@ def budget_category_get_selector(
 ) -> BudgetCategory:
     """
     Recupera uma categoria de orçamento específica pelo UUID.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        uuid: Identificador único da categoria de orçamento.
-
-    Returns:
-        A instância do BudgetCategory encontrada com total pago anotado.
 
     Raises:
         ObjectNotFoundError: Se a categoria não for encontrada ou

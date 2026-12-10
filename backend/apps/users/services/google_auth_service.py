@@ -45,13 +45,6 @@ class GoogleAuthService:
         """
         Autentica usuário existente ou cadastra um novo via ID Token do Google.
 
-        Args:
-            id_token: O token JWT de identidade emitido pelo Google OAuth.
-            provider: Provedor OAuth opcional para injeção de dependência.
-
-        Returns:
-            TokenOut contendo os tokens de acesso, atualização e os dados do usuário.
-
         Raises:
             HttpError: Se o token do Google for inválido ou expirado (HTTP 401),
                 ou se a conta do usuário estiver inativa (HTTP 401).
@@ -89,12 +82,6 @@ class GoogleAuthService:
     def _get_or_create_user(user_info: OAuthUserInfo) -> User:
         """
         Busca um usuário existente ou cadastra um novo com tenant no banco de dados.
-
-        Args:
-            user_info: As informações do usuário obtidas do provedor OAuth.
-
-        Returns:
-            A instância de User recuperada ou recém-criada.
 
         Raises:
             HttpError: Se a conta do usuário existente estiver desativada.

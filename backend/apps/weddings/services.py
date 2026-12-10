@@ -63,13 +63,6 @@ class WeddingService:
         """
         Cria um novo casamento diretamente em andamento e opcionalmente aplica template.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para criação do casamento.
-
-        Returns:
-            A instância de Wedding criada e persistida.
-
         Raises:
             BusinessRuleViolation: Se houver erro de validação nos dados fornecidos.
         """
@@ -123,13 +116,6 @@ class WeddingService:
 
         Permite à assessoria simular dados, orçamentos e emitir propostas antes
         da assinatura do contrato oficial de prestação de serviços.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada da proposta comercial.
-
-        Returns:
-            A instância de Wedding criada com status PROPOSAL.
 
         Raises:
             BusinessRuleViolation: Se houver erro de validação cadastral.
@@ -197,15 +183,6 @@ class WeddingService:
         """
         Cria ou atualiza o contrato de honorários da assessoria cerimonial.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: Instância do casamento associado.
-            payload: Dados do contrato de honorários.
-
-        Returns:
-            Tupla contendo a instância de Contract e um booleano
-            indicando se foi criado (True) ou atualizado (False).
-
         Raises:
             BusinessRuleViolation: Se os dados violarem as regras do contrato.
         """
@@ -245,14 +222,6 @@ class WeddingService:
         5. Invoca o módulo de Finanças para lançar a despesa de honorários e parcelas;
         6. Aplica o template de cronograma, se configurado;
         7. Enfileira a tarefa assíncrona pós-commit on_wedding_activated_task.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding_id: Identificador UUID ou PK do casamento.
-            category_id: Categoria orçamentária opcional para os honorários.
-
-        Returns:
-            A instância de Wedding ativada.
 
         Raises:
             BusinessRuleViolation: Se o contrato de assessoria estiver ausente
@@ -338,14 +307,6 @@ class WeddingService:
         """
         Atualiza dados de um casamento existente delegando mutações ao modelo.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância atual de Wedding a ser atualizada.
-            payload: Campos modificados a serem aplicados no casamento.
-
-        Returns:
-            A instância do casamento atualizada e salva.
-
         Raises:
             BusinessRuleViolation: Se a atualização violar regras de negócio.
         """
@@ -426,16 +387,7 @@ class WeddingService:
     @staticmethod
     @transaction.atomic
     def complete(company: Company, instance: Wedding) -> Wedding:
-        """
-        Caso de uso: Conclui um casamento existente delegando a regra para a entidade.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância de Wedding a ser concluída.
-
-        Returns:
-            A instância de Wedding concluída e persistida.
-        """
+        """Caso de uso: Conclui um casamento existente delegando a regra para a entidade."""
         validate_tenant_ownership(
             company,
             instance,
@@ -458,16 +410,7 @@ class WeddingService:
     @staticmethod
     @transaction.atomic
     def cancel(company: Company, instance: Wedding) -> Wedding:
-        """
-        Caso de uso: Cancela um casamento existente delegando a regra para a entidade.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância de Wedding a ser cancelada.
-
-        Returns:
-            A instância de Wedding cancelada e persistida.
-        """
+        """Caso de uso: Cancela um casamento existente delegando a regra para a entidade."""
         validate_tenant_ownership(
             company,
             instance,
@@ -496,16 +439,7 @@ class WeddingService:
     @staticmethod
     @transaction.atomic
     def reopen(*, company: Company, instance: Wedding) -> Wedding:
-        """
-        Reabre um casamento previamente cancelado voltando para EM ANDAMENTO.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância de Wedding a ser reaberta.
-
-        Returns:
-            A instância de Wedding reaberta e persistida.
-        """
+        """Reabre um casamento previamente cancelado voltando para EM ANDAMENTO."""
         validate_tenant_ownership(
             company,
             instance,
@@ -530,10 +464,6 @@ class WeddingService:
     def delete(company: Company, instance: Wedding) -> None:
         """
         Deleta um casamento existente validando a propriedade de tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância de Wedding a ser deletada.
 
         Raises:
             DomainIntegrityError: Se houver violação de integridade ou se
@@ -573,20 +503,7 @@ class WeddingService:
         is_primary_signatory: bool = False,
         notes: str = "",
     ) -> WeddingClient:
-        """
-        Adiciona um participante ao casamento delegando para a função pública de domínio.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding_id: Identificador único do casamento.
-            client_id: Identificador único do cliente.
-            role: Papel do participante no evento.
-            is_primary_signatory: Se o participante deve assinar o contrato.
-            notes: Observações cadastrais sobre a participação.
-
-        Returns:
-            A instância de WeddingClient criada e vinculada.
-        """
+        """Adiciona um participante ao casamento delegando para a função pública de domínio."""
         return add_wedding_participant(
             company=company,
             wedding_id=wedding_id,
@@ -602,17 +519,7 @@ class WeddingService:
         wedding_id: UUID | str,
         participant_id: UUID | str,
     ) -> None:
-        """
-        Remove um participante do casamento delegando para a função pública de domínio.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding_id: Identificador único do casamento.
-            participant_id: Identificador único do participante.
-
-        Returns:
-            None.
-        """
+        """Remove um participante do casamento delegando para a função pública de domínio."""
         remove_wedding_participant(
             company=company,
             wedding_id=wedding_id,
@@ -631,17 +538,6 @@ def add_wedding_participant(
 ) -> WeddingClient:
     """
     Adiciona um cliente como participante vinculado a um casamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador único do casamento.
-        client_id: Identificador único do cliente a ser vinculado.
-        role: Papel do participante no casamento (ex: BRIDE, GROOM, FINANCIAL_PAYER).
-        is_primary_signatory: Indica se o participante assina o contrato.
-        notes: Observações cadastrais sobre a participação.
-
-    Returns:
-        A instância de WeddingClient criada e persistida.
 
     Raises:
         ObjectNotFoundError: Se o casamento ou cliente não pertencerem ao tenant.
@@ -687,14 +583,6 @@ def remove_wedding_participant(
     """
     Remove um participante vinculado a um casamento.
 
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador único do casamento.
-        participant_id: Identificador único do participante (WeddingClient).
-
-    Returns:
-        None.
-
     Raises:
         ObjectNotFoundError: Se o casamento ou participante não existirem no tenant.
         BusinessRuleViolation: Se o participante não pertencer ao casamento informado.
@@ -714,16 +602,7 @@ def remove_wedding_participant(
 
 
 def create_wedding_proposal(company: Company, payload: WeddingProposalIn) -> Wedding:
-    """
-    Função pública de fachada para criação de proposta de casamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        payload: Dados cadastrais da proposta de casamento.
-
-    Returns:
-        A instância de Wedding persistida no status PROPOSAL.
-    """
+    """Função pública de fachada para criação de proposta de casamento."""
     return WeddingService.create_proposal(company=company, payload=payload)
 
 
@@ -732,17 +611,7 @@ def convert_wedding_to_planning(
     wedding_id: UUID | str,
     category_id: UUID | str | None = None,
 ) -> Wedding:
-    """
-    Função pública de fachada para ativação/conversão de casamento para planejamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador único do casamento a converter.
-        category_id: Categoria orçamentária opcional para os honorários.
-
-    Returns:
-        A instância de Wedding ativada no status IN_PROGRESS.
-    """
+    """Função pública de fachada para ativação/conversão de casamento para planejamento."""
     return WeddingService.convert_wedding_to_planning(
         company=company, wedding_id=wedding_id, category_id=category_id
     )

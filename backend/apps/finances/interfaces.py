@@ -28,17 +28,7 @@ def create_expense_from_contract(
     payload: ExpenseIn,
     contract_uuid: UUID | str,
 ) -> Expense:
-    """
-    Cria uma despesa vinculada a um contrato logístico.
-
-    Args:
-        company: Tenant para isolamento de dados.
-        payload: Dados da despesa informados.
-        contract_uuid: Identificador único do contrato a ser vinculado.
-
-    Returns:
-        A instância de Expense criada e persistida.
-    """
+    """Cria uma despesa vinculada a um contrato logístico."""
     expense_payload = payload.model_copy(update={"contract": contract_uuid})
     return ExpenseService.create(company=company, payload=expense_payload)
 
@@ -55,15 +45,6 @@ def create_expense_from_planner_contract(
 
     Garante a existência do orçamento mestre e da categoria 'Assessoria',
     alocando a verba e lançando a despesa com tolerância zero (BR-F01/BR-F04).
-
-    Args:
-        company: Tenant para isolamento de dados.
-        wedding: Instância do casamento associado.
-        planner_contract: Instância do Contract com honorários e parcelamento.
-        category_id: Categoria orçamentária opcional; se omitida, busca ou cria 'Assessoria'.
-
-    Returns:
-        A instância de Expense criada e persistida com suas parcelas.
     """
     fee = getattr(
         planner_contract,
@@ -153,14 +134,6 @@ def add_expense_adjustment_from_addendum(
 
     Atualiza actual_amount somando o valor do aditivo e preserva a regra de Tolerância Zero
     (BR-F01/ADR-010) gerando uma nova parcela para o aditivo caso já existam parcelas.
-
-    Args:
-        company: O tenant atual para isolamento multitenant.
-        contract_uuid: Identificador único (UUID ou string) do contrato principal.
-        addendum_amount: Valor do aditivo a ser acrescido na despesa.
-
-    Returns:
-        A instância de Expense atualizada, ou None caso o contrato não possua despesa vinculada.
     """
     from datetime import timedelta
 
@@ -221,13 +194,7 @@ def freeze_budget_baseline_for_wedding(
     company: Company,
     wedding: Any,
 ) -> None:
-    """
-    Congela a linha de base original do orçamento mestre para o casamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding: Instância do casamento associado.
-    """
+    """Congela a linha de base original do orçamento mestre para o casamento."""
     budget = Budget.objects.filter(company=company, wedding=wedding).first()
     if budget:
         budget.freeze_baseline()

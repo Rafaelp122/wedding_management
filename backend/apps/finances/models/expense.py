@@ -110,13 +110,6 @@ class Expense(TenantModel, WeddingOwnedMixin):
         """
         Calcula a divisão centesimal das parcelas com ajuste na última parcela.
 
-        Args:
-            num_installments: Quantidade de parcelas (> 0).
-            first_due_date: Data de vencimento da primeira parcela.
-
-        Returns:
-            list[tuple[int, Decimal, dt.date]]: Lista com (número, valor, vencimento).
-
         Raises:
             BusinessRuleViolation: Se as parcelas forem <= 0 ou o valor for inválido.
         """

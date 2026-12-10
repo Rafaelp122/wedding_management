@@ -37,15 +37,6 @@ class WeddingSummarySelector:
         """
         Retorna o QuerySet encadeável de casamentos do tenant com métricas embutidas
         (orçamento total, parcelas em atraso e tarefas pendentes).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            search: Termo de busca textual para filtrar por noivos ou local.
-            status: Filtro opcional por status do casamento.
-
-        Returns:
-            QuerySet[Wedding] com anotações de total_budget, overdue_installments
-            e incomplete_tasks.
         """
         qs = (
             Wedding.objects.for_tenant(company)
@@ -99,14 +90,6 @@ class WeddingSummarySelector:
         """
         Retorna os casamentos em andamento nos próximos 90 dias anotados com
         métricas críticas.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência para prazos.
-            limit: Quantidade máxima de registros (padrão: 5).
-
-        Returns:
-            QuerySet[Wedding] ordenado por data e anotado com métricas críticas.
         """
         qs = (
             Wedding.objects.for_tenant(company)
@@ -177,18 +160,7 @@ class WeddingSummarySelector:
         today: date | None = None,
         limit: int = 5,
     ) -> list[dict[str, Any]]:
-        """
-        Retorna os Top N casamentos futuros do tenant com contagem regressiva de dias.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência (caso não informada, usa a data atual).
-            limit: Quantidade máxima de casamentos retornados (padrão: 5).
-
-        Returns:
-            Lista de dicionários contendo uuid, bride_name, groom_name,
-            date e days_until.
-        """
+        """Retorna os Top N casamentos futuros do tenant com contagem regressiva de dias."""
         today = today or date.today()
         weddings = (
             Wedding.objects.for_tenant(company)

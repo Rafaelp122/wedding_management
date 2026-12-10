@@ -40,13 +40,6 @@ class BudgetService:
         Garante que casamentos não tenham orçamentos duplicados (restrição
         OneToOne).
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para criação do orçamento.
-
-        Returns:
-            Budget: A instância do orçamento criada.
-
         Raises:
             DomainIntegrityError: Se o casamento já possuir um orçamento.
         """
@@ -99,14 +92,6 @@ class BudgetService:
 
         Garante o isolamento do tenant e valida as regras de negócios como
         o validador de valor mínimo.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do orçamento a ser atualizada.
-            payload: Dados parciais para atualização do orçamento.
-
-        Returns:
-            Budget: A instância do orçamento atualizada.
         """
         validate_tenant_ownership(
             company,
@@ -142,10 +127,6 @@ class BudgetService:
 
         Verifica a propriedade do tenant e se o orçamento está protegido por
         categorias ou despesas filhas antes de prosseguir com a exclusão.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do orçamento a ser excluída.
 
         Raises:
             DomainIntegrityError: Se o orçamento possuir categorias ou despesas.
@@ -185,13 +166,6 @@ class BudgetService:
 
         Se for criado, também gera automaticamente as categorias padrão
         do orçamento sob lock (select_for_update) para evitar condições de corrida.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding_uuid: O UUID do casamento associado.
-
-        Returns:
-            Budget: A instância do orçamento (existente ou recém-criado).
         """
         wedding = get_object_or_404_for_tenant(
             Wedding,

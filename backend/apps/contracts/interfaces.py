@@ -31,16 +31,7 @@ def get_contract_for_company(
     contract_uuid_or_id: UUID | str | Contract,
     select_related: list[str] | None = None,
 ) -> Contract:
-    """Recupera uma instância de Contract validando a posse pelo tenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        contract_uuid_or_id: UUID, ID numérico ou instância de Contract.
-        select_related: Lista de relações adicionais para otimização de JOIN.
-
-    Returns:
-        Instância de Contract pertencente à empresa tenant.
-    """
+    """Recupera uma instância de Contract validando a posse pelo tenant."""
     return resolve_tenant_resource(
         Contract,
         company,
@@ -57,16 +48,7 @@ def list_contracts_for_wedding(
     wedding_uuid: UUID | str,
     contract_type: str | None = None,
 ) -> list[Contract]:
-    """Lista todos os contratos vinculados a um casamento para um determinado tenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_uuid: Identificador único do casamento.
-        contract_type: Filtro opcional por tipo de contrato (ex: PLANNER, SUPPLIER).
-
-    Returns:
-        Lista de contratos ordenados por nome.
-    """
+    """Lista todos os contratos vinculados a um casamento para um determinado tenant."""
     qs = Contract.objects.for_tenant(company).filter(wedding__uuid=wedding_uuid)
     if contract_type:
         qs = qs.filter(contract_type=contract_type)
@@ -78,15 +60,7 @@ def get_planner_contract_for_wedding(
     company: Company,
     wedding: Wedding,
 ) -> Contract | None:
-    """Retorna o contrato de honorários da assessoria (PLANNER) do casamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding: Instância do casamento associado.
-
-    Returns:
-        Instância de Contract do tipo PLANNER ou None se ainda não cadastrado.
-    """
+    """Retorna o contrato de honorários da assessoria (PLANNER) do casamento."""
     return (
         Contract.objects.for_tenant(company)
         .filter(wedding=wedding, contract_type=Contract.ContractTypeChoices.PLANNER)
@@ -105,18 +79,6 @@ def save_planner_contract_for_wedding(
     status: str | None = None,
 ) -> tuple[Contract, bool]:
     """Cria ou atualiza o contrato de honorários da assessoria para o casamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding: Instância do casamento associado.
-        service_tier: Nível de serviço da assessoria cerimonial.
-        total_amount: Valor total dos honorários.
-        installments_count: Quantidade de parcelas acordada.
-        signed_date: Data de assinatura do contrato.
-        status: Status inicial ou atualizado do contrato.
-
-    Returns:
-        Tupla contendo a instância de Contract e um booleano indicando criação (True) ou atualização (False).
 
     Raises:
         BusinessRuleViolation: Se houver violação de validação nos dados contratuais.
@@ -193,14 +155,6 @@ def sign_planner_contract_for_wedding(
     signed_date: date | None = None,
 ) -> Contract:
     """Assina formalmente o contrato de assessoria cerimonial do casamento.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding: Instância do casamento associado.
-        signed_date: Data opcional da assinatura (se omitida, usa a data atual do contrato ou hoje).
-
-    Returns:
-        Instância de Contract assinada e salva.
 
     Raises:
         BusinessRuleViolation: Se o contrato não for encontrado ou violar regras de assinatura.

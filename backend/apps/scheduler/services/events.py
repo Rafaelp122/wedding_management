@@ -83,17 +83,6 @@ class EventService:
         """
         Cria um novo evento para o tenant especificado.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para criação do evento (EventIn ou dict).
-            _caller_internal: Flag interna indicando se a chamada foi originada
-                por outro serviço do sistema para gerar eventos financeiros.
-            _allow_historical_start: Permissão interna restrita à aplicação de
-                templates com marcos anteriores à data atual.
-
-        Returns:
-            O evento criado e salvo no banco de dados.
-
         Raises:
             BusinessRuleViolation: Se o início estiver no passado ou for tentada
                 a criação manual de um evento de pagamento
@@ -210,14 +199,6 @@ class EventService:
         """
         Atualiza as informações de um evento existente.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do evento a ser atualizada.
-            payload: Dados com as alterações a serem aplicadas.
-
-        Returns:
-            A instância do evento atualizada.
-
         Raises:
             ObjectNotFoundError: Se o evento pertencer a outro tenant.
             BusinessRuleViolation: Se o evento for de pagamento ou se for
@@ -300,10 +281,6 @@ class EventService:
     def delete(company: Company, instance: Event) -> None:
         """
         Exclui um evento existente.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do evento a ser excluída.
 
         Raises:
             ObjectNotFoundError: Se o evento pertencer a outro tenant.

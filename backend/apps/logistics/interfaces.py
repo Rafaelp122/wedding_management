@@ -20,17 +20,7 @@ def create_item_for_contract(
     contract_uuid: UUID | str | None = None,
     wedding_uuid: UUID | str | None = None,
 ) -> Any:
-    """Cria um item de suprimento vinculado a um contrato.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        payload: Schema de entrada com os dados do item.
-        contract_uuid: UUID do contrato ao qual o item será associado.
-        wedding_uuid: UUID do casamento ao qual o item será associado.
-
-    Returns:
-        Instância do item criado.
-    """
+    """Cria um item de suprimento vinculado a um contrato."""
     from apps.logistics.schemas import ItemIn
     from apps.logistics.services.item_service import ItemService
 

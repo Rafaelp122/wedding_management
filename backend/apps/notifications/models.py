@@ -99,11 +99,7 @@ class Notification(BaseModel):
     # ── Métodos Semânticos de Ciclo de Vida ──────────────────────────────
 
     def mark_as_read(self, read_at: datetime | None = None) -> None:
-        """Marca a notificação como lida de forma idempotente.
-
-        Args:
-            read_at: Data/hora opcional da leitura. Se omitido, usa timezone.now().
-        """
+        """Marca a notificação como lida de forma idempotente."""
         if self.is_read:
             return
         self.is_read = True

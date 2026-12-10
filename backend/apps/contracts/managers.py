@@ -28,14 +28,7 @@ class ContractAddendumQuerySet(TenantQuerySet["ContractAddendum"]):
     def for_contract(
         self, contract: UUID | str | Contract | None = None
     ) -> ContractAddendumQuerySet:
-        """Filtra aditivos vinculados a um contrato específico.
-
-        Args:
-            contract: Instância, UUID ou identificador do contrato principal.
-
-        Returns:
-            QuerySet filtrado pelo contrato.
-        """
+        """Filtra aditivos vinculados a um contrato específico."""
         if not contract:
             return self
         if hasattr(contract, "uuid"):
@@ -43,24 +36,13 @@ class ContractAddendumQuerySet(TenantQuerySet["ContractAddendum"]):
         return self.filter(contract__uuid=contract)
 
     def by_status(self, status: str | None = None) -> ContractAddendumQuerySet:
-        """Filtra aditivos pelo status informado.
-
-        Args:
-            status: Status do aditivo desejado (ex: PENDING, SIGNED, CANCELED).
-
-        Returns:
-            QuerySet filtrado pelo status.
-        """
+        """Filtra aditivos pelo status informado."""
         if not status:
             return self
         return self.filter(status=status)
 
     def signed(self) -> ContractAddendumQuerySet:
-        """Filtra aditivos formalmente assinados.
-
-        Returns:
-            QuerySet contendo apenas aditivos assinados.
-        """
+        """Filtra aditivos formalmente assinados."""
         return self.filter(status="SIGNED")
 
 
@@ -71,9 +53,6 @@ class ContractQuerySet(TenantQuerySet["Contract"]):
         """Anota o contrato com informações e totais agregados de aditivos.
 
         Evita queries N+1 calculando montantes consolidados via Subquery.
-
-        Returns:
-            ContractQuerySet com todas as anotações agregadas.
         """
         from apps.contracts.models.contract_addendum import ContractAddendum
 
@@ -126,27 +105,13 @@ class ContractQuerySet(TenantQuerySet["Contract"]):
         )
 
     def by_status(self, status: str | None = None) -> ContractQuerySet:
-        """Filtra contratos pelo status especificado.
-
-        Args:
-            status: Status desejado (ex: DRAFT, PENDING, SIGNED, CANCELED).
-
-        Returns:
-            ContractQuerySet filtrado pelo status.
-        """
+        """Filtra contratos pelo status especificado."""
         if not status:
             return self
         return self.filter(status=status)
 
     def by_type(self, contract_type: str | None = None) -> ContractQuerySet:
-        """Filtra contratos pelo tipo de contrato especificado.
-
-        Args:
-            contract_type: Tipo do contrato (ex: PLANNER, SUPPLIER).
-
-        Returns:
-            ContractQuerySet filtrado pelo tipo.
-        """
+        """Filtra contratos pelo tipo de contrato especificado."""
         if not contract_type:
             return self
         return self.filter(contract_type=contract_type)
@@ -154,14 +119,7 @@ class ContractQuerySet(TenantQuerySet["Contract"]):
     def for_wedding(
         self, wedding: UUID | str | Wedding | None = None
     ) -> ContractQuerySet:
-        """Filtra contratos associados a um casamento específico.
-
-        Args:
-            wedding: Instância de Wedding, UUID ou string identificadora.
-
-        Returns:
-            ContractQuerySet filtrado pelo casamento.
-        """
+        """Filtra contratos associados a um casamento específico."""
         if not wedding:
             return self
         if hasattr(wedding, "uuid"):
@@ -169,14 +127,7 @@ class ContractQuerySet(TenantQuerySet["Contract"]):
         return self.filter(wedding__uuid=wedding)
 
     def search(self, query: str | None = None) -> ContractQuerySet:
-        """Filtra contratos por termo de busca textual.
-
-        Args:
-            query: Termo de busca textual.
-
-        Returns:
-            ContractQuerySet filtrado.
-        """
+        """Filtra contratos por termo de busca textual."""
         if not query:
             return self
         return self.filter(

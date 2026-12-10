@@ -48,12 +48,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args: Any, **kwargs: Any) -> None:
-        """Executa a rotina de criação determinística de dados para E2E.
-
-        Args:
-            *args: Argumentos posicionais do comando.
-            **kwargs: Argumentos chave-valor passados via CLI.
-        """
+        """Executa a rotina de criação determinística de dados para E2E."""
         self.stdout.write(
             self.style.MIGRATE_LABEL("Iniciando seed determinístico E2E...")
         )

@@ -55,16 +55,6 @@ class InstallmentService:
         Para cada parcela gerada, cria um evento PAYMENT no scheduler (BR-S01)
         para visualização dos compromissos de pagamento no calendário.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            expense: A despesa pai que receberá o parcelamento.
-            num_installments: Número total de parcelas (> 0).
-            first_due_date: Data de vencimento da primeira parcela.
-
-        Returns:
-            list[Installment]: Lista com as instâncias de parcelas salvas no
-                banco.
-
         Raises:
             BusinessRuleViolation: Se a despesa já possuir parcelas, se o
                 número de parcelas for <= 0, ou se o valor total da despesa for
@@ -120,15 +110,6 @@ class InstallmentService:
         Remove as parcelas anteriores (e seus respectivos eventos de pagamento)
         e gera novas parcelas com novos valores e datas.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            expense: A despesa associada que terá as parcelas redistribuídas.
-            num_installments: Novo número total de parcelas.
-            first_due_date: Data de vencimento da primeira parcela.
-
-        Returns:
-            list[Installment]: Lista com as novas parcelas geradas.
-
         Raises:
             BusinessRuleViolation: Se existirem parcelas já pagas (status PAID)
                 na despesa.
@@ -158,13 +139,6 @@ class InstallmentService:
 
         Valida se a adição da nova parcela respeita a integridade matemática
         da despesa (Tolerância Zero / ADR-010).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para a criação da parcela.
-
-        Returns:
-            Installment: A parcela criada.
 
         Raises:
             ObjectNotFoundError: Se a despesa correspondente não for encontrada.
@@ -222,14 +196,6 @@ class InstallmentService:
 
         Revalida se as alterações mantêm a consistência matemática da despesa
         pai.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da parcela a ser atualizada.
-            payload: Dados parciais de atualização da parcela.
-
-        Returns:
-            Installment: A instância da parcela atualizada.
 
         Raises:
             BusinessRuleViolation: Se a alteração violar a regra Tolerância
@@ -298,13 +264,6 @@ class InstallmentService:
         Garante a atualização de status para PAID e define a data de pagamento
         como o dia corrente, revalidando a despesa pai.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da parcela a ser paga.
-
-        Returns:
-            Installment: A parcela atualizada.
-
         Raises:
             BusinessRuleViolation: Se a parcela já estiver paga ou se a
                 transação violar a consistência matemática da despesa.
@@ -341,13 +300,6 @@ class InstallmentService:
 
         Remove a data de pagamento e redefine o status apropriado dependendo
         da data de vencimento (PENDING ou OVERDUE).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da parcela a ser revertida.
-
-        Returns:
-            Installment: A parcela com status atualizado.
 
         Raises:
             BusinessRuleViolation: Se a parcela não estiver paga ou violar as
@@ -387,14 +339,6 @@ class InstallmentService:
 
         Garante que a nova data de vencimento respeite a sequência cronológica
         das parcelas anterior e posterior, além de revalidar a despesa pai.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da parcela a ser ajustada.
-            payload: Dados de ajuste da parcela.
-
-        Returns:
-            Installment: A instância da parcela ajustada.
 
         Raises:
             BusinessRuleViolation: Se a parcela estiver paga, se a data estiver
@@ -451,10 +395,6 @@ class InstallmentService:
         Remove o evento de pagamento associado no scheduler e revalida a
         despesa pai.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da parcela a ser excluída.
-
         Raises:
             DomainIntegrityError: Se a exclusão violar a integridade
                 matemática da despesa pai.
@@ -505,13 +445,6 @@ class InstallmentService:
         """Marca como OVERDUE todas as parcelas PENDING com due_date anterior a hoje
 
         e dispara a criação de Notificações In-App para os usuários da empresa.
-
-        Args:
-            company: Tenant opcional para restrição de escopo.
-            today: Data de referência para checagem de vencimento (opcional).
-
-        Returns:
-            int: Quantidade de parcelas atualizadas para OVERDUE.
         """
         if today is None:
             today = date.today()

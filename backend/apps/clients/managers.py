@@ -20,15 +20,7 @@ class ClientQuerySet(TenantQuerySet["Client"]):
     """QuerySet com métodos de busca e filtros para clientes do tenant."""
 
     def search(self, query: str) -> Self:
-        """
-        Filtra clientes com correspondência em nome, CPF, e-mail ou telefone.
-
-        Args:
-            query: Termo de busca textual.
-
-        Returns:
-            QuerySet filtrado pelo termo de busca.
-        """
+        """Filtra clientes com correspondência em nome, CPF, e-mail ou telefone."""
         term = query.strip()
         if not term:
             return self

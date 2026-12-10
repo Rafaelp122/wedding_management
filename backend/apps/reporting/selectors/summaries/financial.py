@@ -51,16 +51,7 @@ class FinancialSummarySelector:
     def pending_installments_7d(
         *, company: Company, today: date | None = None
     ) -> Decimal:
-        """
-        Retorna o valor total de parcelas pendentes que vencem nos próximos 7 dias.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência (caso não informada, usa a data atual).
-
-        Returns:
-            Valor decimal total acumulado das parcelas que vencem em 7 dias.
-        """
+        """Retorna o valor total de parcelas pendentes que vencem nos próximos 7 dias."""
         today = today or timezone.localdate()
         seven_days = today + timedelta(days=7)
         total = (
@@ -83,13 +74,6 @@ class FinancialSummarySelector:
 
         Considera parcelas com status explícito de atraso (OVERDUE) ou
         pendentes com vencimento anterior à data de referência.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência (caso não informada, usa a data atual).
-
-        Returns:
-            Uma tupla contendo (valor_total_atrasado, quantidade_de_parcelas).
         """
         today = today or timezone.localdate()
         qs = Installment.objects.for_tenant(company).filter(
@@ -105,13 +89,6 @@ class FinancialSummarySelector:
         Calcula o percentual do orçamento estimado consumido até o momento.
 
         O percentual retornado é limitado ao teto máximo de 100%.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: Instância do casamento associado.
-
-        Returns:
-            Percentual utilizado (float) arredondado para uma casa decimal.
         """
         try:
             budget = (
@@ -136,11 +113,6 @@ class FinancialSummarySelector:
         Retorna até 5 parcelas a vencer nos próximos 30 dias de um casamento.
 
         Também inclui parcelas que já estejam vencidas (status OVERDUE).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: Instância do casamento associado.
-            today: Data de referência (caso não informada, usa a data atual).
         """
         today = today or timezone.localdate()
         date_limit = today + timedelta(days=30)
@@ -175,17 +147,7 @@ class FinancialSummarySelector:
     def categories_summary(
         *, company: Company, wedding: Wedding
     ) -> list[_CategorySummary]:
-        """
-        Gera um resumo de categorias de orçamento com alocação e gastos.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding: Instância do casamento associado.
-
-        Returns:
-            Lista de dicionários contendo o nome da categoria, valor alocado,
-            valor gasto e a respectiva porcentagem consumida.
-        """
+        """Gera um resumo de categorias de orçamento com alocação e gastos."""
         categories = (
             BudgetCategory.objects.for_tenant(company)
             .filter(wedding=wedding)
@@ -215,14 +177,6 @@ class FinancialSummarySelector:
         """
         Calcula em SQL agrupado por mês (1 a 12) a soma de parcelas PAID e PENDING
         no ano especificado (due_date__year=year).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            year: O ano de referência para filtragem das parcelas.
-
-        Returns:
-            Lista com exatamente 12 itens, um para cada mês do ano (1 a 12),
-            no formato {"month": i, "paid": f"{paid:.2f}", "pending": f"{pending:.2f}"}.
         """
         monthly_qs = (
             Installment.objects.for_tenant(company)
@@ -266,18 +220,7 @@ class FinancialSummarySelector:
         today: date | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """
-        Retorna as Top N parcelas a vencer nos próximos 7 dias do tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência (caso não informada, usa a data atual).
-            limit: Quantidade máxima de registros retornados (padrão: 10).
-
-        Returns:
-            Lista de dicionários contendo uuid, wedding_name, amount, due_date,
-            installment_number e status.
-        """
+        """Retorna as Top N parcelas a vencer nos próximos 7 dias do tenant."""
         today = today or timezone.localdate()
         seven_days = today + timedelta(days=7)
 
@@ -315,18 +258,7 @@ class FinancialSummarySelector:
         today: date | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """
-        Retorna as Top N parcelas atrasadas do tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            today: Data de referência (caso não informada, usa a data atual).
-            limit: Quantidade máxima de registros retornados (padrão: 10).
-
-        Returns:
-            Lista de dicionários contendo uuid, wedding_name, amount, due_date,
-            installment_number e status.
-        """
+        """Retorna as Top N parcelas atrasadas do tenant."""
         today = today or timezone.localdate()
 
         installments = (

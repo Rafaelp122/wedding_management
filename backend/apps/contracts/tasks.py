@@ -27,12 +27,6 @@ def on_contract_addendum_signed_task(
     registra o evento para consumo futuro (notifications/dashboard, Onda 4).
     Sem efeitos colaterais: o ajuste financeiro já ocorreu de forma síncrona
     em `ContractAddendumService.sign`.
-
-    Args:
-        company_id: ID numérico ou UUID da empresa tenant.
-        contract_id: Identificador ou UUID do contrato principal.
-        addendum_id: Identificador ou UUID do aditivo assinado.
-        amount: Montante do aditivo (string serializável ou Decimal).
     """
     from apps.contracts.interfaces import get_contract_for_company
     from apps.contracts.models import ContractAddendum
