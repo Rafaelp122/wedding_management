@@ -545,7 +545,7 @@ class InstallmentService:
             company_ids = [company.id]
         else:
             company_ids = list(
-                Installment.objects.filter(
+                Installment.unscoped.filter(
                     company__is_active=True,
                     status=Installment.StatusChoices.PENDING,
                     due_date__lt=today,
@@ -563,7 +563,7 @@ class InstallmentService:
         for target_company_id in company_ids:
             with transaction.atomic():
                 tenant_qs = (
-                    Installment.objects.filter(
+                    Installment.unscoped.filter(
                         company_id=target_company_id,
                         status=Installment.StatusChoices.PENDING,
                         due_date__lt=today,

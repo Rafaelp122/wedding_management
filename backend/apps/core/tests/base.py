@@ -88,6 +88,23 @@ class BaseTenantIsolationTest:
             params["wedding"] = wedding
             params["expense"] = expense
             params["company"] = company
+        elif (
+            factory_cls.__name__ == "ContractAddendumFactory"
+            and "contract" not in kwargs
+        ):
+            from apps.contracts.tests.factories import SupplierContractFactory
+
+            wedding = kwargs.get("wedding") or WeddingFactory(company=company)
+            contract = SupplierContractFactory(company=company, wedding=wedding)
+            params["wedding"] = wedding
+            params["contract"] = contract
+            params["company"] = company
+        elif factory_cls.__name__ == "NotificationFactory" and "user" not in kwargs:
+            from apps.users.tests.factories import UserFactory
+
+            user = UserFactory(company=company)
+            params["user"] = user
+            params["company"] = company
         elif hasattr(model_cls, "wedding") and "wedding" not in kwargs:
             wedding = WeddingFactory(company=company)
             params["wedding"] = wedding

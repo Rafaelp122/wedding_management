@@ -4,14 +4,14 @@ from django.db import models
 from django.utils import timezone
 
 from apps.core.mixins import WeddingOwnedMixin
-from apps.scheduler.managers import TaskQuerySet
+from apps.scheduler.managers import TaskManager
 from apps.tenants.models import TenantModel
 
 
 class ChecklistItem(TenantModel, WeddingOwnedMixin):
     """Modelo que representa um item no checklist operacional do casamento (RF-18)."""
 
-    objects = TaskQuerySet.as_manager()  # type: ignore[assignment,misc]
+    objects = TaskManager()  # type: ignore[misc]
 
     class PriorityChoices(models.TextChoices):
         LOW = "LOW", "Baixa"
@@ -36,11 +36,13 @@ class ChecklistItem(TenantModel, WeddingOwnedMixin):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         db_table = "scheduler_task"
         verbose_name = "Item de Checklist"
         verbose_name_plural = "Itens de Checklist"
         ordering = ["is_completed", "due_date", "created_at"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "is_completed"]),
             models.Index(fields=["wedding", "is_completed"]),
             models.Index(fields=["due_date"]),

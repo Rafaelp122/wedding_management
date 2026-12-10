@@ -53,11 +53,13 @@ class BudgetCategory(TenantModel, WeddingOwnedMixin):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         app_label = "finances"
         verbose_name = "Categoria de Orçamento"
         verbose_name_plural = "Categorias de Orçamento"
         ordering = ["name"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "budget"]),
             models.Index(fields=["name"]),
         ]

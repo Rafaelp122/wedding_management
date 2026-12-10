@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from django.db.models import Q
 
 from apps.core.exceptions import BusinessRuleViolation
-from apps.tenants.managers import TenantQuerySet
+from apps.tenants.managers import TenantManager, TenantQuerySet
 
 
 if TYPE_CHECKING:
@@ -84,3 +84,6 @@ class WeddingQuerySet(TenantQuerySet["Wedding"]):
             WeddingQuerySet otimizado para componentes de seleção/lookup.
         """
         return self.only("uuid", "bride_name", "groom_name").order_by("bride_name")
+
+
+WeddingManager = TenantManager.from_queryset(WeddingQuerySet)

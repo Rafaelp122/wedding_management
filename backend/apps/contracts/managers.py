@@ -11,7 +11,7 @@ from uuid import UUID
 from django.db.models import Count, F, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
-from apps.tenants.managers import TenantQuerySet
+from apps.tenants.managers import TenantManager, WeddingOwnedQuerySet
 
 
 if TYPE_CHECKING:
@@ -19,10 +19,9 @@ if TYPE_CHECKING:
     from apps.contracts.models.contract_addendum import (  # noqa: F401
         ContractAddendum,
     )
-    from apps.weddings.models import Wedding
 
 
-class ContractAddendumQuerySet(TenantQuerySet["ContractAddendum"]):
+class ContractAddendumQuerySet(WeddingOwnedQuerySet["ContractAddendum"]):
     """QuerySet customizado para Termos Aditivos de Contrato."""
 
     def for_contract(
@@ -64,7 +63,7 @@ class ContractAddendumQuerySet(TenantQuerySet["ContractAddendum"]):
         return self.filter(status="SIGNED")
 
 
-class ContractQuerySet(TenantQuerySet["Contract"]):
+class ContractQuerySet(WeddingOwnedQuerySet["Contract"]):
     """QuerySet customizado para Contratos."""
 
     def with_totals(self) -> ContractQuerySet:
@@ -151,23 +150,6 @@ class ContractQuerySet(TenantQuerySet["Contract"]):
             return self
         return self.filter(contract_type=contract_type)
 
-    def for_wedding(
-        self, wedding: UUID | str | Wedding | None = None
-    ) -> ContractQuerySet:
-        """Filtra contratos associados a um casamento específico.
-
-        Args:
-            wedding: Instância de Wedding, UUID ou string identificadora.
-
-        Returns:
-            ContractQuerySet filtrado pelo casamento.
-        """
-        if not wedding:
-            return self
-        if hasattr(wedding, "uuid"):
-            return self.filter(wedding__uuid=wedding.uuid)
-        return self.filter(wedding__uuid=wedding)
-
     def search(self, query: str | None = None) -> ContractQuerySet:
         """Filtra contratos por termo de busca textual.
 
@@ -185,3 +167,7 @@ class ContractQuerySet(TenantQuerySet["Contract"]):
             | Q(client__name__icontains=query)
             | Q(description__icontains=query)
         )
+
+
+ContractAddendumManager = TenantManager.from_queryset(ContractAddendumQuerySet)
+ContractManager = TenantManager.from_queryset(ContractQuerySet)

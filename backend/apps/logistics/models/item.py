@@ -16,7 +16,7 @@ from django.db import models
 
 from apps.core.exceptions import BusinessRuleViolation, DomainIntegrityError
 from apps.core.mixins import WeddingOwnedMixin
-from apps.logistics.managers import ItemQuerySet
+from apps.logistics.managers import ItemManager
 from apps.tenants.models import TenantModel
 
 
@@ -31,7 +31,7 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
     escopo (desejado vs descartado com justificativa), cotação/contratação e entrega física.
     """
 
-    objects = ItemQuerySet.as_manager()  # type: ignore[assignment,misc]
+    objects = ItemManager()  # type: ignore[misc]
 
     ALLOWED_TRANSITIONS: ClassVar[dict[str, list[str]]] = {
         "PENDING": ["IN_PROGRESS"],
@@ -106,12 +106,14 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
     )
 
     class Meta:
+        base_manager_name = "unscoped"
         app_label = "logistics"
         db_table = "logistics_item"
         verbose_name = "Item de Suprimento"
         verbose_name_plural = "Itens de Suprimento"
         ordering = ["-created_at"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "wedding"]),
             models.Index(fields=["acquisition_status"]),
             models.Index(fields=["company", "scope_status"]),

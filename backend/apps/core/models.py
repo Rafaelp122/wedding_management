@@ -1,5 +1,5 @@
-from typing import Any, Self, cast
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import uuid4
 
 from django.db import models
 
@@ -28,8 +28,3 @@ class BaseModel(models.Model):
         if not skip_clean:
             self.full_clean()
         super().save(*args, **kwargs)
-
-    @classmethod
-    def get_by_uuid(cls, uuid_value: UUID | str) -> Self | None:
-        """Busca rápida por identificador público."""
-        return cast(Self | None, cls.objects.filter(uuid=uuid_value).first())  # type: ignore[attr-defined]

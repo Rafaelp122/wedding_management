@@ -1,6 +1,9 @@
+from typing import Any
+
 from django.db import models
 
 from apps.core.models import BaseModel
+from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
 from apps.tenants.managers import TenantManager
 
 
@@ -44,10 +47,22 @@ class TenantModel(BaseModel):
     )
 
     objects = TenantManager()
+    unscoped: models.Manager[Any] = models.Manager()
 
     class Meta:
         abstract = True
+        base_manager_name = "unscoped"
         indexes = [
             # Índice composto para otimizar buscas por tenant (para performance)
             models.Index(fields=["company", "uuid"]),
         ]
+
+    def save(self, *args: Any, skip_clean: bool = False, **kwargs: Any) -> None:
+        """Preenche company_id a partir do tenant ativo antes da validação."""
+        if (
+            getattr(self, "company_id", None) is None
+            and not is_tenant_bypass_active()
+            and (active_id := get_current_tenant_id()) is not None
+        ):
+            self.company_id = active_id
+        super().save(*args, skip_clean=skip_clean, **kwargs)

@@ -1,4 +1,4 @@
-"""Autenticação JWT multi-tenant com validação de empresa ativa."""
+"""Autenticação JWT multi-tenant com vínculo de contexto e validação de empresa ativa."""
 
 from __future__ import annotations
 
@@ -10,12 +10,14 @@ from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.exceptions import AuthenticationFailed, InvalidToken
 from ninja_jwt.settings import api_settings
 
+from apps.tenants.context import set_current_tenant_id
+
 
 class TenantJWTAuth(JWTAuth):
-    """JWTAuth que carrega a empresa e valida user.is_active e company.is_active."""
+    """JWTAuth que valida company.is_active e ativa o ContextVar do tenant."""
 
     def get_user(self, validated_token: Any) -> AbstractBaseUser:
-        """Recupera o usuário com select_related('company') e valida empresa ativa."""
+        """Recupera o usuário com select_related('company') e vincula o tenant ativo."""
         try:
             user_id = validated_token[api_settings.USER_ID_CLAIM]
         except KeyError as exc:
@@ -37,4 +39,5 @@ class TenantJWTAuth(JWTAuth):
         if company is None or not company.is_active:
             raise AuthenticationFailed("Empresa inativa ou não associada.")
 
+        set_current_tenant_id(company.id)
         return user

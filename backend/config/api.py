@@ -46,7 +46,7 @@ from apps.weddings.api import router as weddings_router
 logger = logging.getLogger(__name__)
 
 # Instância principal do Django Ninja
-# auth=TenantJWTAuth() garante Bearer JWT + validação de company.is_active
+# auth=TenantJWTAuth() garante Bearer JWT + company.is_active + ContextVar do tenant
 api = NinjaExtraAPI(
     title="Wedding Management API (Ninja)",
     version="1.0.0",

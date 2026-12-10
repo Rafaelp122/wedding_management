@@ -7,21 +7,21 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from apps.tenants.managers import TenantQuerySet
+from apps.tenants.managers import TenantManager, WeddingOwnedQuerySet
 
 
 if TYPE_CHECKING:
     from apps.contracts.models.contract import Contract
     from apps.logistics.models import SupplyItem  # noqa: F401
-    from apps.weddings.models import Wedding
 
 
 __all__ = [
+    "ItemManager",
     "ItemQuerySet",
 ]
 
 
-class ItemQuerySet(TenantQuerySet["SupplyItem"]):
+class ItemQuerySet(WeddingOwnedQuerySet["SupplyItem"]):
     """QuerySet customizado para itens de logística."""
 
     def for_contract(
@@ -41,22 +41,6 @@ class ItemQuerySet(TenantQuerySet["SupplyItem"]):
         if hasattr(contract, "uuid"):
             return self.filter(contract__uuid=contract.uuid)
         return self.filter(contract__uuid=contract)
-
-    def for_wedding(self, wedding: UUID | str | Wedding | None = None) -> ItemQuerySet:
-        """
-        Filtra itens associados a um casamento específico.
-
-        Args:
-            wedding: Instância de Wedding, UUID ou string identificadora.
-
-        Returns:
-            ItemQuerySet filtrado pelo casamento.
-        """
-        if not wedding:
-            return self
-        if hasattr(wedding, "uuid"):
-            return self.filter(wedding__uuid=wedding.uuid)
-        return self.filter(wedding__uuid=wedding)
 
     def by_status(self, status: str | None = None) -> ItemQuerySet:
         """
@@ -94,3 +78,6 @@ class ItemQuerySet(TenantQuerySet["SupplyItem"]):
             ItemQuerySet com select_related aplicado.
         """
         return self.select_related("wedding", "contract", "contract__supplier")
+
+
+ItemManager = TenantManager.from_queryset(ItemQuerySet)

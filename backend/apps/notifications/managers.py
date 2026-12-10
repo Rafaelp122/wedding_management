@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from apps.tenants.managers import TenantQuerySet
+from apps.tenants.managers import TenantManager, TenantQuerySet
 
 
 if TYPE_CHECKING:
@@ -50,3 +50,6 @@ class NotificationQuerySet(TenantQuerySet["Notification"]):
 
         now = timezone.now()
         return int(self.unread().update(is_read=True, read_at=now, updated_at=now))
+
+
+NotificationManager = TenantManager.from_queryset(NotificationQuerySet)
