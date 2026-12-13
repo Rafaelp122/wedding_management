@@ -176,7 +176,7 @@ class BudgetService:
             code="wedding_not_found_or_denied",
         )
 
-        budget, created = Budget.objects.get_or_create(
+        budget, created = Budget.objects.for_tenant(company).get_or_create(
             company=company,
             wedding=wedding,
             defaults={"total_estimated": 0},

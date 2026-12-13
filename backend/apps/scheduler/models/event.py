@@ -103,11 +103,12 @@ class Event(TenantModel, WeddingOwnedMixin):
 
         # BR-S01: Blindagem de eventos de pagamento contra mutação indevida
         if self.pk and not getattr(self, "_allow_payment_mutation", False):
-            orig = (
-                Event.objects.filter(pk=self.pk)
-                .values("event_type", "start_time", "end_time", "title")
-                .first()
-            )
+            with self._instance_tenant_scope():
+                orig = (
+                    Event.objects.filter(pk=self.pk)
+                    .values("event_type", "start_time", "end_time", "title")
+                    .first()
+                )
             if orig:
                 if orig["event_type"] == self.TypeChoices.PAYMENT:
                     if (

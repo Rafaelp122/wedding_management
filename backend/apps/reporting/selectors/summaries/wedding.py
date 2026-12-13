@@ -13,6 +13,7 @@ from django.db.models.functions import Coalesce
 from apps.finances.models import Budget, Installment
 from apps.scheduler.models import Task
 from apps.weddings.models import Wedding
+from apps.weddings.selectors import wedding_prefetch_relations
 
 
 if TYPE_CHECKING:
@@ -40,7 +41,7 @@ class WeddingSummarySelector:
         qs = (
             Wedding.objects.for_tenant(company)
             .select_related("company")
-            .prefetch_related("contracts", "participants__client")
+            .prefetch_related(*wedding_prefetch_relations(company))
             .search(search)
             .by_status(status)
         )

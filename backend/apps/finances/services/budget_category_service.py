@@ -10,7 +10,7 @@ from apps.core.exceptions import (
 )
 from apps.core.shortcuts import resolve_tenant_resource
 from apps.core.tenant import validate_tenant_ownership
-from apps.finances.models import Budget, BudgetCategory
+from apps.finances.models import Budget, BudgetCategory, Expense
 from apps.finances.schemas import BudgetCategoryIn, BudgetCategoryPatchIn
 from apps.tenants.models import Company
 from apps.weddings.models import Wedding
@@ -151,7 +151,7 @@ class BudgetCategoryService:
             f"por company_id={company.id}"
         )
 
-        if instance.expenses.exists():
+        if Expense.objects.for_tenant(company).filter(category=instance).exists():
             logger.warning(
                 f"Falha de integridade ao deletar Categoria uuid={instance.uuid}: "
                 "Possui despesas ativas."

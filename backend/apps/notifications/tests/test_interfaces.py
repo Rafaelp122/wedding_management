@@ -193,5 +193,9 @@ class TestNotificationInterfaces:
         )
 
         assert notification.id is not None
-        assert Notification.objects.filter(uuid=notification.uuid).exists()
+        assert (
+            Notification.objects.for_tenant(user.company)
+            .filter(uuid=notification.uuid)
+            .exists()
+        )
         assert notification.title == "Aviso Imediato"

@@ -1,10 +1,15 @@
 """Testes unitários para o modelo Supplier (apps.suppliers.models)."""
 
+from typing import cast
+
 import pytest
 from django.core.exceptions import ValidationError
 
 from apps.suppliers.models import Supplier
 from apps.suppliers.tests.factories import SupplierFactory
+from apps.tenants.context import tenant_context
+from apps.tenants.models import Company
+from apps.tenants.tests.factories import CompanyFactory
 
 
 @pytest.mark.django_db
@@ -18,11 +23,13 @@ class TestSupplierModelMetadata:
 
     def test_supplier_ordering_by_name(self) -> None:
         """Ordenação padrão deve ser alfabética por name."""
-        SupplierFactory.create(name="Zeta")
-        SupplierFactory.create(name="Alfa")
-        SupplierFactory.create(name="Beta")
+        company = cast(Company, CompanyFactory())
+        SupplierFactory.create(company=company, name="Zeta")
+        SupplierFactory.create(company=company, name="Alfa")
+        SupplierFactory.create(company=company, name="Beta")
 
-        suppliers = list(Supplier.objects.all())
+        with tenant_context(company):
+            suppliers = list(Supplier.objects.all())
         assert suppliers[0].name == "Alfa"
         assert suppliers[1].name == "Beta"
         assert suppliers[2].name == "Zeta"

@@ -71,25 +71,33 @@ class TestBudgetServiceCritical:
         wedding = WeddingFactory(company=user.company)
 
         # Verificar que NÃO existe budget inicialmente
-        assert Budget.objects.filter(wedding=wedding).count() == 0
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 0
+        )
 
         # Teste 1: Primeira chamada cria budget
         budget1 = BudgetService.get_or_create_for_wedding(user.company, wedding.uuid)
 
         # Verificações
-        assert Budget.objects.filter(wedding=wedding).count() == 1
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 1
+        )
         assert budget1.wedding == wedding
         assert budget1.total_estimated == 0  # Valor padrão
 
         # Verificar que categorias padrão foram criadas
-        categories = BudgetCategory.objects.filter(budget=budget1)
+        categories = BudgetCategory.objects.for_tenant(user.company).filter(
+            budget=budget1
+        )
         assert categories.count() > 0  # Pelo menos uma categoria padrão
 
         # Teste 2: Segunda chamada retorna mesmo budget (não cria novo)
         budget2 = BudgetService.get_or_create_for_wedding(user.company, wedding.uuid)
 
         assert budget2.id == budget1.id  # Mesmo objeto
-        assert Budget.objects.filter(wedding=wedding).count() == 1  # Ainda apenas 1
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 1
+        )  # Ainda apenas 1
 
     def test_get_or_create_for_wedding_multi_tenancy(self) -> None:
         """
@@ -110,7 +118,10 @@ class TestBudgetServiceCritical:
         assert "não encontrado ou acesso negado" in str(exc_info.value.detail).lower()
 
         # Verificar que NÃO foi criado budget para wedding_a (user_b não tem acesso)
-        assert Budget.objects.filter(wedding=wedding_a).count() == 0
+        assert (
+            Budget.objects.for_tenant(user_a.company).filter(wedding=wedding_a).count()
+            == 0
+        )
 
     @no_type_check
     def test_create_budget_rejects_wedding_instance_from_other_tenant(self) -> None:
@@ -165,8 +176,15 @@ class TestBudgetServiceCritical:
                 BudgetService.get_or_create_for_wedding(user.company, wedding.uuid)
 
         # Verificar rollback: NADA foi persistido
-        assert Budget.objects.filter(wedding=wedding).count() == 0
-        assert BudgetCategory.objects.filter(budget__wedding=wedding).count() == 0
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 0
+        )
+        assert (
+            BudgetCategory.objects.for_tenant(user.company)
+            .filter(budget__wedding=wedding)
+            .count()
+            == 0
+        )
 
     def test_get_or_create_for_wedding_creates_default_categories(
         self, user: Any
@@ -181,7 +199,9 @@ class TestBudgetServiceCritical:
         budget = BudgetService.get_or_create_for_wedding(user.company, wedding.uuid)
 
         # Verificar categorias foram criadas
-        categories = BudgetCategory.objects.filter(budget=budget)
+        categories = BudgetCategory.objects.for_tenant(user.company).filter(
+            budget=budget
+        )
         assert categories.count() > 0
 
         # Verificar pelo menos algumas categorias padrão esperadas
@@ -222,10 +242,12 @@ class TestBudgetServiceCritical:
         assert "já possui um orçamento definido" in str(exc_info.value.detail)
 
         # Verificar que apenas um budget existe
-        assert Budget.objects.filter(wedding=wedding).count() == 1
-        assert Budget.objects.get(wedding=wedding).total_estimated == Decimal(
-            "50000.00"
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 1
         )
+        assert Budget.objects.for_tenant(user.company).get(
+            wedding=wedding
+        ).total_estimated == Decimal("50000.00")
 
     def test_budget_creation_with_invalid_wedding_uuid(self, user: Any) -> None:
         """
@@ -288,12 +310,16 @@ class TestBudgetServiceIntegration:
 
         # Verificar que wedding foi criado mas budget NÃO
         assert wedding is not None
-        assert Budget.objects.filter(wedding=wedding).count() == 0
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 0
+        )
 
         # Primeira chamada cria budget
         budget = BudgetService.get_or_create_for_wedding(user.company, wedding.uuid)
         assert budget is not None
-        assert Budget.objects.filter(wedding=wedding).count() == 1
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 1
+        )
 
     def test_wedding_delete_cascades_to_budget(self, user: Any) -> None:
         """
@@ -308,14 +334,21 @@ class TestBudgetServiceIntegration:
         BudgetService.get_or_create_for_wedding(user.company, wedding.uuid)
 
         # Verificar que ambos existem
-        assert Budget.objects.filter(wedding=wedding).count() == 1
+        assert (
+            Budget.objects.for_tenant(user.company).filter(wedding=wedding).count() == 1
+        )
 
         # Deletar wedding (deve cascadear para budget)
         WeddingService.delete(user.company, instance=wedding)
 
         # Verificar que ambos foram deletados
         # Usamos uuid pois em Django 5.2 instance.delete() limpa o estado da pk
-        assert Budget.objects.filter(wedding__uuid=wedding.uuid).count() == 0
+        assert (
+            Budget.objects.for_tenant(user.company)
+            .filter(wedding__uuid=wedding.uuid)
+            .count()
+            == 0
+        )
 
     def test_budget_create_with_wedding_instance(self, user: Any) -> None:
         """
@@ -388,7 +421,12 @@ class TestBudgetServiceIntegration:
 
         BudgetService.delete(user.company, budget)
 
-        assert BudgetModel.objects.filter(uuid=budget.uuid).count() == 0
+        assert (
+            BudgetModel.objects.for_tenant(user.company)
+            .filter(uuid=budget.uuid)
+            .count()
+            == 0
+        )
 
     def test_budget_delete_cascades_to_categories(self, user: Any) -> None:
         """
@@ -400,7 +438,10 @@ class TestBudgetServiceIntegration:
 
         BudgetService.delete(user.company, budget)
 
-        assert Budget.objects.filter(uuid=budget.uuid).count() == 0
+        assert (
+            Budget.objects.for_tenant(user.company).filter(uuid=budget.uuid).count()
+            == 0
+        )
 
     def test_delete_budget_protected_by_expenses(self, user: Any) -> None:
         """Deleção de orçamento com despesas vinculadas deve falhar."""
@@ -415,7 +456,7 @@ class TestBudgetServiceIntegration:
             BudgetService.delete(user.company, budget)
 
         assert "Não é possível apagar este orçamento" in str(exc_info.value)
-        assert Budget.objects.filter(uuid=budget.uuid).exists()
+        assert Budget.objects.for_tenant(user.company).filter(uuid=budget.uuid).exists()
 
     def test_delete_budget_cross_tenant(self, user: Any) -> None:
         """Orçamento de outro tenant não pode ser deletado."""

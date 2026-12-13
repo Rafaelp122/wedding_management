@@ -92,7 +92,7 @@ class InstallmentService:
         Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
 
         # Bloqueio preventivo contra reentrada e duplicação de parcelas na despesa.
-        if expense.installments.exists():
+        if Installment.objects.for_tenant(company).filter(expense=expense).exists():
             raise BusinessRuleViolation(
                 detail=(
                     "Esta despesa já possui parcelas geradas. Remova-as "
@@ -164,7 +164,7 @@ class InstallmentService:
             )
 
         delete_payment_events_for_expense(company=company, expense=expense)
-        expense.installments.all().delete()
+        Installment.objects.for_tenant(company).filter(expense=expense).delete()
         return InstallmentService.auto_generate_installments(
             company=company,
             expense=expense,

@@ -112,7 +112,10 @@ class ContractAddendum(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
 
     def _clean_status_transition(self) -> None:
         if self.pk:
-            orig = ContractAddendum.objects.filter(pk=self.pk).values("status").first()
+            with self._instance_tenant_scope():
+                orig = (
+                    ContractAddendum.objects.filter(pk=self.pk).values("status").first()
+                )
             if orig and orig["status"] != self.status:
                 allowed = self.ALLOWED_TRANSITIONS.get(orig["status"], [])
                 if self.status not in allowed:

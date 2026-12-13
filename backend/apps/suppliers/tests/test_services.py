@@ -127,7 +127,10 @@ class TestSupplierServiceDelete:
 
         SupplierService.delete(user.company, supplier)
 
-        assert Supplier.objects.filter(uuid=supplier.uuid).count() == 0
+        assert (
+            Supplier.objects.for_tenant(user.company).filter(uuid=supplier.uuid).count()
+            == 0
+        )
 
     def test_delete_supplier_cross_tenant(self, user: Any) -> None:
         """Fornecedor de outro tenant não pode ser deletado."""

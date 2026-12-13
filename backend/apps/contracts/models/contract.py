@@ -234,10 +234,11 @@ class Contract(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
 
     def _clean_status_transition(self) -> None:
         if self.pk:
-            orig_qs = Contract.objects.filter(pk=self.pk)
-            if getattr(self, "company_id", None):
-                orig_qs = orig_qs.filter(company_id=self.company_id)
-            orig = orig_qs.values("status").first()
+            with self._instance_tenant_scope():
+                orig_qs = Contract.objects.filter(pk=self.pk)
+                if getattr(self, "company_id", None):
+                    orig_qs = orig_qs.filter(company_id=self.company_id)
+                orig = orig_qs.values("status").first()
             if orig and orig["status"] != self.status:
                 allowed_dict = (
                     self.PLANNER_ALLOWED_TRANSITIONS
@@ -381,9 +382,10 @@ class Contract(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
                 (a.amount for a in self.addendums.all() if a.status == "SIGNED"),
                 Decimal("0.00"),
             )
-        total = self.addendums.filter(status="SIGNED").aggregate(models.Sum("amount"))[
-            "amount__sum"
-        ]
+        with self._instance_tenant_scope():
+            total = self.addendums.filter(status="SIGNED").aggregate(
+                models.Sum("amount")
+            )["amount__sum"]
         return total or Decimal("0.00")
 
     @addendums_total.setter

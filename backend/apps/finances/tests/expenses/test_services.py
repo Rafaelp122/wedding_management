@@ -29,6 +29,7 @@ from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.finances.tests.factories import InstallmentFactory as _InstallmentFactory
 from apps.logistics.tests.factories import ContractFactory as _ContractFactory
 from apps.suppliers.models import Supplier
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -189,10 +190,11 @@ class TestExpenseServiceCreate:
         }
 
         expense = ExpenseService.create(user.company, ExpenseIn(**data))
-        assert expense.installments.count() == 1
-        first = expense.installments.first()
-        assert first is not None
-        assert first.due_date == date.today()
+        with tenant_context(user.company):
+            assert expense.installments.count() == 1
+            first = expense.installments.first()
+            assert first is not None
+            assert first.due_date == date.today()
 
     def test_create_expense_amount_differs_from_contract_raises_error(
         self, user: Any
@@ -287,7 +289,8 @@ class TestExpenseServiceCreate:
         }
         expense = ExpenseService.create(user.company, ExpenseIn(**data))
         expense.refresh_from_db()
-        total = sum(i.amount for i in expense.installments.all())
+        with tenant_context(user.company):
+            total = sum(i.amount for i in expense.installments.all())
         assert total == Decimal("1000.00"), (
             f"Soma das parcelas ({total}) deve ser igual a actual_amount (1000.00)"
         )
@@ -345,7 +348,8 @@ class TestExpenseServiceUpdate:
 
         assert updated.name == "Nome Novo"
         assert updated.actual_amount == Decimal("500.00")
-        assert updated.installments.count() == 1
+        with tenant_context(user.company):
+            assert updated.installments.count() == 1
 
     def test_update_expense_cross_tenant(self, user: Any) -> None:
         """Despesa de outro tenant não pode ser atualizada."""
@@ -434,8 +438,9 @@ class TestExpenseServiceUpdate:
         )
 
         assert updated.actual_amount == Decimal("900.00")
-        assert updated.installments.count() == 3
-        total = sum(i.amount for i in updated.installments.all())
+        with tenant_context(user.company):
+            assert updated.installments.count() == 3
+            total = sum(i.amount for i in updated.installments.all())
         assert total == Decimal("900.00")
 
     def test_update_amount_auto_redistribute(self, user: Any) -> None:
@@ -460,7 +465,8 @@ class TestExpenseServiceUpdate:
         )
 
         assert updated.actual_amount == Decimal("1000.00")
-        total = sum(i.amount for i in updated.installments.all())
+        with tenant_context(user.company):
+            total = sum(i.amount for i in updated.installments.all())
         assert total == Decimal("1000.00")
 
     def test_update_amount_blocked_by_paid(self, user: Any) -> None:
@@ -562,7 +568,11 @@ class TestExpenseServiceDelete:
 
         ExpenseService.delete(user.company, expense)
 
-        assert not Expense.objects.filter(uuid=expense.uuid).exists()
+        assert (
+            not Expense.objects.for_tenant(user.company)
+            .filter(uuid=expense.uuid)
+            .exists()
+        )
 
     def test_delete_expense_with_contract_is_allowed(self, user: Any) -> None:
         """Excluir despesa vinculada a contrato é permitido."""
@@ -579,7 +589,7 @@ class TestExpenseServiceDelete:
         ExpenseService.delete(user.company, expense)
 
         with pytest.raises(Expense.DoesNotExist):
-            Expense.objects.get(uuid=expense.uuid)
+            Expense.objects.for_tenant(user.company).get(uuid=expense.uuid)
 
     def test_delete_expense_cross_tenant(self, user: Any) -> None:
         """Despesa de outro tenant não pode ser deletada."""
@@ -768,9 +778,10 @@ class TestExpenseServiceInstallmentDistribution:
             "first_due_date": date.today(),
         }
         expense = ExpenseService.create(user.company, ExpenseIn(**data))
-        total = sum(i.amount for i in expense.installments.all())
-        assert total == Decimal("100.00")
-        assert expense.installments.count() == 3
+        with tenant_context(user.company):
+            total = sum(i.amount for i in expense.installments.all())
+            assert total == Decimal("100.00")
+            assert expense.installments.count() == 3
 
 
 class TestExpenseServiceValidateContractWedding:
@@ -836,8 +847,9 @@ class TestExpenseServiceRenegotiate:
             first_due_date=future_date,
         )
 
-        assert renegotiated.installments.count() == 4
-        total = sum(i.amount for i in renegotiated.installments.all())
+        with tenant_context(user.company):
+            assert renegotiated.installments.count() == 4
+            total = sum(i.amount for i in renegotiated.installments.all())
         assert total == Decimal("1200.00")
 
     def test_renegotiate_installments_invalid_number(self, user: Any) -> None:

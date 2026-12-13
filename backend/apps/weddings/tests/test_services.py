@@ -17,6 +17,7 @@ from apps.finances.tests.factories import (
 )
 from apps.logistics.tests.factories import ContractFactory
 from apps.scheduler.models import Event
+from apps.tenants.context import tenant_context
 from apps.users.tests.factories import UserFactory
 from apps.weddings.models import Wedding
 from apps.weddings.schemas import WeddingIn, WeddingPatchIn
@@ -75,14 +76,15 @@ class TestWeddingService:
         )
 
         # Asserções: Wedding criado
-        assert Wedding.objects.count() == 1
-        assert wedding.company == user.company
-        assert wedding.bride_name == wedding_payload["bride_name"]
-        assert wedding.status == Wedding.StatusChoices.IN_PROGRESS
+        with tenant_context(user.company):
+            assert Wedding.objects.count() == 1
+            assert wedding.company == user.company
+            assert wedding.bride_name == wedding_payload["bride_name"]
+            assert wedding.status == Wedding.StatusChoices.IN_PROGRESS
 
-        # Asserções: camada financeira fica vazia até chamada lazy
-        assert Budget.objects.count() == 0
-        assert BudgetCategory.objects.count() == 0
+            # Asserções: camada financeira fica vazia até chamada lazy
+            assert Budget.objects.count() == 0
+            assert BudgetCategory.objects.count() == 0
 
     def test_update_wedding_ignores_budget_field(self, user):
         """
@@ -108,7 +110,7 @@ class TestWeddingService:
         # Asserção
         assert updated_wedding.bride_name == "Nova Maria"
 
-        budget = Budget.objects.get(wedding=updated_wedding)
+        budget = Budget.objects.for_tenant(user.company).get(wedding=updated_wedding)
         assert budget.total_estimated == initial_value
 
     def test_update_wedding_cross_tenant(self, user):
@@ -157,9 +159,10 @@ class TestWeddingService:
         with pytest.raises(PydanticValidationError):
             WeddingIn(**wedding_payload)
 
-        assert Wedding.objects.count() == 0
-        assert Budget.objects.count() == 0
-        assert BudgetCategory.objects.count() == 0
+        with tenant_context(user.company):
+            assert Wedding.objects.count() == 0
+            assert Budget.objects.count() == 0
+            assert BudgetCategory.objects.count() == 0
 
     def test_wedding_service_complete_success(self, user):
         """Caso de uso: complete() conclui casamento que já ocorreu ou ocorre hoje."""
@@ -292,7 +295,7 @@ class TestWeddingService:
                 company=user.company, payload=WeddingIn(**wedding_payload)
             )
 
-        assert Wedding.objects.count() == 0
+        assert Wedding.objects.for_tenant(user.company).count() == 0
 
     def test_create_wedding_does_not_call_budget_service(self, user, wedding_payload):
         """Com lazy loading, create de Wedding não deve acionar BudgetService."""
@@ -304,10 +307,11 @@ class TestWeddingService:
             )
 
         assert wedding.uuid is not None
-        assert Wedding.objects.count() == 1
-        mock_budget.assert_not_called()
-        assert Budget.objects.count() == 0
-        assert BudgetCategory.objects.count() == 0
+        with tenant_context(user.company):
+            assert Wedding.objects.count() == 1
+            mock_budget.assert_not_called()
+            assert Budget.objects.count() == 0
+            assert BudgetCategory.objects.count() == 0
 
     def test_wedding_service_multitenancy_isolation(self, user, wedding_payload):
         """
@@ -335,11 +339,10 @@ class TestWeddingService:
         )
 
         assert wedding_a.company == planner_a.company
-        assert Wedding.objects.all().for_tenant(planner_a.company).count() == 1
-        assert Wedding.objects.all().for_tenant(planner_b.company).count() == 1
+        assert Wedding.objects.for_tenant(planner_a.company).count() == 1
+        assert Wedding.objects.for_tenant(planner_b.company).count() == 1
         assert (
-            Wedding.objects.all()
-            .for_tenant(planner_a.company)
+            Wedding.objects.for_tenant(planner_a.company)
             .filter(uuid=wedding_b.uuid)
             .exists()
             is False
@@ -358,7 +361,9 @@ class TestWeddingService:
         ):
             WeddingService.delete(company=user.company, instance=wedding)
 
-        assert Wedding.objects.filter(uuid=wedding.uuid).exists()
+        assert (
+            Wedding.objects.for_tenant(user.company).filter(uuid=wedding.uuid).exists()
+        )
 
     def test_delete_wedding_full_clean_cascade(self, user, wedding_payload):
         """
@@ -372,9 +377,10 @@ class TestWeddingService:
 
         WeddingService.delete(company=user.company, instance=wedding)
 
-        assert Wedding.objects.count() == 0
-        assert Budget.objects.count() == 0
-        assert BudgetCategory.objects.count() == 0
+        with tenant_context(user.company):
+            assert Wedding.objects.count() == 0
+            assert Budget.objects.count() == 0
+            assert BudgetCategory.objects.count() == 0
 
     def test_delete_wedding_cross_tenant(self, user):
         """Casamento de outro tenant não pode ser deletado."""
@@ -397,7 +403,11 @@ class TestWeddingTemplateApplication:
             company=user.company, payload=WeddingIn(**wedding_payload)
         )
 
-        events = Event.objects.filter(wedding=wedding).order_by("start_time")
+        events = (
+            Event.objects.for_tenant(user.company)
+            .filter(wedding=wedding)
+            .order_by("start_time")
+        )
         assert len(events) == 10
 
         first_event = events.first()
@@ -417,7 +427,7 @@ class TestWeddingTemplateApplication:
             company=user.company, payload=WeddingIn(**wedding_payload)
         )
 
-        events = Event.objects.filter(wedding=wedding)
+        events = Event.objects.for_tenant(user.company).filter(wedding=wedding)
         assert len(events) == 8
         assert all(e.company == user.company for e in events)
         assert all(e.wedding == wedding for e in events)
@@ -430,7 +440,7 @@ class TestWeddingTemplateApplication:
             company=user.company, payload=WeddingIn(**wedding_payload)
         )
 
-        events = Event.objects.filter(wedding=wedding)
+        events = Event.objects.for_tenant(user.company).filter(wedding=wedding)
         assert len(events) == 7
 
     def test_create_wedding_with_no_template(self, user, wedding_payload):
@@ -441,7 +451,7 @@ class TestWeddingTemplateApplication:
             company=user.company, payload=WeddingIn(**wedding_payload)
         )
 
-        events = Event.objects.filter(wedding=wedding)
+        events = Event.objects.for_tenant(user.company).filter(wedding=wedding)
         assert events.count() == 0
 
     def test_create_wedding_with_none_template_value(self, user, wedding_payload):
@@ -452,7 +462,7 @@ class TestWeddingTemplateApplication:
             company=user.company, payload=WeddingIn(**wedding_payload)
         )
 
-        events = Event.objects.filter(wedding=wedding)
+        events = Event.objects.for_tenant(user.company).filter(wedding=wedding)
         assert events.count() == 0
 
     def test_create_wedding_with_invalid_template_raises(self, user, wedding_payload):
@@ -466,7 +476,7 @@ class TestWeddingTemplateApplication:
 
         assert "nonexistent_template" in str(exc_info.value.detail)
         assert exc_info.value.code == "template_not_found"
-        assert Wedding.objects.count() == 0
+        assert Wedding.objects.for_tenant(user.company).count() == 0
 
     def test_template_events_are_correctly_offset(self, user, wedding_payload):
         """Cada evento tem offset_days correto em relação à data do casamento."""
@@ -477,7 +487,11 @@ class TestWeddingTemplateApplication:
             company=user.company, payload=WeddingIn(**wedding_payload)
         )
 
-        events = Event.objects.filter(wedding=wedding).order_by("start_time")
+        events = (
+            Event.objects.for_tenant(user.company)
+            .filter(wedding=wedding)
+            .order_by("start_time")
+        )
         offsets = [365, 330, 300, 270, 240, 180, 150, 90, 30, 7]
 
         for event, offset in zip(events, offsets, strict=True):
@@ -495,8 +509,12 @@ class TestWeddingTemplateApplication:
             company=user.company, payload=WeddingIn(**wedding_payload)
         )
 
-        events1 = Event.objects.filter(wedding=wedding1).count()
-        events2 = Event.objects.filter(wedding=wedding2).count()
+        events1 = (
+            Event.objects.for_tenant(user.company).filter(wedding=wedding1).count()
+        )
+        events2 = (
+            Event.objects.for_tenant(user.company).filter(wedding=wedding2).count()
+        )
 
         assert events1 == 8
         assert events2 == 8
@@ -531,15 +549,17 @@ class TestWeddingProposalAndPlanningLifecycle:
         )
         assert wedding.status == Wedding.StatusChoices.PROPOSAL
 
-        client = Client.objects.filter(
-            company=user.company, cpf="123.456.789-10"
-        ).first()
+        client = (
+            Client.objects.for_tenant(user.company).filter(cpf="123.456.789-10").first()
+        )
         assert client is not None
         assert client.name == "Rodrigo Silva"
 
-        participant = WeddingClient.objects.filter(
-            wedding=wedding, client=client
-        ).first()
+        participant = (
+            WeddingClient.objects.for_tenant(user.company)
+            .filter(wedding=wedding, client=client)
+            .first()
+        )
         assert participant is not None
         assert participant.is_primary_signatory is True
         assert participant.role == WeddingClient.RoleChoices.FINANCIAL_PAYER
@@ -578,5 +598,5 @@ class TestWeddingProposalAndPlanningLifecycle:
         )
 
         assert activated_wedding.status == Wedding.StatusChoices.PLANNING
-        budget = Budget.objects.get(company=user.company, wedding=wedding)
+        budget = Budget.objects.for_tenant(user.company).get(wedding=wedding)
         assert budget.baseline_amount == Decimal("12000.00")

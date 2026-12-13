@@ -6,8 +6,8 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleViolation
-from apps.weddings.models import Wedding
-from apps.weddings.tests.factories import WeddingFactory
+from apps.weddings.models import Wedding, WeddingClient
+from apps.weddings.tests.factories import WeddingClientFactory, WeddingFactory
 
 
 @pytest.mark.django_db
@@ -44,7 +44,7 @@ class TestWeddingModelMetadata:
 
         # 2. Execução: Buscar todos
         # Como definimos ordering = ["-date"] no Meta, o Django já deve sortear
-        queryset = list(Wedding.objects.all())
+        queryset = list(Wedding.objects.for_tenant(user.company))
 
         # 3. Asserção da ordem lógica
         assert queryset == [
@@ -502,7 +502,6 @@ class TestWeddingRichOperations:
         """primary_signatory_client retorna o Client marcado como is_primary_signatory=True."""
         from apps.clients.models import Client
         from apps.clients.tests.factories import ClientFactory
-        from apps.weddings.models import WeddingClient
 
         wedding = cast(Wedding, WeddingFactory(company=user.company))
         assert wedding.primary_signatory_client is None
@@ -510,7 +509,7 @@ class TestWeddingRichOperations:
         client1 = cast(Client, ClientFactory(company=user.company, name="Noiva"))
         client2 = cast(Client, ClientFactory(company=user.company, name="Pagador"))
 
-        WeddingClient.objects.create(
+        WeddingClientFactory(
             company=user.company,
             wedding=wedding,
             client=client1,
@@ -519,7 +518,7 @@ class TestWeddingRichOperations:
         )
         assert wedding.primary_signatory_client is None
 
-        WeddingClient.objects.create(
+        WeddingClientFactory(
             company=user.company,
             wedding=wedding,
             client=client2,

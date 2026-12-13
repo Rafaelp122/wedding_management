@@ -7,6 +7,7 @@ financeiro.
 Referência: RF03
 """
 
+from collections.abc import Collection
 from decimal import Decimal
 from typing import ClassVar, cast
 
@@ -89,12 +90,21 @@ class BudgetCategory(TenantModel, WeddingOwnedMixin):
 
         from apps.finances.models.installment import Installment
 
-        return self.expenses.aggregate(
-            total=Sum(
-                "installments__amount",
-                filter=Q(installments__status=Installment.StatusChoices.PAID),
-            )
-        )["total"] or Decimal("0.00")
+        with self._instance_tenant_scope():
+            return self.expenses.aggregate(
+                total=Sum(
+                    "installments__amount",
+                    filter=Q(installments__status=Installment.StatusChoices.PAID),
+                )
+            )["total"] or Decimal("0.00")
+
+    def validate_unique(self, exclude: Collection[str] | None = None) -> None:
+        """Executa validação de unicidade sob escopo do tenant em modo fail-closed."""
+        effective_company_id = self.company_id or (
+            getattr(self.budget, "company_id", None) if self.budget_id else None
+        )
+        with self._instance_tenant_scope(effective_company_id):
+            super().validate_unique(exclude=exclude)
 
     def clean(self) -> None:
         """Validações de integridade e conservação do teto orçamentário (BR-F04)."""
@@ -104,12 +114,16 @@ class BudgetCategory(TenantModel, WeddingOwnedMixin):
             and self.allocated_budget is not None
             and getattr(self.budget, "total_estimated", None) is not None
         ):
-            siblings_qs = self.budget.categories.all()
-            if self.pk:
-                siblings_qs = siblings_qs.exclude(pk=self.pk)
-            allocated_siblings = siblings_qs.aggregate(total=Sum("allocated_budget"))[
-                "total"
-            ] or Decimal("0.00")
+            effective_company_id = self.company_id or getattr(
+                self.budget, "company_id", None
+            )
+            with self._instance_tenant_scope(effective_company_id):
+                siblings_qs = self.budget.categories.all()
+                if self.pk:
+                    siblings_qs = siblings_qs.exclude(pk=self.pk)
+                allocated_siblings = siblings_qs.aggregate(
+                    total=Sum("allocated_budget")
+                )["total"] or Decimal("0.00")
             if allocated_siblings + self.allocated_budget > self.budget.total_estimated:
                 raise ValidationError(
                     f"A soma das categorias alocadas "
@@ -139,4 +153,5 @@ class BudgetCategory(TenantModel, WeddingOwnedMixin):
             return int(val)
         if not self.pk:
             return 0
-        return self.expenses.count()
+        with self._instance_tenant_scope():
+            return self.expenses.count()

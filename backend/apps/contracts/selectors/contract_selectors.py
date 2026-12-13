@@ -4,22 +4,33 @@ Seletores de leitura e agregação do Bounded Context de Contratos (apps.contrac
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
-from django.db.models import Sum
+from django.db.models import Prefetch, Sum
 
 from apps.contracts.managers import ContractAddendumQuerySet, ContractQuerySet
 from apps.contracts.models import Contract, ContractAddendum
 from apps.core.exceptions import ObjectNotFoundError
 from apps.core.tenant import validate_tenant_ownership
+from apps.tenants.context import (
+    get_current_tenant_id,
+    is_tenant_bypass_active,
+    tenant_context,
+)
 from apps.tenants.models import Company
 
 
 if TYPE_CHECKING:
     from apps.weddings.models import Wedding
+
+
+def contract_queryset_for_tenant(company: Company) -> ContractQuerySet:
+    """Retorna o QuerySet de contratos escopado ao tenant para prefetch seguro."""
+    return Contract.objects.for_tenant(company)
 
 
 def contract_list_selector(
@@ -36,7 +47,14 @@ def contract_list_selector(
     Retorna o QuerySet anotado com totais e dados consolidados evitando N+1.
     """
     qs = (
-        Contract.objects.for_tenant(company).with_totals().prefetch_related("addendums")
+        Contract.objects.for_tenant(company)
+        .with_totals()
+        .prefetch_related(
+            Prefetch(
+                "addendums",
+                queryset=ContractAddendum.objects.for_tenant(company),
+            )
+        )
     )
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
@@ -63,7 +81,12 @@ def contract_get_selector(company: Company, uuid: UUID | str) -> Contract:
         return (
             Contract.objects.for_tenant(company)
             .with_totals()
-            .prefetch_related("addendums")
+            .prefetch_related(
+                Prefetch(
+                    "addendums",
+                    queryset=ContractAddendum.objects.for_tenant(company),
+                )
+            )
             .get(uuid=uuid)
         )
     except (Contract.DoesNotExist, ValueError, ValidationError) as e:
@@ -117,23 +140,35 @@ def contract_detail_aggregate_selector(
     Raises:
         ObjectNotFoundError: Se o contrato não for encontrado ou pertencer a outro tenant.
     """
+    ctx: Any = (
+        tenant_context(company)
+        if get_current_tenant_id() is None and not is_tenant_bypass_active()
+        else nullcontext()
+    )
     try:
-        qs = (
-            Contract.objects.for_tenant(company)
-            .with_totals()
-            .select_related("wedding", "supplier", "client")
-            .prefetch_related("addendums", "items")
-        )
-        contract = qs.get(uuid=contract_uuid)
+        with ctx:
+            qs = (
+                Contract.objects.for_tenant(company)
+                .with_totals()
+                .select_related("wedding", "supplier", "client")
+                .prefetch_related(
+                    Prefetch(
+                        "addendums",
+                        queryset=ContractAddendum.objects.for_tenant(company),
+                    ),
+                    "items",
+                )
+            )
+            contract = qs.get(uuid=contract_uuid)
+            items_list = list(contract.items.all())
+            addendums_list = list(contract.addendums.all())
     except (Contract.DoesNotExist, ValueError, ValidationError) as e:
         raise ObjectNotFoundError(detail="Contrato não encontrado.") from e
-
-    items_list = list(contract.items.all())
 
     return {
         "contract": contract,
         "items": items_list,
-        "addendums": list(contract.addendums.all()),
+        "addendums": addendums_list,
     }
 
 

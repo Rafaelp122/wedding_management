@@ -49,7 +49,7 @@ class TestWeddingNinjaAPI:
         assert response.status_code == 201
         data = response.json()
         assert "uuid" in data
-        assert Wedding.objects.filter(company=user.company).count() == 1
+        assert Wedding.objects.for_tenant(user.company).count() == 1
 
     def test_create_wedding_with_past_date_returns_422(self, auth_client):
         payload = {

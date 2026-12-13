@@ -94,7 +94,7 @@ class TestClientService:
 
         ClientService.delete(company=company, instance=client)
 
-        assert not Client.objects.filter(pk=client.pk).exists()
+        assert not Client.objects.for_tenant(company).filter(pk=client.pk).exists()
 
     @pytest.mark.skip(reason="Obsolete due to Phase 2 refactoring")
     @pytest.mark.skip(reason="Obsolete due to Phase 4 refactoring")

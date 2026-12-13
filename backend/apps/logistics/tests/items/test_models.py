@@ -8,6 +8,7 @@ from apps.core.exceptions import BusinessRuleViolation, DomainIntegrityError
 from apps.logistics.models import Item
 from apps.logistics.tests.factories import ContractFactory as _ContractFactory
 from apps.logistics.tests.factories import ItemFactory as _ItemFactory
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
@@ -48,7 +49,8 @@ class TestItemModelMetadata:
         i1 = ItemFactory(contract=contract, wedding=wedding, name="Primeiro")
         i2 = ItemFactory(contract=contract, wedding=wedding, name="Segundo")
 
-        items = list(Item.objects.all())
+        with tenant_context(user.company):
+            items = list(Item.objects.all())
         assert items[0] == i2
         assert items[1] == i1
 

@@ -26,7 +26,7 @@ STORAGE_PROVIDER = env("STORAGE_PROVIDER", default="R2")
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 
 ENABLE_DJANGO_ADMIN = env.bool("ENABLE_DJANGO_ADMIN", default=False)
-TENANCY_FAIL_CLOSED = env.bool("TENANCY_FAIL_CLOSED", default=False)
+TENANCY_FAIL_CLOSED = env.bool("TENANCY_FAIL_CLOSED", default=True)
 
 INSTALLED_APPS = [
     *(

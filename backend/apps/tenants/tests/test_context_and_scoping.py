@@ -242,8 +242,8 @@ class TestTenantContextAndScoping:
                 wedding=wedding,
                 category=category,
                 contract=contract,
-                actual_amount=Decimal("1000.00"),
-                estimated_amount=Decimal("1000.00"),
+                actual_amount=Decimal("1500.00"),
+                estimated_amount=Decimal("1500.00"),
             ),
         )
         InstallmentFactory(
@@ -261,7 +261,7 @@ class TestTenantContextAndScoping:
             wedding=wedding,
             expense=expense,
             installment_number=2,
-            amount=Decimal("400.00"),
+            amount=Decimal("900.00"),
             due_date=today - dt.timedelta(days=2),
             status=Installment.StatusChoices.OVERDUE,
         )

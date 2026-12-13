@@ -11,8 +11,8 @@ O domínio de **Tenants** é responsável por garantir a segregação lógica e 
 
 A arquitetura adota a estratégia de **Multi-Tenancy Pragmático** (ADR-009 / ADR-016):
 - Um único banco de dados compartilhado (Neon PostgreSQL) com particionamento lógico em nível de linha (*Row-Level Isolation* via chave estrangeira `company_id`).
-- Todas as entidades de negócio herdam de `TenantModel`, que injeta a chave estrangeira obrigatória para `Company` e vincula o `TenantManager`.
-- Todas as leituras e mutações exigem a passagem explícita do objeto `Company` vindo da autenticação (`request.user.company`).
+- Todas as entidades de negócio herdam de `TenantModel`, que injeta a chave estrangeira obrigatória para `Company`, vincula o `TenantManager` como manager padrão e define `unscoped` (`base_manager_name = "unscoped"`).
+- Todas as leituras e mutações exigem a passagem explícita do objeto `Company` vindo da autenticação (`request.user.company`), complementada pelo modo fail-closed (`TENANCY_FAIL_CLOSED = True` como padrão em produção e testes) via `tenant_context(company)`.
 - Provisionamento automatizado do workspace com slug anti-colisão e workspace reservado para superusuários (`admin-workspace`).
 
 ---
@@ -68,10 +68,17 @@ erDiagram
 ## 4. Arquitetura Fullstack e Implementação no Código-Fonte
 
 ### Backend (`backend/apps/tenants/`)
-- **Modelos:** `Company` (`companies`) e `TenantModel` abstrato em `models.py`.
-- **Managers de Segurança:** `TenantManager` e `TenantQuerySet` com filtro mandatório `.for_tenant(company)` em `managers.py`.
+- **Modelos:** `Company` (`companies`) e `TenantModel` abstrato em `models.py`, com `objects = TenantManager()`, `unscoped = models.Manager()`, `Meta.base_manager_name = "unscoped"` e `_instance_tenant_scope()`.
+- **Managers de Segurança:** `TenantManager`, `TenantQuerySet` e `WeddingOwnedQuerySet` em `managers.py`, operando em modo fail-closed (`TENANCY_FAIL_CLOSED = True` por padrão em [`config/settings/base.py`](../../../backend/config/settings/base.py) e [`config/settings/test.py`](../../../backend/config/settings/test.py)).
+- **Contexto & Middleware:** `context.py` (`tenant_context`, `tenant_bypass`, propagação RLS em PostgreSQL) e `middleware.py` (`TenantContextCleanupMiddleware`).
+- **Admin Fail-Closed:** `admin_mixins.py` com [`UnscopedModelAdminMixin`](../../../backend/apps/tenants/admin_mixins.py) e [`UnscopedInlineMixin`](../../../backend/apps/tenants/admin_mixins.py) para operação do Django Admin sem `tenant_context`.
 - **Services:** `TenantService.create_company` (onboarding) e `TenantService.get_or_create_admin_workspace` sob `@transaction.atomic`.
 - **Selectors CQRS:** `company_get_selector` em `selectors.py` com validação de 404 semântico.
+
+### Operação sob `TENANCY_FAIL_CLOSED = True`
+- **Comportamento Fail-Closed Padrão:** Tanto em produção quanto na suíte de testes (`TENANCY_FAIL_CLOSED = True`), chamadas diretas a `Model.objects.*` ou relações reversas fora de `tenant_context(company)` e sem `tenant_bypass()` retornam queryset vazio (`qs.none()`). Consultas explícitas com `.for_tenant(company)` continuam válidas quando não há contexto divergente ativo.
+- **Papel de `base_manager_name = "unscoped"`:** Modelos `TenantModel` (inclusive subclasses concretas que redeclaram `class Meta`) definem `base_manager_name = "unscoped"`. Dessa forma, relacionamentos `ForeignKey`, `select_related`, deleções em cascata (`CASCADE`) e rotinas internas do ORM usam `_base_manager` (`unscoped`) sem bloquear integridade referencial.
+- **Django Admin (`UnscopedModelAdminMixin` / `UnscopedInlineMixin`):** Como superusuários no `/admin/` inspecionam dados de múltiplas empresas sem contexto de tenant único, os `ModelAdmin` e `InlineModelAdmin` de modelos `TenantModel` herdam `UnscopedModelAdminMixin` / `UnscopedInlineMixin`, utilizando `unscoped` para listagens/dropdowns e `tenant_bypass()` nas views e ações administrativas.
 
 ### Frontend (`frontend/src/`)
 - **Store de Autenticação:** `useAuthStore` armazena a empresa ativa (`Company`) do usuário logado.
@@ -81,6 +88,7 @@ erDiagram
 
 - **Modelos de Isolamento:** [`Company`](../../../backend/apps/tenants/models.py) e [`TenantModel`](../../../backend/apps/tenants/models.py)
 - **Manager e QuerySet Especializado:** [`TenantQuerySet`](../../../backend/apps/tenants/managers.py) e [`TenantManager`](../../../backend/apps/tenants/managers.py)
+- **Contexto, Middleware e Admin:** [`tenant_context()`](../../../backend/apps/tenants/context.py), [`TenantContextCleanupMiddleware`](../../../backend/apps/tenants/middleware.py) e [`UnscopedModelAdminMixin`](../../../backend/apps/tenants/admin_mixins.py)
 - **Serviço de Provisionamento:** [`TenantService`](../../../backend/apps/tenants/services/tenant_service.py)
 - **Seletor de Consulta:** [`company_get_selector()`](../../../backend/apps/tenants/selectors.py)
 
@@ -98,15 +106,17 @@ class Company(BaseModel):
 class TenantModel(BaseModel):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="%(class)s_records")
     objects = TenantManager()
+    unscoped: models.Manager[Any] = models.Manager()
 
     class Meta:
         abstract = True
+        base_manager_name = "unscoped"
         indexes = [
             models.Index(fields=["company", "uuid"]),
         ]
 ```
 
-#### B. Manager e QuerySet de Isolamento (`TenantQuerySet`)
+#### B. Manager e QuerySet de Isolamento (`TenantQuerySet` e `TenantManager`)
 
 ```python
 class TenantQuerySet(models.QuerySet[_ModelT]):
@@ -117,10 +127,23 @@ class TenantManager(models.Manager[_ModelT]):
     _queryset_class = TenantQuerySet
 
     def get_queryset(self) -> TenantQuerySet[_ModelT]:
-        return self._queryset_class(self.model, using=self._db)
+        qs = self._raw_queryset()
+        if is_tenant_bypass_active():
+            return qs
+        active_id = get_current_tenant_id()
+        if active_id is not None:
+            return qs.filter(company_id=active_id)
+        if getattr(settings, "TENANCY_FAIL_CLOSED", False):
+            return qs.none()
+        return qs
 
     def for_tenant(self, company: Company) -> TenantQuerySet[_ModelT]:
-        return self.get_queryset().for_tenant(company)
+        active_id = get_current_tenant_id()
+        if active_id is not None and not is_tenant_bypass_active():
+            if active_id != company.id:
+                return self._raw_queryset().none()
+            return self.get_queryset()
+        return self._raw_queryset().for_tenant(company)
 ```
 
 #### C. Serviço de Provisionamento de Tenants (`TenantService`)

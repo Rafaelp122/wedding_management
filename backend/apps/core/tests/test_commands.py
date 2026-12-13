@@ -19,6 +19,7 @@ from apps.suppliers.models import Supplier
 from apps.tenants.context import (
     get_current_tenant_id,
     is_tenant_bypass_active,
+    tenant_bypass,
     tenant_context,
 )
 from apps.users.models import User
@@ -41,10 +42,11 @@ class TestSeedDbCommand:
     def test_seed_db_creates_weddings_with_mixed_statuses(self) -> None:
         call_command("seed_db", planners=1, weddings=3)
 
-        weddings = Wedding.objects.order_by("-created_at")[:3]
-        assert weddings.count() == 3
+        with tenant_bypass():
+            weddings = Wedding.objects.order_by("-created_at")[:3]
+            assert weddings.count() == 3
 
-        statuses = {w.status for w in weddings}
+            statuses = {w.status for w in weddings}
         assert Wedding.StatusChoices.COMPLETED in statuses
         assert Wedding.StatusChoices.IN_PROGRESS in statuses
 
@@ -56,65 +58,78 @@ class TestSeedDbCommand:
 
         planners = User.objects.filter(is_superuser=False, is_staff=False)
         for planner in planners:
-            wedding = (
-                Wedding.objects.filter(
-                    company=planner.company,
-                    status=Wedding.StatusChoices.IN_PROGRESS,
+            with tenant_context(planner.company):
+                wedding = (
+                    Wedding.objects.filter(
+                        company=planner.company,
+                        status=Wedding.StatusChoices.IN_PROGRESS,
+                    )
+                    .order_by("created_at")
+                    .first()
                 )
-                .order_by("created_at")
-                .first()
-            )
             assert wedding is not None
             assert date.today() <= wedding.date <= date.today() + timedelta(days=90)
 
     def test_seed_db_creates_suppliers_with_tenant_context(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
         assert wedding is not None
 
-        suppliers = Supplier.objects.filter(company=wedding.company)
-        assert suppliers.count() == 5
+        with tenant_context(wedding.company):
+            suppliers = Supplier.objects.filter(company=wedding.company)
+            assert suppliers.count() == 5
 
     def test_seed_db_creates_contracts_with_mixed_statuses(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
-        contracts = Contract.objects.filter(wedding=wedding)
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
+        assert wedding is not None
 
-        assert contracts.count() == 3
-
-        statuses = {c.status for c in contracts}
+        with tenant_context(wedding.company):
+            contracts = Contract.objects.filter(wedding=wedding)
+            assert contracts.count() == 3
+            statuses = {c.status for c in contracts}
         assert Contract.StatusChoices.SIGNED in statuses
         assert Contract.StatusChoices.DRAFT in statuses
 
     def test_seed_db_creates_items_for_contracts(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
-        items = Item.objects.filter(wedding=wedding)
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
+        assert wedding is not None
 
-        assert items.count() == 6
+        with tenant_context(wedding.company):
+            items = Item.objects.filter(wedding=wedding)
+            assert items.count() == 6
 
     def test_seed_db_creates_expenses_linked_to_contracts(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
-        expenses = Expense.objects.filter(wedding=wedding)
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
+        assert wedding is not None
 
-        assert expenses.count() == 3
+        with tenant_context(wedding.company):
+            expenses = list(Expense.objects.filter(wedding=wedding))
+        assert len(expenses) == 3
         for expense in expenses:
             assert expense.contract is not None
 
     def test_seed_db_creates_installments_with_mixed_statuses(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
-        installments = Installment.objects.filter(wedding=wedding)
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
+        assert wedding is not None
 
-        assert installments.count() == 9
-
-        statuses = {s for s in installments.values_list("status", flat=True)}
+        with tenant_context(wedding.company):
+            installments = Installment.objects.filter(wedding=wedding)
+            assert installments.count() == 9
+            statuses = set(installments.values_list("status", flat=True))
         assert Installment.StatusChoices.PAID in statuses
         assert Installment.StatusChoices.PENDING in statuses
         assert Installment.StatusChoices.OVERDUE in statuses
@@ -122,35 +137,45 @@ class TestSeedDbCommand:
     def test_seed_db_creates_budget_and_categories(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
-        budgets = Budget.objects.filter(wedding=wedding)
-        categories = BudgetCategory.objects.filter(wedding=wedding)
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
+        assert wedding is not None
 
-        assert budgets.count() == 1
-        assert categories.count() == 3
+        with tenant_context(wedding.company):
+            budgets = Budget.objects.filter(wedding=wedding)
+            categories = BudgetCategory.objects.filter(wedding=wedding)
+            assert budgets.count() == 1
+            assert categories.count() == 3
 
     def test_seed_db_creates_tasks_with_mixed_completion(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
-        tasks = Task.objects.filter(wedding=wedding)
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
+        assert wedding is not None
 
-        assert tasks.count() == 5
-        assert tasks.filter(is_completed=True).count() == 3
-        assert tasks.filter(is_completed=False).count() == 2
+        with tenant_context(wedding.company):
+            tasks = Task.objects.filter(wedding=wedding)
+            assert tasks.count() == 5
+            assert tasks.filter(is_completed=True).count() == 3
+            assert tasks.filter(is_completed=False).count() == 2
 
     def test_seed_db_creates_calendar_events(self) -> None:
         call_command("seed_db", planners=1, weddings=1)
 
-        wedding = Wedding.objects.order_by("-created_at").first()
-        events = Event.objects.filter(wedding=wedding)
+        with tenant_bypass():
+            wedding = Wedding.objects.order_by("-created_at").first()
+        assert wedding is not None
 
-        assert events.count() == 4
+        with tenant_context(wedding.company):
+            events = Event.objects.filter(wedding=wedding)
+            assert events.count() == 4
 
     def test_seed_db_generates_no_errors_on_default_run(self) -> None:
         call_command("seed_db")
 
-        assert Wedding.objects.count() > 0
+        with tenant_bypass():
+            assert Wedding.objects.count() > 0
         assert User.objects.filter(is_superuser=True).exists()
 
     def test_seed_db_creates_e2e_planner(self) -> None:
@@ -208,33 +233,38 @@ class TestSeedE2ECommand:
         assert planner is not None
         assert User.objects.filter(email="staff@example.com", is_staff=True).exists()
 
-        weddings = Wedding.objects.filter(company=planner.company)
-        assert weddings.count() == 2
+        with tenant_context(planner.company):
+            weddings = Wedding.objects.filter(company=planner.company)
+            assert weddings.count() == 2
 
-        active_wedding = weddings.get(status=Wedding.StatusChoices.IN_PROGRESS)
-        assert active_wedding.groom_name == "João"
-        assert active_wedding.bride_name == "Maria"
+            active_wedding = weddings.get(status=Wedding.StatusChoices.IN_PROGRESS)
+            assert active_wedding.groom_name == "João"
+            assert active_wedding.bride_name == "Maria"
 
-        completed_wedding = weddings.get(status=Wedding.StatusChoices.COMPLETED)
-        assert completed_wedding.groom_name == "Carlos"
+            completed_wedding = weddings.get(status=Wedding.StatusChoices.COMPLETED)
+            assert completed_wedding.groom_name == "Carlos"
 
-        budget = Budget.objects.get(wedding=active_wedding)
-        assert budget.categories.count() == 3
+            budget = Budget.objects.get(wedding=active_wedding)
+            assert budget.categories.count() == 3
 
-        contract = Contract.objects.get(wedding=active_wedding)
-        assert contract.status == Contract.StatusChoices.SIGNED
+            contract = Contract.objects.get(wedding=active_wedding)
+            assert contract.status == Contract.StatusChoices.SIGNED
 
-        installments = Installment.objects.filter(wedding=active_wedding)
-        assert installments.filter(status=Installment.StatusChoices.PAID).count() == 1
-        assert (
-            installments.filter(status=Installment.StatusChoices.OVERDUE).count() == 1
-        )
-        assert (
-            installments.filter(status=Installment.StatusChoices.PENDING).count() == 1
-        )
+            installments = Installment.objects.filter(wedding=active_wedding)
+            assert (
+                installments.filter(status=Installment.StatusChoices.PAID).count() == 1
+            )
+            assert (
+                installments.filter(status=Installment.StatusChoices.OVERDUE).count()
+                == 1
+            )
+            assert (
+                installments.filter(status=Installment.StatusChoices.PENDING).count()
+                == 1
+            )
 
-        tasks = Task.objects.filter(wedding=active_wedding)
-        assert tasks.filter(is_completed=False).count() == 2
+            tasks = Task.objects.filter(wedding=active_wedding)
+            assert tasks.filter(is_completed=False).count() == 2
 
     def test_seed_e2e_is_idempotent(self) -> None:
         call_command("seed_e2e")
@@ -244,13 +274,14 @@ class TestSeedE2ECommand:
         planner = User.objects.get(email="planner@example.com")
         company = planner.company
 
-        assert Wedding.objects.filter(company=company).count() == 2
-        assert Budget.objects.filter(company=company).count() == 1
-        assert Contract.objects.filter(company=company).count() == 1
-        assert Expense.objects.filter(company=company).count() == 1
-        assert Installment.objects.filter(company=company).count() == 3
-        assert Task.objects.filter(wedding__company=company).count() == 5
-        assert Event.objects.filter(wedding__company=company).count() == 4
+        with tenant_context(company):
+            assert Wedding.objects.filter(company=company).count() == 2
+            assert Budget.objects.filter(company=company).count() == 1
+            assert Contract.objects.filter(company=company).count() == 1
+            assert Expense.objects.filter(company=company).count() == 1
+            assert Installment.objects.filter(company=company).count() == 3
+            assert Task.objects.filter(wedding__company=company).count() == 5
+            assert Event.objects.filter(wedding__company=company).count() == 4
 
     @override_settings(TENANCY_FAIL_CLOSED=True)
     def test_seed_e2e_is_idempotent_under_fail_closed(self) -> None:

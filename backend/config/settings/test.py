@@ -10,6 +10,7 @@ from .base import *
 DEBUG = False
 TESTING = True
 ALLOWED_HOSTS = ["testserver"]
+TENANCY_FAIL_CLOSED = True
 
 
 ENABLE_ZEAL = False

@@ -37,7 +37,7 @@ class TestEventModelMetadata:
         e_soon = EventFactory(wedding=wedding, start_time=now + timedelta(days=5))
         e_mid = EventFactory(wedding=wedding, start_time=now + timedelta(days=15))
 
-        events = list(Event.objects.all())
+        events = list(Event.objects.for_tenant(user.company))
         assert events[0] == e_soon
         assert events[1] == e_mid
         assert events[2] == e_late
@@ -256,7 +256,7 @@ class TestEventRichDomainModel:
 
         # Com a flag interna, deve permitir exclusão
         event.delete(skip_payment_guard=True)
-        assert Event.objects.filter(pk=event.pk).count() == 0
+        assert Event.objects.for_tenant(user.company).filter(pk=event.pk).count() == 0
 
 
 @pytest.mark.django_db

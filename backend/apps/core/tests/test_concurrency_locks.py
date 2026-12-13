@@ -202,7 +202,9 @@ class TestConcurrencyLocks:
                 num_installments=1,
             ),
         )
-        installment = expense.installments.first()
+        installment = (
+            Installment.objects.for_tenant(company).filter(expense=expense).first()
+        )
         assert installment is not None
         assert installment.status == Installment.StatusChoices.PENDING
 
@@ -233,7 +235,9 @@ class TestConcurrencyLocks:
                 num_installments=1,
             ),
         )
-        installment = expense.installments.first()
+        installment = (
+            Installment.objects.for_tenant(company).filter(expense=expense).first()
+        )
         assert installment is not None
 
         spy = mocker.spy(QuerySet, "select_for_update")
@@ -262,12 +266,14 @@ class TestConcurrencyLocks:
                 num_installments=1,
             ),
         )
-        stale_inst = expense.installments.first()
+        stale_inst = (
+            Installment.objects.for_tenant(company).filter(expense=expense).first()
+        )
         assert stale_inst is not None
         assert stale_inst.status == Installment.StatusChoices.PENDING
 
         # Simula transação concorrente que quitou a parcela antes deste lock
-        Installment.objects.filter(pk=stale_inst.pk).update(
+        Installment.objects.for_tenant(company).filter(pk=stale_inst.pk).update(
             status=Installment.StatusChoices.PAID
         )
 

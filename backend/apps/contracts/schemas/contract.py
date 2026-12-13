@@ -282,7 +282,8 @@ class ContractOut(Schema):
         ):
             return list(obj.addendums.all())
         if hasattr(obj, "addendums"):
-            return list(obj.addendums.all())
+            with obj._instance_tenant_scope():
+                return list(obj.addendums.all())
         return []
 
     @staticmethod
