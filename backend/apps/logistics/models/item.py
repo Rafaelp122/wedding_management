@@ -192,11 +192,7 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
         self.delivery_status = self.DeliveryStatus.RETURNED
 
     def assign_contract(self, contract: Contract) -> None:
-        """
-        Associa o item a um contrato garantindo consistência de casamento.
-
-        Args:
-            contract: Contrato a ser vinculado.
+        """Associa o item a um contrato garantindo consistência de casamento.
 
         Raises:
             BusinessRuleViolation: Se o contrato pertencer a outro casamento.

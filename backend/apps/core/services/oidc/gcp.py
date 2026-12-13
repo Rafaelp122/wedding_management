@@ -28,12 +28,6 @@ class GCPOIDCVerifier:
         """
         Valida o token OIDC criptograficamente contra o emissor Google.
 
-        Args:
-            token: O token JWT assinado pela conta de serviço da nuvem.
-
-        Returns:
-            Dicionário contendo as claims validadas.
-
         Raises:
             PermissionError: Se a service account não for autorizada.
         """

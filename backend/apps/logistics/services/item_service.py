@@ -40,13 +40,6 @@ class ItemService:
 
         Aceita uma instância de Wedding, UUID ou string identificadora.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding_input: Instância, UUID ou string do casamento.
-
-        Returns:
-            A instância resolvida do casamento, ou None se não fornecido.
-
         Raises:
             ObjectNotFoundError: Se o casamento não for encontrado para o tenant.
         """
@@ -76,13 +69,6 @@ class ItemService:
         Resolve um contrato garantindo o isolamento multitenant.
 
         Aceita uma instância de Contract, UUID ou string identificadora.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            contract_input: Instância, UUID ou string do contrato.
-
-        Returns:
-            A instância resolvida do contrato, ou None se não fornecido.
 
         Raises:
             ObjectNotFoundError: Se o contrato não for encontrado para o tenant.
@@ -114,13 +100,6 @@ class ItemService:
         Garante que o item esteja vinculado a um casamento válido e,
         se houver contrato associado, valida a correspondência do
         casamento com o do contrato.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para criação do item.
-
-        Returns:
-            A instância do Item criada e salva no banco.
 
         Raises:
             DomainIntegrityError: Se o casamento do item não coincidir
@@ -180,14 +159,6 @@ class ItemService:
         Valida a propriedade do tenant antes da alteração e garante
         que o contrato informado pertença ao mesmo casamento do item.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância atual do Item a ser atualizada.
-            payload: Dados parciais para atualização do item.
-
-        Returns:
-            A instância atualizada do Item.
-
         Raises:
             DomainIntegrityError: Se o novo contrato informado não pertencer
                 ao casamento do item.
@@ -240,10 +211,6 @@ class ItemService:
 
         Verifica a propriedade do tenant antes de efetuar a exclusão.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser removida.
-
         Raises:
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
@@ -270,14 +237,6 @@ class ItemService:
         Realiza a transição do status de aquisição de um item.
 
         Valida as regras de transição e a propriedade do tenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ter o status alterado.
-            new_status: O novo status desejado para o item.
-
-        Returns:
-            A instância do Item com o status atualizado.
 
         Raises:
             BusinessRuleViolation: Se a transição de status for inválida
@@ -312,13 +271,6 @@ class ItemService:
     def start(company: Company, instance: Item) -> Item:
         """Inicia a aquisição/execução do item, transitando para EM ANDAMENTO.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser iniciada.
-
-        Returns:
-            A instância do Item atualizada.
-
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
@@ -343,13 +295,6 @@ class ItemService:
     @transaction.atomic
     def complete(company: Company, instance: Item) -> Item:
         """Conclui a aquisição do item, transitando para CONCLUÍDO.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser concluída.
-
-        Returns:
-            A instância do Item atualizada.
 
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
@@ -376,13 +321,6 @@ class ItemService:
     def reopen(company: Company, instance: Item) -> Item:
         """Reabre um item concluído, transitando de volta para EM ANDAMENTO.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser reaberta.
-
-        Returns:
-            A instância do Item atualizada.
-
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
@@ -408,13 +346,6 @@ class ItemService:
     def revert_to_pending(company: Company, instance: Item) -> Item:
         """Reverte o item em andamento de volta para PENDENTE.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser revertida.
-
-        Returns:
-            A instância do Item atualizada.
-
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
@@ -438,16 +369,7 @@ class ItemService:
     @staticmethod
     @transaction.atomic
     def discard(company: Company, instance: Item, reason: str) -> Item:
-        """Descarta o item do escopo registrando compulsoriamente a justificativa (RF-15).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser descartada.
-            reason: Motivo do descarte / rejeição.
-
-        Returns:
-            A instância do Item atualizada.
-        """
+        """Descarta o item do escopo registrando compulsoriamente a justificativa (RF-15)."""
         validate_tenant_ownership(
             company,
             instance,
@@ -462,15 +384,7 @@ class ItemService:
     @staticmethod
     @transaction.atomic
     def include(company: Company, instance: Item) -> Item:
-        """Reintegra o item ao escopo aprovado do evento.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser reintegrada.
-
-        Returns:
-            A instância do Item atualizada.
-        """
+        """Reintegra o item ao escopo aprovado do evento."""
         validate_tenant_ownership(
             company,
             instance,
@@ -485,15 +399,7 @@ class ItemService:
     @staticmethod
     @transaction.atomic
     def deliver(company: Company, instance: Item) -> Item:
-        """Registra a conferência física e entrega do material no local (RF-15).
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser marcada como entregue.
-
-        Returns:
-            A instância do Item atualizada.
-        """
+        """Registra a conferência física e entrega do material no local (RF-15)."""
         validate_tenant_ownership(
             company,
             instance,
@@ -508,15 +414,7 @@ class ItemService:
     @staticmethod
     @transaction.atomic
     def mark_returned(company: Company, instance: Item) -> Item:
-        """Registra a devolução física do material após o evento.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância do Item a ser marcada como devolvida.
-
-        Returns:
-            A instância do Item atualizada.
-        """
+        """Registra a devolução física do material após o evento."""
         validate_tenant_ownership(
             company,
             instance,

@@ -30,12 +30,6 @@ def dashboard_summary_selector(*, company: Company) -> dict[str, Any]:
     Busca estatísticas financeiras gerais (parcelas a vencer e atrasadas),
     quantidade de tarefas urgentes, contratos pendentes, listas de detalhamento
     e uma listagem de casamentos críticos ocorrendo nos próximos 90 dias com pendências.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-
-    Returns:
-        Dicionário contendo os KPIs agregados e as listas de detalhamento operacional.
     """
     logger.info(f"Computando resumo do dashboard para company_id={company.id}")
     today = date.today()
@@ -116,13 +110,6 @@ def wedding_overview_selector(
     assinatura de contratos, parcelas financeiras a vencer, tarefas urgentes,
     resumo por categorias de despesa e totais orçados/gastos consolidados.
 
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_uuid: O identificador único (UUID) do casamento.
-
-    Returns:
-        Dicionário com os indicadores consolidados do casamento.
-
     Raises:
         ObjectNotFoundError: Se o casamento não for encontrado ou acesso negado.
     """
@@ -185,12 +172,6 @@ def dashboard_operations_selector(*, company: Company) -> dict[str, Any]:
     """
     Retorna os indicadores operacionais consolidados da empresa (Top 5 de cada):
     próximos casamentos, tarefas urgentes e contratos pendentes.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-
-    Returns:
-        Dicionário com as listas de upcoming_weddings, urgent_tasks e pending_contracts.
     """
     logger.info(f"Computando painel de operações para company_id={company.id}")
     today = date.today()

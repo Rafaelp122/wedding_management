@@ -32,15 +32,7 @@ class TaskService:
     @staticmethod
     @transaction.atomic
     def create(company: Company, payload: TaskIn) -> Task:
-        """
-        Cria uma nova tarefa para o tenant especificado.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados de entrada para criação da tarefa.
-
-        Returns:
-            A tarefa criada e salva no banco de dados.
+        """Cria uma nova tarefa para o tenant especificado.
 
         Raises:
             ObjectNotFoundError: Se o casamento associado não for encontrado ou
@@ -71,16 +63,7 @@ class TaskService:
     @staticmethod
     @transaction.atomic
     def update(company: Company, instance: Task, payload: TaskPatchIn) -> Task:
-        """
-        Atualiza as informações de uma tarefa existente.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da tarefa a ser atualizada.
-            payload: Dados com as alterações a serem aplicadas.
-
-        Returns:
-            A instância da tarefa atualizada.
+        """Atualiza as informações de uma tarefa existente.
 
         Raises:
             ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
@@ -134,13 +117,6 @@ class TaskService:
     def complete(company: Company, instance: Task) -> Task:
         """Marca a tarefa como concluída no contexto do tenant.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A tarefa a ser concluída.
-
-        Returns:
-            Task: A tarefa atualizada.
-
         Raises:
             ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
         """
@@ -160,13 +136,6 @@ class TaskService:
     def reopen(company: Company, instance: Task) -> Task:
         """Reabre uma tarefa concluída no contexto do tenant.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A tarefa a ser reaberta.
-
-        Returns:
-            Task: A tarefa atualizada.
-
         Raises:
             ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
         """
@@ -184,12 +153,7 @@ class TaskService:
     @staticmethod
     @transaction.atomic
     def delete(company: Company, instance: Task) -> None:
-        """
-        Exclui uma tarefa existente.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: A instância da tarefa a ser excluída.
+        """Exclui uma tarefa existente.
 
         Raises:
             ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
@@ -223,16 +187,6 @@ class TaskService:
         já vencidas geram notificações de checklist atrasado (CHECKLIST_ITEM_OVERDUE),
         enquanto tarefas com prazo dentro da janela de antecedência geram alertas
         de prazo próximo (TASK_DEADLINE).
-
-        Args:
-            company: Empresa (tenant) opcional para filtrar tarefas.
-            days_threshold: Quantidade de dias futuros para alertar sobre prazos
-                próximos (padrão: 3).
-            today: Data base de referência. Se omitida, utiliza a data corrente
-                da aplicação via timezone.localdate().
-
-        Returns:
-            int: Quantidade de tarefas que geraram notificações.
         """
         if today is None:
             today = timezone.localdate()

@@ -21,12 +21,6 @@ class GoogleOAuthProvider:
         """
         Verifica o token do Google e extrai as informações do usuário.
 
-        Args:
-            token: O token JWT de identidade emitido pelo Google.
-
-        Returns:
-            OAuthUserInfo contendo os dados do usuário.
-
         Raises:
             HttpError: Se a configuração estiver ausente (401), token for
                 inválido/expirado (401), ou e-mail não for verificado (401).

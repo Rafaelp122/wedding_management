@@ -34,18 +34,6 @@ def contract_list_selector(
     """Lista os contratos pertencentes ao tenant com filtros aplicados.
 
     Retorna o QuerySet anotado com totais e dados consolidados evitando N+1.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador do casamento para filtragem.
-        status: Status do contrato (ex: DRAFT, SIGNED, PENDING, CANCELED).
-        contract_type: Tipo do contrato (PLANNER ou SUPPLIER).
-        supplier_id: Identificador do fornecedor associado.
-        client_id: Identificador do cliente contratante associado.
-        parent_id: Parâmetro legado mantido para compatibilidade de rotas.
-
-    Returns:
-        ContractQuerySet filtrado e anotado com totais e dados relacionados.
     """
     qs = (
         Contract.objects.for_tenant(company).with_totals().prefetch_related("addendums")
@@ -68,13 +56,6 @@ def contract_list_selector(
 def contract_get_selector(company: Company, uuid: UUID | str) -> Contract:
     """Busca um contrato específico pertencente ao tenant com totais anotados.
 
-    Args:
-        company: O tenant atual para isolamento de dados.
-        uuid: Identificador único (UUID ou string) do contrato.
-
-    Returns:
-        A instância do Contract correspondente com dados e totais anotados.
-
     Raises:
         ObjectNotFoundError: Se o contrato não for encontrado ou pertencer a outro tenant.
     """
@@ -93,15 +74,7 @@ def contract_pending_count_selector(
     company: Company,
     wedding_id: UUID | str | Wedding | None = None,
 ) -> int:
-    """Retorna a contagem de contratos pendentes de assinatura para o tenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador opcional do casamento para restringir a contagem.
-
-    Returns:
-        Número inteiro de contratos com status PENDING.
-    """
+    """Retorna a contagem de contratos pendentes de assinatura para o tenant."""
     qs = Contract.objects.for_tenant(company).by_status(Contract.StatusChoices.PENDING)
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
@@ -117,13 +90,6 @@ def contract_consolidated_total_selector(
     SSOT de valor formalizado: somente aditivos SIGNED compõem o total.
     Aditivos PENDING são expectativa futura (ver `addendums_pending_total`
     em `with_totals()`) e CANCELED nunca compõem.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        contract: Instância do contrato a ser calculado.
-
-    Returns:
-        Decimal com a soma do valor de face mais aditivos assinados.
     """
     validate_tenant_ownership(
         company,
@@ -147,13 +113,6 @@ def contract_detail_aggregate_selector(
     contract_uuid: UUID | str,
 ) -> dict[str, Any]:
     """Busca o contrato com totais anotados, seus itens associados e termos aditivos.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        contract_uuid: Identificador único do contrato.
-
-    Returns:
-        Dicionário agregando o contrato com totais, itens e aditivos.
 
     Raises:
         ObjectNotFoundError: Se o contrato não for encontrado ou pertencer a outro tenant.
@@ -182,15 +141,7 @@ def contract_addendum_list_selector(
     company: Company,
     contract_uuid: UUID | str,
 ) -> ContractAddendumQuerySet:
-    """Lista todos os termos aditivos pertencentes a um contrato.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        contract_uuid: Identificador do contrato principal.
-
-    Returns:
-        ContractAddendumQuerySet com os termos aditivos do contrato.
-    """
+    """Lista todos os termos aditivos pertencentes a um contrato."""
     return (
         ContractAddendum.objects.for_tenant(company)
         .filter(contract__uuid=contract_uuid)
@@ -205,14 +156,6 @@ def contract_addendum_get_selector(
     addendum_uuid: UUID | str,
 ) -> ContractAddendum:
     """Busca um termo aditivo específico validando posse e pertinência ao contrato.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        contract_uuid: Identificador do contrato principal.
-        addendum_uuid: Identificador único do aditivo.
-
-    Returns:
-        Instância do aditivo correspondente.
 
     Raises:
         ObjectNotFoundError: Se o aditivo não existir ou pertencer a outro tenant/contrato.

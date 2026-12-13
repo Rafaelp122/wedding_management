@@ -12,9 +12,6 @@ def get_storage_service() -> StorageService:
 
     A escolha do provedor é feita com base no settings do Django.
 
-    Returns:
-        Uma instância concreta de StorageService correspondente.
-
     Raises:
         BusinessRuleViolation: Se o provedor configurado no settings
             não for suportado.

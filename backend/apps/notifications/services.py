@@ -59,23 +59,7 @@ class NotificationService:
         wedding_id: UUID | str | None = None,
         wedding_name: str | None = None,
     ) -> Notification:
-        """Cria e persiste uma nova notificação no banco de dados.
-
-        Args:
-            company: Instância da empresa ou identificador (ID/UUID).
-            user: Instância do usuário ou identificador (ID/UUID).
-            title: Título resumido da notificação.
-            message: Conteúdo textual detalhado da notificação.
-            notification_type: Tipo da notificação (NotificationType).
-            link: URL ou rota de atalho opcional.
-            target_type: Tipo da entidade ERP de destino.
-            target_id: UUID do recurso de destino.
-            wedding_id: UUID do casamento associado.
-            wedding_name: Nome formatado do casamento associado.
-
-        Returns:
-            Notification: A notificação criada.
-        """
+        """Cria e persiste uma nova notificação no banco de dados."""
         if not isinstance(company, Company):
             company = (
                 Company.objects.get(pk=company)
@@ -131,20 +115,7 @@ class NotificationService:
         wedding_id: UUID | str | None = None,
         wedding_name: str | None = None,
     ) -> None:
-        """Enfileira a criação assíncrona de uma notificação in-app via django.tasks.
-
-        Args:
-            company: Instância da empresa ou identificador.
-            user: Instância do usuário ou identificador.
-            title: Título da notificação.
-            message: Conteúdo detalhado.
-            notification_type: Tipo da notificação.
-            link: Link opcional.
-            target_type: Tipo da entidade ERP de destino.
-            target_id: UUID do recurso de destino.
-            wedding_id: UUID do casamento associado.
-            wedding_name: Nome do casamento associado.
-        """
+        """Enfileira a criação assíncrona de uma notificação in-app via django.tasks."""
         company_id: int | str = (
             company.id
             if isinstance(company, Company)
@@ -178,14 +149,6 @@ class NotificationService:
     ) -> AnnotatedNotification:
         """Marca notificação como lida se ela pertencer ao usuário e empresa.
 
-        Args:
-            company: O tenant atual para isolamento multitenancy.
-            user: O usuário autenticado solicitante.
-            notification_id: UUID público da notificação.
-
-        Returns:
-            Notification: Notificação atualizada.
-
         Raises:
             ObjectNotFoundError: Se a notificação não existir ou pertencer a outro
                 usuário/tenant.
@@ -214,15 +177,7 @@ class NotificationService:
     @staticmethod
     @transaction.atomic
     def mark_all_as_read(company: Company, user: User) -> int:
-        """Marca todas as notificações pendentes do usuário como lidas.
-
-        Args:
-            company: O tenant atual para isolamento multitenancy.
-            user: O usuário cujas notificações serão atualizadas.
-
-        Returns:
-            int: Quantidade de notificações que mudaram para lidas.
-        """
+        """Marca todas as notificações pendentes do usuário como lidas."""
         qs = Notification.objects.for_tenant(company).for_user(user)
         count = qs.mark_as_read()
         logger.info(
@@ -240,11 +195,6 @@ class NotificationService:
         notification_id: UUID | str,
     ) -> None:
         """Exclui uma notificação individual do usuário.
-
-        Args:
-            company: O tenant atual para isolamento multitenancy.
-            user: O usuário autenticado solicitante.
-            notification_id: UUID público da notificação.
 
         Raises:
             ObjectNotFoundError: Se a notificação não existir ou pertencer
@@ -273,16 +223,7 @@ class NotificationService:
         user: User,
         notification_ids: Sequence[UUID | str],
     ) -> int:
-        """Marca uma lista de notificações selecionadas como lidas.
-
-        Args:
-            company: O tenant atual para isolamento multitenancy.
-            user: O usuário cujas notificações serão atualizadas.
-            notification_ids: Sequência de UUIDs das notificações.
-
-        Returns:
-            int: Quantidade de notificações atualizadas.
-        """
+        """Marca uma lista de notificações selecionadas como lidas."""
         qs = (
             Notification.objects.for_tenant(company)
             .for_user(user)
@@ -303,16 +244,7 @@ class NotificationService:
         user: User,
         notification_ids: Sequence[UUID | str],
     ) -> int:
-        """Exclui uma lista de notificações selecionadas.
-
-        Args:
-            company: O tenant atual para isolamento multitenancy.
-            user: O usuário cujas notificações serão excluídas.
-            notification_ids: Sequência de UUIDs das notificações.
-
-        Returns:
-            int: Quantidade de notificações excluídas.
-        """
+        """Exclui uma lista de notificações selecionadas."""
         qs = (
             Notification.objects.for_tenant(company)
             .for_user(user)
@@ -329,15 +261,7 @@ class NotificationService:
     @staticmethod
     @transaction.atomic
     def clear_all(company: Company, user: User) -> int:
-        """Exclui todas as notificações do usuário no tenant atual.
-
-        Args:
-            company: O tenant atual para isolamento multitenancy.
-            user: O usuário cujas notificações serão limpas.
-
-        Returns:
-            int: Quantidade total de notificações excluídas.
-        """
+        """Exclui todas as notificações do usuário no tenant atual."""
         qs = Notification.objects.for_tenant(company).for_user(user)
         count, _ = qs.delete()
         logger.info(

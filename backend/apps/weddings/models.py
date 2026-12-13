@@ -182,11 +182,7 @@ class Wedding(TenantModel):
     # ── Métodos de Ciclo de Vida e Operações de Domínio ─────────────────
 
     def reschedule(self, new_date: dt.date) -> None:
-        """
-        Reagenda a data do casamento validando as regras temporais.
-
-        Args:
-            new_date: Nova data pretendida para a realização da cerimônia.
+        """Reagenda a data do casamento validando as regras temporais.
 
         Raises:
             BusinessRuleViolation: Se o casamento já estiver concluído ou a data
@@ -218,21 +214,7 @@ class Wedding(TenantModel):
         client_role: str | None = None,
         days_before_in_progress: int | None = None,
     ) -> None:
-        """
-        Atualiza dados cadastrais descritivos e do contratante do casamento.
-
-        Args:
-            groom_name: Nome do noivo.
-            bride_name: Nome da noiva.
-            location: Local planejado para a realização.
-            expected_guests: Quantidade estimada de convidados.
-            client_name: Nome do contratante principal.
-            client_cpf: CPF do contratante principal.
-            client_email: E-mail do contratante principal.
-            client_phone: Telefone do contratante principal.
-            client_role: Papel ou parentesco do contratante principal.
-            days_before_in_progress: Dias de antecedência para disparo da reta final.
-        """
+        """Atualiza dados cadastrais descritivos e do contratante do casamento."""
         attrs: dict[str, Any] = {
             "groom_name": groom_name,
             "bride_name": bride_name,
@@ -477,12 +459,7 @@ class WeddingClient(TenantModel, WeddingOwnedMixin):
                 )
 
     def mark_as_primary_signatory(self, is_signatory: bool = True) -> None:
-        """
-        Define ou revoga a condição de signatário do contrato para o participante.
-
-        Args:
-            is_signatory: Se o participante deve assinar o instrumento contratual.
-        """
+        """Define ou revoga a condição de signatário do contrato para o participante."""
         self.is_primary_signatory = is_signatory
 
 

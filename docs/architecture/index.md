@@ -277,7 +277,7 @@ Todas as decisões arquiteturais fundamentais, alternativas descartadas e trade-
     | :--- | :--- | :--- | :--- |
     | **[ADR-012](adr/012-orval-contract-driven-frontend.md)** | **Orval Contract-Driven Frontend** | Geração automática de hooks TanStack Query e tipos TypeScript a partir do OpenAPI, eliminando clientes manuais. | `Aceita` |
     | **[ADR-018](adr/018-playwright-e2e-testing.md)** | **Testes E2E com Playwright** | Suíte de testes automatizados ponta a ponta simulando jornadas reais de noivos e cerimonialistas. | `Aceita` |
-    | **[ADR-021](adr/021-padrao-comentarios-docstrings.md)** | **Padrão de Comentários & Docstrings** | Docstrings em formato Google Style escritas em PT-BR para documentar regras de negócio no código-fonte. | `Aceita` |
+    | **[ADR-021](adr/021-padrao-comentarios-docstrings.md)** | **Padrão de Comentários & Docstrings** | Docstrings pragmáticas em PT-BR focadas em intenção, efeitos colaterais e `Raises:`. | `Aceita` |
     | **[ADR-024](adr/024-padrao-smart-dumb-desacoplamento-componentes-frontend.md)** | **Smart vs Dumb Components** | Desacoplamento arquitetural entre componentes lógicos/orquestradores e componentes puramente visuais. | `Aceita` |
     | **[ADR-028](adr/028-diataxis-atomic-notes.md)** | **Framework Diátaxis & Notas Atômicas** | Estruturação de toda a documentação técnica sob os 4 quadrantes Diátaxis com anotações atômicas e SSOT. | `Aceita` |
     | **[ADR-029](adr/029-modern-task-runner-just.md)** | **Modern Task Runner (Just & PoeThePoet)** | Orquestrador multiplataforma rápido, desacoplado e com suporte a dual-track nativo. | `Aceita` |

@@ -43,7 +43,7 @@ Esta pasta reúne todos os **Architecture Decision Records (ADRs)** do Wedding M
 ### Frontend, UX & Padrões de Qualidade
 - **[ADR-012: Orval Contract-Driven API](012-orval-contract-driven-frontend.md)** 🟢 — Geração de hooks React Query e tipos TypeScript a partir do OpenAPI schema do Django Ninja.
 - **[ADR-018: Playwright E2E Testing](018-playwright-e2e-testing.md)** 🟢 — Testes de integração end-to-end do frontend com Playwright.
-- **[ADR-021: Commenting & Docstring Standards](021-padrao-comentarios-docstrings.md)** 🟢 — Padrão de comentários no código e Google Style docstrings em PT-BR para regras de negócio.
+- **[ADR-021: Commenting & Docstring Standards](021-padrao-comentarios-docstrings.md)** 🟢 — Padrão de comentários no código e docstrings pragmáticas em PT-BR para regras de negócio.
 - **[ADR-024: Smart/Dumb Components Pattern](024-padrao-smart-dumb-desacoplamento-componentes-frontend.md)** 🟢 — Separação entre componentes inteligentes (dados/rotas) e apresentacionais desacoplados.
 - **[ADR-028: Diátaxis & Anotações Atômicas](028-diataxis-atomic-notes.md)** 🟡 *(Emendada)* — Framework Diátaxis e notas atômicas, com diretriz pragmática de links da [ADR-030](030-rich-domain-model-service-layer.md) (§ 3) e Emenda 2 (Transição MkDocs-First & Hubs de Domínio Ricos).
 

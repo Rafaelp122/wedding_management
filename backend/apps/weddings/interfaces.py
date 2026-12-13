@@ -20,15 +20,7 @@ def get_wedding_display_name(
     company: Company,
     wedding_uuid: UUID | str,
 ) -> str | None:
-    """Recupera o nome formatado de exibição do casamento com isolamento multitenant.
-
-    Args:
-        company: Empresa (tenant) proprietária do registro.
-        wedding_uuid: UUID identificador do casamento.
-
-    Returns:
-        str | None: Nome formatado ou None se não encontrado.
-    """
+    """Recupera o nome formatado de exibição do casamento com isolamento multitenant."""
     wedding = (
         Wedding.objects.for_tenant(company)
         .filter(uuid=wedding_uuid)

@@ -168,13 +168,6 @@ def get_template_events(template_name: str) -> list[dict[str, Any]]:
     """
     Retorna a lista de eventos pré-definidos do template solicitado.
 
-    Args:
-        template_name: O nome identificador do template de cronograma.
-
-    Returns:
-        Lista contendo dicionários representativos dos eventos do template,
-        com as chaves `title`, `event_type` e `offset_days`.
-
     Raises:
         BusinessRuleViolation: Se o template solicitado não for encontrado.
     """

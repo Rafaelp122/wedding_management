@@ -88,13 +88,6 @@ class ContractService:
     def validate_storage_key(company: Company, pdf_file_key: str) -> str:
         """Valida se a chave de storage pertence ao prefixo seguro do tenant.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            pdf_file_key: Chave do objeto informada pelo cliente.
-
-        Returns:
-            Chave validada e normalizada.
-
         Raises:
             BusinessRuleViolation: Se a chave estiver fora do prefixo do tenant
                 ou contiver segmentos inválidos.
@@ -147,22 +140,14 @@ class ContractService:
 
     @classmethod
     def get_storage_client(cls) -> StorageService:
-        """Retorna o cliente de storage ativo.
-
-        Returns:
-            A instância ativa de StorageService.
-        """
+        """Retorna o cliente de storage ativo."""
         if cls._storage_service is None:
             cls._storage_service = get_storage_service()
         return cls._storage_service
 
     @classmethod
     def set_storage_service(cls, storage_service: StorageService) -> None:
-        """Injeta uma instância customizada de StorageService.
-
-        Args:
-            storage_service: Instância customizada ou mock de StorageService.
-        """
+        """Injeta uma instância customizada de StorageService."""
         cls._storage_service = storage_service
 
     @staticmethod
@@ -171,15 +156,7 @@ class ContractService:
         company: Company,
         payload: ContractFullCreateIn,
     ) -> Contract:
-        """Cria um contrato completo a partir do payload HTTP validado.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Dados validados da requisição.
-
-        Returns:
-            A instância do Contract criada e totalmente populada.
-        """
+        """Cria um contrato completo a partir do payload HTTP validado."""
         contract_data = ContractIn(
             wedding=payload.wedding,
             contract_type=getattr(payload, "contract_type", "SUPPLIER"),
@@ -209,14 +186,7 @@ class ContractService:
     def _resolve_full_items_data(
         payload: Any,
     ) -> list[Any] | None:
-        """Resolve a lista de itens a partir dos atributos do payload.
-
-        Args:
-            payload: Payload contendo itens estruturados ou serializados em JSON.
-
-        Returns:
-            Lista de schemas de item ou None se vazia.
-        """
+        """Resolve a lista de itens a partir dos atributos do payload."""
         if getattr(payload, "items", None):
             return cast("list[Any]", payload.items)
 
@@ -254,14 +224,7 @@ class ContractService:
     def _build_full_expense_payload(
         payload: ContractFullCreateIn,
     ) -> ExpenseIn | None:
-        """Monta o payload financeiro opcional para criação de despesa vinculada.
-
-        Args:
-            payload: Dados recebidos pelo endpoint de criação completa.
-
-        Returns:
-            Schema de criação de despesa quando solicitado ou None.
-        """
+        """Monta o payload financeiro opcional para criação de despesa vinculada."""
         if not payload.create_expense:
             return None
 
@@ -279,13 +242,6 @@ class ContractService:
     @transaction.atomic
     def create(company: Company, payload: ContractIn) -> Contract:
         """Cria um contrato no banco de dados validando isolamento multitenant.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            payload: Objeto de entrada contendo os dados do contrato.
-
-        Returns:
-            A instância criada do Contract.
 
         Raises:
             BusinessRuleViolation: Se ocorrer erro de validação de modelo.
@@ -352,18 +308,7 @@ class ContractService:
         expense_data: ExpenseIn | None = None,
         pdf_file_key: str | None = None,
     ) -> Contract:
-        """Orquestra a criação completa de um contrato com itens e despesa opcional.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            contract_data: Dados básicos do contrato.
-            items_data: Lista opcional de itens a serem criados.
-            expense_data: Dados opcionais da despesa para parcelamento.
-            pdf_file_key: Chave do arquivo salvo no storage.
-
-        Returns:
-            A instância do Contract criada e totalmente populada.
-        """
+        """Orquestra a criação completa de um contrato com itens e despesa opcional."""
         contract = ContractService.create(company=company, payload=contract_data)
 
         if pdf_file_key:
@@ -397,14 +342,6 @@ class ContractService:
         payload: ContractPatchIn,
     ) -> Contract:
         """Atualiza parcialmente um contrato validando regras de domínio.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato a ser atualizada.
-            payload: Dados parciais validados para atualização.
-
-        Returns:
-            A instância atualizada do Contract.
 
         Raises:
             BusinessRuleViolation: Se ocorrer violação de regras de validação.
@@ -480,10 +417,6 @@ class ContractService:
     def delete(company: Company, instance: Contract) -> None:
         """Exclui um contrato do banco de dados garantindo a integridade.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato a ser excluída.
-
         Raises:
             BusinessRuleViolation: Se o contrato estiver assinado ou houver vínculo protegido.
         """
@@ -518,18 +451,7 @@ class ContractService:
         *,
         pdf_file_key: str | None = None,
     ) -> Contract:
-        """Formaliza a assinatura do contrato.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato a ser assinado.
-            signed_date: Data formal da assinatura.
-            pdf_file: Arquivo opcional do documento assinado.
-            pdf_file_key: Chave opcional de arquivo no storage.
-
-        Returns:
-            A instância do Contract com status SIGNED.
-        """
+        """Formaliza a assinatura do contrato."""
         validate_tenant_ownership(
             company,
             instance,
@@ -570,15 +492,6 @@ class ContractService:
     ) -> Contract:
         """Transita o status do contrato pelo autômato de estados.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato a ter o status alterado.
-            target_status: Status de destino desejado.
-            new_status: Alias opcional para o status de destino.
-
-        Returns:
-            A instância atualizada de Contract.
-
         Raises:
             BusinessRuleViolation: Se a transição for inválida ou o status não for informado.
         """
@@ -614,13 +527,6 @@ class ContractService:
     def send_to_pending(company: Company, instance: Contract) -> Contract:
         """Transita o contrato para pendente de assinaturas externas.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato a ser transitada para pendente.
-
-        Returns:
-            A instância do Contract atualizada com status PENDING.
-
         Raises:
             BusinessRuleViolation: Se a transição de status for inválida.
         """
@@ -645,13 +551,6 @@ class ContractService:
     def cancel(company: Company, instance: Contract) -> Contract:
         """Cancela o contrato formalizado ou em negociação.
 
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato a ser cancelada.
-
-        Returns:
-            A instância do Contract atualizada com status CANCELED.
-
         Raises:
             BusinessRuleViolation: Se a transição de status for inválida.
         """
@@ -675,13 +574,6 @@ class ContractService:
     @transaction.atomic
     def revert_to_draft(company: Company, instance: Contract) -> Contract:
         """Reverte o contrato para minuta.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato a ser revertida para rascunho.
-
-        Returns:
-            A instância do Contract atualizada com status DRAFT.
 
         Raises:
             BusinessRuleViolation: Se a transição de status for inválida.
@@ -709,16 +601,7 @@ class ContractService:
         instance: Contract,
         file: Any,
     ) -> Contract:
-        """Anexa um arquivo ao contrato.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato.
-            file: Arquivo físico ou chave de armazenamento.
-
-        Returns:
-            Instância do Contract atualizada com o anexo.
-        """
+        """Anexa um arquivo ao contrato."""
         validate_tenant_ownership(
             company,
             instance,
@@ -737,15 +620,7 @@ class ContractService:
         company: Company,
         instance: Contract,
     ) -> Contract:
-        """Desanexa o arquivo do contrato caso não esteja assinado.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato.
-
-        Returns:
-            Instância do Contract sem o arquivo anexo.
-        """
+        """Desanexa o arquivo do contrato caso não esteja assinado."""
         validate_tenant_ownership(
             company,
             instance,
@@ -768,18 +643,7 @@ class ContractService:
         storage_service: StorageService | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
-        """Gera URL pré-assinada para upload de arquivo de contrato no Storage.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            wedding_id: Identificador único do casamento ou filename se posicional legado.
-            filename: Nome do arquivo original ou wedding_id se posicional legado.
-            storage_service: Instância opcional injetada de StorageService.
-            kwargs: Parâmetros adicionais para compatibilidade.
-
-        Returns:
-            Dicionário com a URL pré-assinada e a chave do objeto.
-        """
+        """Gera URL pré-assinada para upload de arquivo de contrato no Storage."""
         raw_wedding_id = kwargs.get("wedding_id", wedding_id)
         raw_filename = kwargs.get("filename", filename)
         storage_svc = kwargs.get("storage_service", storage_service)
@@ -847,17 +711,7 @@ class ContractService:
         *,
         uuid: UUID | str | None = None,
     ) -> Contract:
-        """Associa a chave do arquivo no storage ao contrato.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            instance: Instância do contrato ou UUID se posicional legado.
-            pdf_file_key: Chave do arquivo persistido no storage.
-            uuid: Identificador do contrato caso instance não seja informado.
-
-        Returns:
-            Instância do Contract atualizada.
-        """
+        """Associa a chave do arquivo no storage ao contrato."""
         target: Contract
         target_uuid = uuid
         if isinstance(instance, (str, UUID)):
@@ -888,12 +742,7 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def delete_file(company: Company, uuid: UUID | str) -> None:
-        """Remove a associação de arquivo físico do contrato.
-
-        Args:
-            company: O tenant atual para isolamento de dados.
-            uuid: Identificador único (UUID ou string) do contrato.
-        """
+        """Remove a associação de arquivo físico do contrato."""
         logger.info("Removendo arquivo do contrato uuid=%s", uuid)
         contract = contract_get_selector(company, uuid)
         old_storage = contract.pdf_file.storage if contract.pdf_file else None

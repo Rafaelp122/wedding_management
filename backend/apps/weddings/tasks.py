@@ -21,10 +21,6 @@ def on_wedding_canceled_task(company_id: int | str, wedding_uuid: str) -> None:
     e desacoplada:
     - Limpeza/desativação de eventos de agenda (scheduler)
     - Despacho de notificações de cancelamento
-
-    Args:
-        company_id: ID numérico ou UUID da empresa tenant.
-        wedding_uuid: Identificador UUID do casamento cancelado.
     """
     from apps.tenants.models import Company
     from apps.weddings.models import Wedding
@@ -60,11 +56,6 @@ def on_wedding_activated_task(
     """
     Tarefa assíncrona executada após a ativação de um casamento (PROPOSTA -> IN_PROGRESS).
     Orquestra a geração assíncrona de itens operacionais e notificações reativas.
-
-    Args:
-        company_id: ID numérico ou UUID da empresa tenant.
-        wedding_uuid: Identificador UUID do casamento ativado.
-        template: Nome do template de cronograma, se houver.
     """
     from apps.tenants.models import Company
     from apps.weddings.models import Wedding

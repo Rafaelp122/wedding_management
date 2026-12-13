@@ -30,13 +30,6 @@ class TenantService:
 
         Gera um slug único e curto para evitar colisões e cria o tenant no
         banco de dados em uma transação atômica.
-
-        Args:
-            display_name: Nome de exibição do usuário proprietário.
-            company_name: Nome opcional da empresa a ser criada.
-
-        Returns:
-            A instância de Company criada e persistida.
         """
         name = company_name.strip() if company_name else f"Workspace de {display_name}"
 
@@ -57,9 +50,6 @@ class TenantService:
         Utilizado para associar superusuários a um tenant administrativo do
         sistema, prevenindo erros de validação de tenant em ferramentas de
         gerenciamento global.
-
-        Returns:
-            A instância de Company representativa do workspace administrativo.
         """
         company, created = Company.objects.get_or_create(
             slug="admin-workspace", defaults={"name": "Workspace Administrativo"}

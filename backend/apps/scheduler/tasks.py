@@ -83,11 +83,6 @@ def generate_checklist_from_template_task(
     """
     Gera automaticamente o checklist operacional inicial para um casamento ativado (RFC-001 / RF-18).
     Executado de forma assíncrona desacoplada via django.tasks.
-
-    Args:
-        company_id: ID numérico ou UUID da empresa tenant.
-        wedding_uuid: UUID do casamento.
-        template: Nome do template de cronograma, se houver.
     """
     from apps.scheduler.models import ChecklistItem
     from apps.tenants.models import Company

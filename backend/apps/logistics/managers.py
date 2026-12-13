@@ -27,15 +27,7 @@ class ItemQuerySet(WeddingOwnedQuerySet["SupplyItem"]):
     def for_contract(
         self, contract: UUID | str | Contract | None = None
     ) -> ItemQuerySet:
-        """
-        Filtra itens associados a um contrato específico.
-
-        Args:
-            contract: Instância de Contract, UUID ou string identificadora.
-
-        Returns:
-            ItemQuerySet filtrado pelo contrato.
-        """
+        """Filtra itens associados a um contrato específico."""
         if not contract:
             return self
         if hasattr(contract, "uuid"):
@@ -43,40 +35,19 @@ class ItemQuerySet(WeddingOwnedQuerySet["SupplyItem"]):
         return self.filter(contract__uuid=contract)
 
     def by_status(self, status: str | None = None) -> ItemQuerySet:
-        """
-        Filtra itens pelo status de aquisição.
-
-        Args:
-            status: Status de aquisição (ex: PENDING, IN_PROGRESS, DONE).
-
-        Returns:
-            ItemQuerySet filtrado pelo status.
-        """
+        """Filtra itens pelo status de aquisição."""
         if not status:
             return self
         return self.filter(acquisition_status=status)
 
     def search(self, query: str | None = None) -> ItemQuerySet:
-        """
-        Filtra itens por busca textual no nome.
-
-        Args:
-            query: Termo de busca.
-
-        Returns:
-            ItemQuerySet filtrado pelo termo.
-        """
+        """Filtra itens por busca textual no nome."""
         if not query:
             return self
         return self.filter(name__icontains=query)
 
     def with_details(self) -> ItemQuerySet:
-        """
-        Carrega relacionamentos de wedding, contract e fornecedor para evitar N+1.
-
-        Returns:
-            ItemQuerySet com select_related aplicado.
-        """
+        """Carrega relacionamentos de wedding, contract e fornecedor para evitar N+1."""
         return self.select_related("wedding", "contract", "contract__supplier")
 
 

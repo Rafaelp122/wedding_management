@@ -25,18 +25,7 @@ def expense_list_selector(
     wedding_id: UUID | str | None = None,
     category_id: UUID | str | None = None,
 ) -> ExpenseQuerySet:
-    """
-    Lista despesas vinculadas ao tenant com filtros opcionais.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        wedding_id: Identificador opcional do casamento para filtragem.
-        category_id: Identificador opcional da categoria para filtragem.
-
-    Returns:
-        ExpenseQuerySet filtrado e anotado com contagens de parcelas
-        e valores agregados.
-    """
+    """Lista despesas vinculadas ao tenant com filtros opcionais."""
     qs: ExpenseQuerySet = Expense.objects.for_tenant(company).with_details()
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
@@ -49,13 +38,6 @@ def expense_get_selector(*, company: Company, uuid: UUID | str) -> Expense:
     """
     Recupera uma despesa específica pelo UUID, com detalhes anotados.
     Suporta busca por UUID de parcela vinculada como fallback de conveniência.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        uuid: Identificador único da despesa (ou de uma parcela vinculada).
-
-    Returns:
-        A instância do Expense encontrada com detalhes e relacionamentos carregados.
 
     Raises:
         ObjectNotFoundError: Se a despesa não for encontrada ou não pertencer ao tenant.

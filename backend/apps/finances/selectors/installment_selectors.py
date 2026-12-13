@@ -28,21 +28,7 @@ def installment_list_selector(
     due_date_lte: date | None = None,
     exclude_paid: bool = False,
 ) -> InstallmentQuerySet:
-    """
-    Lista parcelas vinculadas ao tenant com filtros opcionais.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        expense_id: Identificador opcional da despesa pai.
-        wedding_id: Identificador opcional do casamento.
-        status: Status desejado (PENDING, PAID, OVERDUE).
-        due_date_gte: Data de vencimento inicial para intervalo (inclusive).
-        due_date_lte: Data de vencimento final para intervalo (inclusive).
-        exclude_paid: Se True, exclui parcelas com status PAID.
-
-    Returns:
-        InstallmentQuerySet filtrado com relacionamentos pré-carregados.
-    """
+    """Lista parcelas vinculadas ao tenant com filtros opcionais."""
     qs: InstallmentQuerySet = Installment.objects.for_tenant(company).select_related(
         "expense", "wedding"
     )
@@ -69,13 +55,6 @@ def installment_list_selector(
 def installment_get_selector(*, company: Company, uuid: UUID | str) -> Installment:
     """
     Recupera uma parcela específica pelo UUID, garantindo isolamento multitenant.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        uuid: Identificador único da parcela.
-
-    Returns:
-        A instância de Installment encontrada com expense e wedding carregados.
 
     Raises:
         ObjectNotFoundError: Se a parcela não existir ou pertencer a outro tenant.

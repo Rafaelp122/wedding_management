@@ -105,15 +105,7 @@ class BudgetCategoryQuerySet(WeddingOwnedQuerySet["BudgetCategory"]):
     def for_budget(
         self, budget: Budget | UUID | str | int | None = None
     ) -> BudgetCategoryQuerySet:
-        """
-        Filtra categorias pertencentes a um orçamento específico.
-
-        Args:
-            budget: Instância de Budget, UUID, string ou id numérico.
-
-        Returns:
-            BudgetCategoryQuerySet filtrado pelo orçamento.
-        """
+        """Filtra categorias pertencentes a um orçamento específico."""
         if not budget:
             return self
         if hasattr(budget, "_meta"):
@@ -190,15 +182,7 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
     def by_category(
         self, category: BudgetCategory | UUID | str | int | None = None
     ) -> ExpenseQuerySet:
-        """
-        Filtra despesas pertencentes a uma categoria específica.
-
-        Args:
-            category: Instância de BudgetCategory, UUID, string ou id numérico.
-
-        Returns:
-            ExpenseQuerySet filtrado pela categoria.
-        """
+        """Filtra despesas pertencentes a uma categoria específica."""
         if not category:
             return self
         if hasattr(category, "_meta"):
@@ -214,16 +198,7 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
         start_date: date | datetime | None = None,
         end_date: date | datetime | None = None,
     ) -> ExpenseQuerySet:
-        """
-        Filtra despesas dentro de um intervalo de datas de criação.
-
-        Args:
-            start_date: Data ou datetime inicial (inclusive).
-            end_date: Data ou datetime final (inclusive).
-
-        Returns:
-            ExpenseQuerySet filtrado pelo período.
-        """
+        """Filtra despesas dentro de um intervalo de datas de criação."""
         qs = self
         if start_date is not None:
             if isinstance(start_date, datetime):
@@ -280,34 +255,19 @@ class InstallmentQuerySet(WeddingOwnedQuerySet["Installment"]):
     """QuerySet customizado para Installment com métodos encadeáveis."""
 
     def pending(self) -> InstallmentQuerySet:
-        """
-        Filtra parcelas com status pendente (PENDING).
-
-        Returns:
-            InstallmentQuerySet com parcelas pendentes.
-        """
+        """Filtra parcelas com status pendente (PENDING)."""
         from apps.finances.models.installment import Installment
 
         return self.filter(status=Installment.StatusChoices.PENDING)
 
     def overdue(self) -> InstallmentQuerySet:
-        """
-        Filtra parcelas com status atrasado (OVERDUE).
-
-        Returns:
-            InstallmentQuerySet com parcelas atrasadas.
-        """
+        """Filtra parcelas com status atrasado (OVERDUE)."""
         from apps.finances.models.installment import Installment
 
         return self.filter(status=Installment.StatusChoices.OVERDUE)
 
     def paid(self) -> InstallmentQuerySet:
-        """
-        Filtra parcelas com status pago (PAID).
-
-        Returns:
-            InstallmentQuerySet com parcelas pagas.
-        """
+        """Filtra parcelas com status pago (PAID)."""
         from apps.finances.models.installment import Installment
 
         return self.filter(status=Installment.StatusChoices.PAID)
@@ -315,16 +275,7 @@ class InstallmentQuerySet(WeddingOwnedQuerySet["Installment"]):
     def due_in_next_days(
         self, days: int = 7, today: date | None = None
     ) -> InstallmentQuerySet:
-        """
-        Filtra parcelas com vencimento nos próximos N dias da data de referência.
-
-        Args:
-            days: Quantidade de dias futuros para a janela de vencimento.
-            today: Data de referência (padrão: hoje).
-
-        Returns:
-            InstallmentQuerySet filtrado pela janela de vencimento.
-        """
+        """Filtra parcelas com vencimento nos próximos N dias da data de referência."""
         if today is None:
             today = date.today()
         return self.filter(
@@ -337,16 +288,7 @@ class InstallmentQuerySet(WeddingOwnedQuerySet["Installment"]):
         start_date: date | None = None,
         end_date: date | None = None,
     ) -> InstallmentQuerySet:
-        """
-        Filtra parcelas com vencimento dentro de um intervalo de datas.
-
-        Args:
-            start_date: Data de vencimento inicial (inclusive).
-            end_date: Data de vencimento final (inclusive).
-
-        Returns:
-            InstallmentQuerySet filtrado pelo intervalo de vencimento.
-        """
+        """Filtra parcelas com vencimento dentro de um intervalo de datas."""
         qs = self
         if start_date is not None:
             qs = qs.filter(due_date__gte=start_date)
@@ -357,15 +299,7 @@ class InstallmentQuerySet(WeddingOwnedQuerySet["Installment"]):
     def for_expense(
         self, expense: Expense | UUID | str | int | None = None
     ) -> InstallmentQuerySet:
-        """
-        Filtra parcelas associadas a uma despesa específica.
-
-        Args:
-            expense: Instância de Expense, UUID, string ou id numérico.
-
-        Returns:
-            InstallmentQuerySet filtrado pela despesa.
-        """
+        """Filtra parcelas associadas a uma despesa específica."""
         if not expense:
             return self
         if hasattr(expense, "_meta"):
