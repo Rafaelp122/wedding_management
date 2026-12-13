@@ -57,6 +57,8 @@ def dispatch_async_notification_task(
     wedding_name: str | None = None,
 ) -> None:
     """Tarefa assíncrona para despacho de notificações in-app."""
+    from django.db import transaction
+
     from apps.notifications.services import NotificationService
     from apps.tenants.context import tenant_context
     from apps.tenants.selectors import resolve_active_company
@@ -69,7 +71,7 @@ def dispatch_async_notification_task(
         )
         return
 
-    with tenant_context(company):
+    with transaction.atomic(), tenant_context(company):
         user = _resolve_active_user(company, user_id)
         if user is None:
             logger.warning(

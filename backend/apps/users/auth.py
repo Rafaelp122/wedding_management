@@ -10,7 +10,11 @@ from ninja_jwt.authentication import JWTAuth
 from ninja_jwt.exceptions import AuthenticationFailed, InvalidToken
 from ninja_jwt.settings import api_settings
 
-from apps.tenants.context import set_current_tenant_id
+from apps.tenants.context import (
+    apply_postgres_rls_tenant,
+    set_current_company,
+    set_current_tenant_id,
+)
 
 
 class TenantJWTAuth(JWTAuth):
@@ -40,4 +44,6 @@ class TenantJWTAuth(JWTAuth):
             raise AuthenticationFailed("Empresa inativa ou não associada.")
 
         set_current_tenant_id(company.id)
+        set_current_company(company)
+        apply_postgres_rls_tenant(company.id)
         return user

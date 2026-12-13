@@ -2,6 +2,7 @@
 Test settings: in-memory SQLite, fast password hashers, disabled zeal.
 """
 
+import os
 from pathlib import Path
 
 from .base import *
@@ -15,12 +16,17 @@ TENANCY_FAIL_CLOSED = True
 
 ENABLE_ZEAL = False
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": ":memory:",
+if os.environ.get("POSTGRES_RLS_TEST_DATABASE_URL"):
+    _pg_db_config = env.db("POSTGRES_RLS_TEST_DATABASE_URL")
+    _pg_db_config["TEST"] = {"NAME": _pg_db_config["NAME"]}
+    DATABASES = {"default": _pg_db_config}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",
+        }
     }
-}
 
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",

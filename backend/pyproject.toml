@@ -195,6 +195,7 @@ module = [
     "apps.tenants.tests.test_services",
     "apps.tenants.tests.test_managers",
     "apps.tenants.tests.test_context_and_scoping",
+    "apps.tenants.tests.test_postgres_rls",
     "apps.finances.tests.test_managers",
     "apps.core.tests.test_storage_service",
     "apps.core.tests.test_cache_fallback",
@@ -307,6 +308,7 @@ markers = [
     "integration: testes de integração",
     "unit: testes unitários",
     "functional: testes funcionais",
+    "postgres_rls: testes reais de PostgreSQL Row-Level Security (requer PostgreSQL ativo)",
 ]
 
 # Opções de execução padrão
