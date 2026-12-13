@@ -15,7 +15,7 @@ from django.template.response import SimpleTemplateResponse
 from apps.tenants.context import tenant_bypass
 
 
-if TYPE_CHECKING:
+if TYPE_CHECKING:  # pragma: no cover
     from django.contrib.admin.options import BaseModelAdmin, InlineModelAdmin
     from django.contrib.admin.views.main import ChangeList
     from django.db.models.fields.related import RelatedField

@@ -10,8 +10,10 @@ from typing import Any, cast
 import pytest
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.auth.models import Permission
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.base import SessionBase
+from django.http import HttpResponse
 from django.test import RequestFactory, override_settings
 from django.urls import clear_url_caches, path
 
@@ -323,5 +325,123 @@ class TestTenantAdminFailClosed:
         client_admin.delete_model(request, client_obj)
         assert not Client.unscoped.filter(pk=client_obj.pk).exists()
 
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
+
+    def test_admin_delete_history_bulk_formset_m2m_and_ordering_branches(
+        self,
+        admin_env: None,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Cobre delete_view, history_view, delete_queryset, save_formset, ordering e M2M."""
+        company_a = cast(Company, CompanyFactory())
+        records_a = _create_records_for_company(company_a)
+        superuser = cast(User, AdminFactory(company=company_a))
+
+        rf = RequestFactory()
+        request = _make_admin_request(rf, superuser)
+
+        contract_admin = admin.site._registry[Contract]
+        wedding_admin = admin.site._registry[Wedding]
+        monkeypatch.setattr(contract_admin, "ordering", ("name",))
+        monkeypatch.setattr(wedding_admin, "ordering", ("date",))
+
+        assert list(contract_admin.get_queryset(request).values_list("pk", flat=True))
+        wedding_field = cast(Any, Contract._meta.get_field("wedding"))
+        ordered_fk_qs = contract_admin.get_field_queryset(None, wedding_field, request)
+        assert ordered_fk_qs is not None
+        assert records_a[Wedding].pk in set(ordered_fk_qs.values_list("pk", flat=True))
+
+        # Queryset explícito já passado ao formfield_for_foreignkey é preservado.
+        explicit_qs = Wedding.unscoped.filter(pk=records_a[Wedding].pk)
+        explicit_field = contract_admin.formfield_for_foreignkey(
+            wedding_field, request, queryset=explicit_qs
+        )
+        assert explicit_field is not None and explicit_field.queryset is not None
+        assert list(explicit_field.queryset.values_list("pk", flat=True)) == [
+            records_a[Wedding].pk
+        ]
+
+        # Modelo sem atributo `unscoped` (Company) com ordering definido e campo M2M (User.user_permissions).
+        class _CompanyFallbackAdmin(UnscopedModelAdminMixin, admin.ModelAdmin):  # type: ignore[type-arg]
+            ordering = ("name",)
+
+        company_fallback_admin = _CompanyFallbackAdmin(Company, admin.site)
+        assert company_a in list(company_fallback_admin.get_queryset(request))
+        monkeypatch.setattr(
+            admin.site._registry[Company], "ordering", ("name",), raising=False
+        )
+        company_field = cast(Any, User._meta.get_field("company"))
+        assert company_a in list(
+            contract_admin.get_field_queryset(None, company_field, request) or []
+        )
+
+        class _UserM2MAdmin(UnscopedModelAdminMixin, admin.ModelAdmin):  # type: ignore[type-arg]
+            pass
+
+        user_unscoped_admin = _UserM2MAdmin(User, admin.site)
+        perm_field = cast(Any, User._meta.get_field("user_permissions"))
+        monkeypatch.setattr(perm_field.remote_field, "model", Permission, raising=False)
+        m2m_field = user_unscoped_admin.formfield_for_manytomany(perm_field, request)
+        assert m2m_field is not None
+
+        # FK sem queryset explícito com ordering no admin relacionado cobre atribuição em kwargs.
+        ordered_fk_field = contract_admin.formfield_for_foreignkey(
+            wedding_field, request
+        )
+        assert ordered_fk_field is not None and ordered_fk_field.queryset is not None
+        assert records_a[Wedding].pk in set(
+            ordered_fk_field.queryset.values_list("pk", flat=True)
+        )
+
+        # delete_view, history_view, save_formset e delete_queryset sob tenant_bypass.
+        client_admin = admin.site._registry[Client]
+        delete_resp: Any = client_admin.delete_view(request, str(records_a[Client].pk))
+        delete_resp.render()
+        assert delete_resp.status_code == 200
+
+        monkeypatch.setattr(
+            admin.ModelAdmin,
+            "history_view",
+            lambda _self, _req, object_id, extra_context=None: (
+                HttpResponse("ok")
+                if is_tenant_bypass_active()
+                else HttpResponse(status=500)
+            ),
+        )
+        history_resp: Any = client_admin.history_view(
+            request, str(records_a[Client].pk)
+        )
+        assert history_resp.status_code == 200
+
+        budget_admin = admin.site._registry[Budget]
+
+        class _DummyFormset:
+            def __init__(self) -> None:
+                self.saved = False
+
+            def save(self) -> None:
+                assert is_tenant_bypass_active() is True
+                self.saved = True
+
+        dummy_formset = _DummyFormset()
+        budget_admin.save_formset(
+            request, form=None, formset=dummy_formset, change=True
+        )
+        assert dummy_formset.saved is True
+
+        extra_client = cast(
+            Client,
+            ClientFactory(
+                company=company_a,
+                name="Bulk Delete Client",
+                cpf="99988877766",
+                email="bulk@example.com",
+            ),
+        )
+        client_admin.delete_queryset(
+            request, Client.unscoped.filter(pk=extra_client.pk)
+        )
+        assert not Client.unscoped.filter(pk=extra_client.pk).exists()
         assert get_current_tenant_id() is None
         assert is_tenant_bypass_active() is False
