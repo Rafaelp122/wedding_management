@@ -17,15 +17,7 @@ class CloudflareR2StorageService:
         secret_access_key: str | None = None,
         region_name: str = "us-east-1",
     ):
-        """
-        Inicializa o serviço com credenciais explícitas ou defaults.
-
-        Args:
-            endpoint_url: URL de endpoint do R2 ou S3 compatível.
-            access_key_id: ID da chave de acesso do serviço de nuvem.
-            secret_access_key: Chave secreta de acesso do serviço.
-            region_name: O nome da região (default: us-east-1).
-        """
+        """Inicializa o serviço com credenciais explícitas ou defaults."""
         self._endpoint_url = endpoint_url
         self._access_key_id = access_key_id
         self._secret_access_key = secret_access_key
@@ -33,12 +25,7 @@ class CloudflareR2StorageService:
 
     @property
     def endpoint_url(self) -> str | None:
-        """
-        Obtém a URL do endpoint a partir do settings do Django ou inicialização.
-
-        Returns:
-            A URL do endpoint ou None.
-        """
+        """Obtém a URL do endpoint a partir do settings do Django ou inicialização."""
         return (
             self._endpoint_url
             or getattr(settings, "AWS_S3_ENDPOINT_URL", None)
@@ -47,12 +34,7 @@ class CloudflareR2StorageService:
 
     @property
     def access_key_id(self) -> str | None:
-        """
-        Obtém o ID da chave de acesso configurada.
-
-        Returns:
-            O ID da chave de acesso ou None.
-        """
+        """Obtém o ID da chave de acesso configurada."""
         return (
             self._access_key_id
             or getattr(settings, "AWS_ACCESS_KEY_ID", None)
@@ -61,12 +43,7 @@ class CloudflareR2StorageService:
 
     @property
     def secret_access_key(self) -> str | None:
-        """
-        Obtém a chave de acesso secreta configurada.
-
-        Returns:
-            A chave de acesso secreta ou None.
-        """
+        """Obtém a chave de acesso secreta configurada."""
         return (
             self._secret_access_key
             or getattr(settings, "AWS_SECRET_ACCESS_KEY", None)
@@ -76,12 +53,6 @@ class CloudflareR2StorageService:
     def _get_client(self, bucket: str) -> Any:
         """
         Obtém o cliente S3 configurado, validando as credenciais sob demanda.
-
-        Args:
-            bucket: O nome do bucket de destino no storage.
-
-        Returns:
-            Cliente boto3 para S3.
 
         Raises:
             BusinessRuleViolation: Se a configuração do storage estiver incompleta.
@@ -110,15 +81,6 @@ class CloudflareR2StorageService:
         """
         Gera uma URL pré-assinada para upload de um objeto no Cloudflare R2.
 
-        Args:
-            bucket: O nome do bucket de destino no storage.
-            object_key: O caminho/nome único do objeto no bucket.
-            content_type: O tipo MIME do arquivo (ex: image/png).
-            expires_in: Tempo em segundos para a URL expirar.
-
-        Returns:
-            A URL gerada para upload direto de arquivos via PUT.
-
         Raises:
             BusinessRuleViolation: Se as credenciais ou o bucket não
                 estiverem devidamente configurados no servidor.
@@ -141,14 +103,6 @@ class CloudflareR2StorageService:
         """
         Gera uma URL pré-assinada para download/leitura segura de um objeto via GET.
 
-        Args:
-            bucket: O nome do bucket no storage.
-            object_key: O caminho/nome único do objeto no bucket.
-            expires_in: Tempo em segundos para a URL expirar.
-
-        Returns:
-            A URL pré-assinada gerada para leitura do arquivo.
-
         Raises:
             BusinessRuleViolation: Se a configuração do storage estiver incompleta.
         """
@@ -168,15 +122,6 @@ class CloudflareR2StorageService:
     ) -> str:
         """
         Faz upload direto de uma sequência de bytes para o bucket de storage.
-
-        Args:
-            bucket: O nome do bucket de destino no storage.
-            object_key: O caminho/nome único do objeto no bucket.
-            data: Conteúdo binário a ser persistido.
-            content_type: O tipo MIME do arquivo (ex: application/pdf).
-
-        Returns:
-            A chave única do objeto persistido no storage (object_key).
 
         Raises:
             BusinessRuleViolation: Se a configuração do storage estiver incompleta.

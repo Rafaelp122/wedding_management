@@ -60,15 +60,6 @@ def get_object_or_404_for_tenant[ModelT: models.Model](
     """
     Busca um objeto pelo UUID e garante que ele pertence ao tenant (company).
     Levanta ObjectNotFoundError (404) caso não encontre ou pertença a outro tenant.
-
-    Args:
-        model_cls: Classe do modelo Django.
-        company: Instância da empresa dona do recurso.
-        uuid: UUID público do objeto.
-        select_related: Lista de FKs para otimização de JOIN.
-        prefetch_related: Lista de relações para otimização de M2M/Reverse FK.
-        detail: Mensagem de erro customizada.
-        code: Código de erro customizado.
     """
     try:
         queryset = _build_tenant_queryset(
@@ -99,19 +90,6 @@ def resolve_tenant_resource[ModelT: models.Model](
 ) -> ModelT:
     """
     Resolve uma instância ou identificador garantindo isolamento por tenant.
-
-    Args:
-        model_cls: Classe esperada do modelo Django.
-        company: Tenant atual usado para validação e busca.
-        resource_input: Instância pré-carregada, UUID ou string identificadora.
-        lookup_field: Campo usado na busca quando o input é identificador.
-        select_related: Relações FK para otimização da busca.
-        prefetch_related: Relações reversas ou M2M para otimização da busca.
-        detail: Mensagem de erro customizada.
-        code: Código de erro customizado.
-
-    Returns:
-        A instância resolvida e pertencente ao tenant atual.
 
     Raises:
         ObjectNotFoundError: Se o recurso não existir, pertencer a outro tenant

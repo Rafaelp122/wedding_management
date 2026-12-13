@@ -18,22 +18,11 @@ class SupplierQuerySet(TenantQuerySet["Supplier"]):
     """QuerySet customizado para Fornecedores."""
 
     def with_contracts_count(self) -> SupplierQuerySet:
-        """Anota cada fornecedor com a contagem total de contratos vinculados.
-
-        Returns:
-            SupplierQuerySet com a anotação contracts_count.
-        """
+        """Anota cada fornecedor com a contagem total de contratos vinculados."""
         return self.annotate(contracts_count=Count("contracts"))
 
     def search(self, query: str | None = None) -> SupplierQuerySet:
-        """Filtra fornecedores por termo de busca em nome, e-mail, telefone ou CNPJ.
-
-        Args:
-            query: Termo de busca textual.
-
-        Returns:
-            SupplierQuerySet filtrado pelo termo informado.
-        """
+        """Filtra fornecedores por termo de busca em nome, e-mail, telefone ou CNPJ."""
         if not query:
             return self
         term = query.strip()
@@ -45,11 +34,7 @@ class SupplierQuerySet(TenantQuerySet["Supplier"]):
         )
 
     def active(self) -> SupplierQuerySet:
-        """Filtra fornecedores disponíveis para novos contratos.
-
-        Returns:
-            SupplierQuerySet com fornecedores ativos.
-        """
+        """Filtra fornecedores disponíveis para novos contratos."""
         return self.filter(is_active=True)
 
 

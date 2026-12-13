@@ -18,13 +18,7 @@ class BaseModel(models.Model):
         abstract = True
 
     def save(self, *args: Any, skip_clean: bool = False, **kwargs: Any) -> None:
-        """Garante a execução das validações do clean() antes de persistir (ADR-011).
-
-        Args:
-            skip_clean: Se True, pula o full_clean(). Usar apenas em cenários
-                controlados como bulk operations, migrations ou fixtures onde a
-                validação já foi feita externamente.
-        """
+        """Garante a execução das validações do clean() antes de persistir (ADR-011)."""
         if not skip_clean:
             self.full_clean()
         super().save(*args, **kwargs)

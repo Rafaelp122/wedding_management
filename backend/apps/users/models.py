@@ -32,14 +32,6 @@ class CustomUserManager(BaseUserManager["User"]):
     ) -> "User":
         """Método interno para criar e salvar um usuário com email e senha.
 
-        Args:
-            email (str): Endereço de email do usuário (obrigatório).
-            password (str): Senha do usuário.
-            **extra_fields: Campos adicionais para o modelo User.
-
-        Returns:
-            User: Instância do usuário criado.
-
         Raises:
             ValueError: Se o email não for fornecido.
         """
@@ -69,14 +61,6 @@ class CustomUserManager(BaseUserManager["User"]):
 
         Por padrão, cria usuários com is_active=False, exigindo ativação
         via email ou processo administrativo.
-
-        Args:
-            email (str): Endereço de email do usuário.
-            password (str, optional): Senha do usuário.
-            **extra_fields: Campos adicionais do modelo User.
-
-        Returns:
-            User: Instância do usuário criado.
         """
         extra_fields.setdefault(
             "is_active", False
@@ -215,11 +199,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.is_active = True
 
     def verify_email(self, verified_at: Any | None = None) -> None:
-        """Marca o e-mail do usuário como verificado e registra o timestamp.
-
-        Args:
-            verified_at: Timestamp opcional da verificação.
-                Se omitido, usa timezone.now().
-        """
+        """Marca o e-mail do usuário como verificado e registra o timestamp."""
         self.is_email_verified = True
         self.email_verified_at = verified_at or timezone.now()

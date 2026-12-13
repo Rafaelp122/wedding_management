@@ -33,21 +33,10 @@ class RegistrationService:
         last_name: str = "",
         company_name: str = "",
     ) -> User:
-        """
-        Realiza o onboarding completo de um novo proprietário (Owner).
+        """Realiza o onboarding completo de um novo proprietário (Owner).
 
         Cria a conta do usuário e a empresa correspondente em uma transação
         atômica, realizando validações de senha e de unicidade do e-mail.
-
-        Args:
-            email: E-mail do novo usuário. Deve ser único.
-            password: Senha em formato texto puro a ser validada e criptografada.
-            first_name: Primeiro nome do usuário.
-            last_name: Sobrenome do usuário.
-            company_name: Nome opcional da empresa a ser criada.
-
-        Returns:
-            Instância do usuário (User) recém-criado e associado à empresa.
 
         Raises:
             ValidationError: Se a senha não atender aos requisitos de segurança.

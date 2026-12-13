@@ -35,16 +35,7 @@ class TokenService:
 
     @staticmethod
     def obtain(email: str, password: str) -> TokenOut:
-        """
-        Autentica o usuário por e-mail e senha, gerando os tokens JWT correspondentes.
-
-        Args:
-            email: O endereço de e-mail do usuário para autenticação.
-            password: A senha em texto puro fornecida pelo usuário.
-
-        Returns:
-            TokenOut contendo o token de acesso (access), o token de atualização
-            (refresh) e os dados básicos do usuário autenticado.
+        """Autentica o usuário por e-mail e senha, gerando os tokens JWT correspondentes.
 
         Raises:
             AuthenticationFailedError: Caso credenciais sejam inválidas ou inativas.
@@ -130,12 +121,7 @@ class TokenService:
 
     @staticmethod
     def logout(refresh_token: str) -> None:
-        """
-        Invalida o refresh token no servidor adicionando-o à blacklist do ninja_jwt.
-
-        Args:
-            refresh_token: O refresh token enviado para revogação.
-        """
+        """Invalida o refresh token no servidor adicionando-o à blacklist do ninja_jwt."""
         token_fp = hashlib.sha256(refresh_token.encode()).hexdigest()[:12]
         logger.info(f"Tentativa de revogação/logout de token (fp={token_fp})")
         try:
@@ -147,18 +133,10 @@ class TokenService:
 
     @staticmethod
     def refresh(refresh_token: str) -> TokenRefreshOutputSchema:
-        """
-        Gera um novo par de tokens a partir de um token de atualização (refresh token).
+        """Gera um novo par de tokens a partir de um token de atualização (refresh token).
 
         Se a rotação de tokens estiver ativa (padrão do ninja_jwt), o token antigo
         será invalidado e adicionado à blacklist, emitindo-se um novo refresh.
-
-        Args:
-            refresh_token: O refresh token atual recebido na requisição.
-
-        Returns:
-            TokenRefreshOutputSchema contendo o novo token de acesso e,
-            opcionalmente, o novo refresh token.
 
         Raises:
             HttpError: Se o refresh token for inválido, estiver expirado ou
@@ -203,14 +181,7 @@ class TokenService:
 
     @staticmethod
     def verify(token: str) -> VerifyTokenOut:
-        """
-        Verifica a integridade e a validade temporal de um token JWT.
-
-        Args:
-            token: O token JWT (geralmente o access token) a ser validado.
-
-        Returns:
-            VerifyTokenOut indicando sucesso caso o token seja válido.
+        """Verifica a integridade e a validade temporal de um token JWT.
 
         Raises:
             HttpError: Se o token for inválido, estiver corrompido ou expirado.

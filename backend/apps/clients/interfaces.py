@@ -19,13 +19,6 @@ def get_client_for_tenant(company: Company, client_id: UUID | str) -> Client:
     """
     Recupera um cliente validando o isolamento do tenant para outros contextos.
 
-    Args:
-        company: Instância da empresa (Tenant) para isolamento.
-        client_id: Identificador único (UUID) do cliente.
-
-    Returns:
-        Instância do modelo Client encontrada e pertencente à empresa.
-
     Raises:
         ObjectNotFoundError: Se o cliente não existir ou pertencer a outra empresa.
     """
@@ -41,19 +34,7 @@ def get_or_create_client_for_proposal(
     email: str = "",
     phone: str = "",
 ) -> Client:
-    """
-    Obtém um cliente existente por CPF, e-mail ou nome para o tenant, ou cria um novo cliente.
-
-    Args:
-        company: O tenant atual para isolamento de dados.
-        name: Nome completo do cliente/contratante.
-        cpf: CPF do cliente (opcional).
-        email: E-mail de contato (opcional).
-        phone: Telefone de contato (opcional).
-
-    Returns:
-        Instância de Client persistida.
-    """
+    """Obtém um cliente existente por CPF, e-mail ou nome para o tenant, ou cria um novo cliente."""
     from apps.clients.models import Client
 
     clean_name = name.strip() if name else ""

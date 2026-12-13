@@ -14,20 +14,7 @@ def dispatch_async_notification_task(
     wedding_id: str | None = None,
     wedding_name: str | None = None,
 ) -> None:
-    """Tarefa assíncrona para despacho de notificações in-app.
-
-    Args:
-        company_id: ID ou UUID da empresa tenant.
-        user_id: ID ou UUID do usuário destinatário.
-        title: Título da notificação.
-        message: Conteúdo detalhado da notificação.
-        notification_type: Tipo da notificação (NotificationType).
-        link: Link de redirecionamento opcional.
-        target_type: Tipo da entidade ERP de destino.
-        target_id: UUID do recurso de destino.
-        wedding_id: UUID do casamento associado.
-        wedding_name: Nome formatado do casamento associado.
-    """
+    """Tarefa assíncrona para despacho de notificações in-app."""
     from apps.notifications.services import NotificationService
     from apps.tenants.models import Company
     from apps.users.models import User
