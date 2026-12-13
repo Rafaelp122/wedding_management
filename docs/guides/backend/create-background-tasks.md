@@ -85,11 +85,7 @@ class ContractService:
 ## 4. Testes e Execução em Cada Ambiente
 
 ### A. Desenvolvimento Local (`docker-compose`)
-No ambiente local, a fila de mensagens é gerenciada pelo container `wedding_redis` (**Valkey 8**) e consumida pelo worker `wedding_worker` (**Huey**):
-```bash
-# O worker roda automaticamente no container docker:
-python manage.py run_huey
-```
+No ambiente local, as tarefas registradas com `@task()` rodam via `django.tasks.backends.immediate.ImmediateBackend` (com paridade total com o Cloud Run) e o container `wedding_redis` (**Valkey 8**) atende o cache do Django e controle de lockout.
 
 ### B. Testes Automatizados (`pytest`)
 Nos testes automatizados com Pytest, a engine utiliza o `ImmediateBackend` síncrono em memória. Você pode asserir o efeito colateral no banco ou verificar a chamada da tarefa:

@@ -1,7 +1,7 @@
 """Testes unitários para os schemas Pydantic/Ninja do domínio financeiro (Finances)."""
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -443,7 +443,7 @@ class TestInstallmentSchemas:
             expense=Dummy(uuid=exp_uuid),
             installment_number=1,
             amount=Decimal("750.00"),
-            due_date=date(2026, 12, 1),
+            due_date=date.today() + timedelta(days=30),
             paid_date=None,
             status="PENDING",
             notes="Parcela única",

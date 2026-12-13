@@ -6,8 +6,8 @@ from typing import Any, cast
 
 import pytest
 
-from apps.contracts.models import Supplier
 from apps.contracts.tests.factories import SupplierFactory as _SupplierFactory
+from apps.suppliers.models import Supplier
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
 

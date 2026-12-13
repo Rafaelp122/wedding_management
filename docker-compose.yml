@@ -63,30 +63,6 @@ services:
     networks:
       - wedding_network
 
-  # ==========================================================
-  # WORKER: Huey Task Consumer (Processa Tarefas em Segundo Plano)
-  # ==========================================================
-  worker:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      target: development
-    container_name: wedding_worker
-    env_file:
-      - .env
-    environment:
-      - DJANGO_SETTINGS_MODULE=config.settings.development
-    command: python manage.py run_huey
-    volumes:
-      - ./backend:/app
-    depends_on:
-      db:
-        condition: service_healthy
-      valkey:
-        condition: service_started
-    networks:
-      - wedding_network
-
 
   # ==========================================================
   # FRONTEND: React + Vite

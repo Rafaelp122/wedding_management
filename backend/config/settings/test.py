@@ -43,12 +43,6 @@ TASKS = {
     }
 }
 
-HUEY = {
-    "huey_class": "huey.MemoryHuey",
-    "name": "test_tasks",
-    "immediate": True,
-}
-
 MEDIA_ROOT = Path("/tmp/test_media")  # noqa: S108
 STORAGES = {
     "default": {

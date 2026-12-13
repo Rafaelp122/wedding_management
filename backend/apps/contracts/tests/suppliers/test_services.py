@@ -3,9 +3,7 @@ from typing import Any, cast
 import pytest
 from pydantic import ValidationError
 
-from apps.contracts.models import Contract, Supplier
-from apps.contracts.schemas.supplier import SupplierIn, SupplierPatchIn
-from apps.contracts.services.supplier_service import SupplierService
+from apps.contracts.models import Contract
 from apps.contracts.tests.factories import (
     SupplierFactory as _SupplierFactory,
 )
@@ -13,6 +11,9 @@ from apps.core.exceptions import ObjectNotFoundError
 from apps.logistics.tests.factories import (
     ContractFactory as _ContractFactory,
 )
+from apps.suppliers.models import Supplier
+from apps.suppliers.schemas import SupplierIn, SupplierPatchIn
+from apps.suppliers.services import SupplierService
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding

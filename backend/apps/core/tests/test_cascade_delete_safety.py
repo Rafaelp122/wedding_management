@@ -11,7 +11,7 @@ from typing import cast
 
 import pytest
 
-from apps.contracts.models import Contract, Supplier
+from apps.contracts.models import Contract
 from apps.contracts.tests.factories import SupplierFactory
 from apps.finances.models import Budget, BudgetCategory, Expense, Installment
 from apps.finances.tests.factories import (
@@ -27,6 +27,7 @@ from apps.logistics.tests.factories import (
 )
 from apps.scheduler.models import Event, Task
 from apps.scheduler.tests.factories import EventFactory, TaskFactory
+from apps.suppliers.models import Supplier
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory
 from apps.users.models import User

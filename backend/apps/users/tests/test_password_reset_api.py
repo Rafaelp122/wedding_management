@@ -88,3 +88,30 @@ class TestPasswordResetAPI:
         )
         assert response.status_code == 400
         assert response.json()["code"] == "invalid_token"
+
+    def test_password_reset_blocked_for_inactive_company(
+        self, unauth_client: Client
+    ) -> None:
+        """Empresa inativa não deve receber e-mail nem conseguir redefinir senha."""
+        user = UserFactory(email="inactive_reset@example.com")
+        uid = urlsafe_base64_encode(force_bytes(str(user.uuid)))
+        token = default_token_generator.make_token(user)
+
+        user.company.is_active = False
+        user.company.save(update_fields=["is_active", "updated_at"])
+
+        req_resp = unauth_client.post(
+            "/api/v1/auth/password-reset/request/",
+            {"email": user.email},
+            content_type="application/json",
+        )
+        assert req_resp.status_code == 200
+        assert len(mail.outbox) == 0
+
+        confirm_resp = unauth_client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            {"uid": uid, "token": token, "new_password": "NewStrongPass123!"},
+            content_type="application/json",
+        )
+        assert confirm_resp.status_code == 400
+        assert confirm_resp.json()["code"] == "invalid_token"

@@ -3,6 +3,7 @@ Main Django Ninja API configuration.
 """
 
 import logging
+from typing import Any
 
 import sentry_sdk
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -10,7 +11,6 @@ from django.http import Http404, HttpRequest, HttpResponse
 from ninja.errors import HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 from ninja_extra import NinjaExtraAPI
-from ninja_jwt.authentication import JWTAuth
 from pydantic import ValidationError as PydanticValidationError
 
 from apps.clients.api import clients_router
@@ -39,18 +39,19 @@ from apps.scheduler.api import (
 )
 from apps.suppliers.api import suppliers_router
 from apps.users.api import router as auth_router
+from apps.users.auth import TenantJWTAuth
 from apps.weddings.api import router as weddings_router
 
 
 logger = logging.getLogger(__name__)
 
 # Instância principal do Django Ninja
-# auth=JWTAuth() garante que todos os endpoints exigem Bearer JWT por padrão
+# auth=TenantJWTAuth() garante Bearer JWT + validação de company.is_active
 api = NinjaExtraAPI(
     title="Wedding Management API (Ninja)",
     version="1.0.0",
     docs_url="/docs/",
-    auth=JWTAuth(),
+    auth=TenantJWTAuth(),
 )
 
 
@@ -73,13 +74,19 @@ def application_error_handler(
 def django_validation_error_handler(
     request: HttpRequest, exc: DjangoValidationError
 ) -> HttpResponse:
-    detail = (
-        exc.message_dict
-        if hasattr(exc, "message_dict") and exc.message_dict
-        else exc.messages
-        if hasattr(exc, "messages") and exc.messages
-        else str(exc)
-    )
+    detail: Any
+    if hasattr(exc, "message_dict") and exc.message_dict:
+        detail = exc.message_dict
+    elif hasattr(exc, "messages") and exc.messages:
+        detail = exc.messages
+    else:
+        logger.warning(
+            "DjangoValidationError sem mensagens estruturadas em %s %s: %s",
+            request.method,
+            request.path,
+            exc,
+        )
+        detail = "Erro de validação nos dados enviados."
     return api.create_response(
         request,
         {"detail": detail, "code": "validation_error"},
@@ -99,6 +106,20 @@ def http_404_handler(request: HttpRequest, exc: Http404) -> HttpResponse:
 
 @api.exception_handler(HttpError)
 def http_error_handler(request: HttpRequest, exc: HttpError) -> HttpResponse:
+    if exc.status_code >= 500:
+        logger.error(
+            "HttpError %s em %s %s: %s",
+            exc.status_code,
+            request.method,
+            request.path,
+            getattr(exc, "message", exc),
+        )
+        return api.create_response(
+            request,
+            {"detail": "Erro interno do servidor.", "code": "internal_error"},
+            status=exc.status_code,
+        )
+
     status_code_map = {
         400: "bad_request",
         401: "unauthorized",
@@ -122,9 +143,22 @@ def http_error_handler(request: HttpRequest, exc: HttpError) -> HttpResponse:
 def validation_error_handler(request: HttpRequest, exc: Exception) -> HttpResponse:
     if hasattr(exc, "errors"):
         err_attr = exc.errors
-        errors = err_attr() if callable(err_attr) else err_attr
+        raw_errors = err_attr() if callable(err_attr) else err_attr
+        errors: Any = [
+            {
+                "loc": err.get("loc"),
+                "msg": err.get("msg"),
+                "type": err.get("type"),
+            }
+            for err in raw_errors
+            if isinstance(err, dict)
+        ]
     else:
-        errors = str(exc)
+        errors = "Erro de validação nos dados enviados."
+
+    logger.warning(
+        "Validation error on %s %s: %s", request.method, request.path, errors
+    )
     return api.create_response(
         request,
         {"detail": errors, "code": "validation_error"},

@@ -283,7 +283,7 @@ Escolha a modalidade de ambiente de desenvolvimento preferida:
 | **Lógica & Domínio** | Rich Domain Model ([ADR-030](architecture/adr/030-rich-domain-model-service-layer.md)), Service Layer, `TenantQuerySet` | Padrão CQRS & Use Cases | Validação em 3 níveis (Pydantic, Model, Service), tolerância zero e isolamento multi-tenant. |
 | **Persistência de Dados** | Neon Serverless PostgreSQL | `psycopg 3.3+` | Banco relacional escalável com isolamento lógico estrito por empresa (`company_id`). |
 | **Armazenamento de Arquivos** | Cloudflare R2 (S3-Compatible) | `django-storages 1.14+`, `boto3 1.43+` | Armazenamento de PDFs contratuais via Presigned URLs com custo de egresso zero. |
-| **Tarefas & Workers** | Huey, Redis/Valkey, Cloud Scheduler | `huey 2.5+`, `redis 5.0+` | Execução de rotinas assíncronas em segundo plano e cron tasks via OIDC. |
+| **Tarefas & Cache** | Django Tasks (`ImmediateBackend`), Redis/Valkey, Cloud Scheduler | `redis 5.0+` | Execução de rotinas assíncronas via `django.tasks`, cache distribuído e cron tasks via OIDC. |
 | **Infraestrutura como Código** | Terraform, Google Cloud Run, Cloud Scheduler | `Terraform 1.10+` | Provisionamento declarativo serverless e esteiras de automação GitOps. |
 | **Qualidade & Testes** | Pytest, Vitest, Playwright E2E, Ruff, Mypy, Oxlint | `Pytest 9.1+`, `Vitest 4.0+`, `Playwright 1.62+` | Pirâmide completa de testes (unitários, integração, E2E) e linters rigorosos. |
 <!-- sync-versions:table:end -->

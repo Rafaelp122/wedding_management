@@ -3,7 +3,7 @@ Development settings: DEBUG=True, django-zeal, console email, colored logging.
 """
 
 import socket
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit, urlunsplit
 
 from .base import *
 
@@ -93,7 +93,7 @@ LOGGING = {
     },
 }
 
-# --- Cache & Task Queue Configuration (Valkey / Redis DB 1 & DB 0 com Fallback) ---
+# --- Cache Configuration (Valkey / Redis DB 1 com Fallback) ---
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379")
 
 
@@ -109,24 +109,20 @@ def _is_redis_available(url: str) -> bool:
         return False
 
 
+def _build_redis_cache_location(redis_url: str, default_db: int = 1) -> str:
+    parsed = urlsplit(redis_url)
+    path = parsed.path if parsed.path not in {"", "/"} else f"/{default_db}"
+    return urlunsplit(
+        (parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment)
+    )
+
+
 if _is_redis_available(REDIS_URL):
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
-            "LOCATION": f"{REDIS_URL}/1",
+            "LOCATION": _build_redis_cache_location(REDIS_URL),
         }
-    }
-    HUEY = {
-        "huey_class": "huey.PriorityRedisHuey",
-        "name": "wedding_tasks",
-        "connection": {
-            "url": f"{REDIS_URL}/0",
-        },
-        "immediate": env.bool("HUEY_IMMEDIATE", default=False),
-        "consumer": {
-            "workers": 2,
-            "worker_type": "thread",
-        },
     }
 else:
     CACHES = {
@@ -134,11 +130,6 @@ else:
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
             "LOCATION": "dev-fallback-cache",
         }
-    }
-    HUEY = {
-        "huey_class": "huey.MemoryHuey",
-        "name": "dev_tasks",
-        "immediate": True,
     }
 
 

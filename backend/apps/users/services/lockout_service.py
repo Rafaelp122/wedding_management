@@ -14,6 +14,8 @@ from typing import Any, cast
 from django.conf import settings
 from django.core.cache import caches
 
+from apps.core.logging import mask_email
+
 
 logger = logging.getLogger(__name__)
 
@@ -82,8 +84,8 @@ class LockoutService:
             unlock_timestamp = time.time() + lockout_duration
             cache.set(blocked_key, unlock_timestamp, timeout=lockout_duration)
             logger.warning(
-                f"Conta {norm_email} temporariamente bloqueada por {lockout_duration}s "
-                f"após {attempts} falhas consecutivas de login."
+                f"Conta {mask_email(norm_email)} temporariamente bloqueada por "
+                f"{lockout_duration}s após {attempts} falhas consecutivas de login."
             )
             return attempts, True
 

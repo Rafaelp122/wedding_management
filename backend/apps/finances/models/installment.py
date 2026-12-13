@@ -218,13 +218,17 @@ class Installment(TenantModel, WeddingOwnedMixin):
         else:
             self.transition_to(self.StatusChoices.PENDING)
 
-    def mark_as_overdue(self) -> None:
+    def mark_as_overdue(self, *, reference_date: date | None = None) -> None:
         """Altera status para atrasado caso a data de vencimento tenha passado.
+
+        Args:
+            reference_date: Data de referência opcional (padrão: data atual).
 
         Raises:
             BusinessRuleViolation: Se a data de vencimento ainda não tiver passado.
         """
-        if self.due_date >= date.today():
+        ref_date = reference_date or date.today()
+        if self.due_date >= ref_date:
             raise BusinessRuleViolation(
                 detail=(
                     "Apenas parcelas vencidas podem ter status alterado para atrasado."

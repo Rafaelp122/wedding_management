@@ -9,10 +9,6 @@ from apps.contracts.selectors.contract_selectors import (
     contract_list_selector,
     contract_pending_count_selector,
 )
-from apps.suppliers.selectors import (
-    supplier_get_selector,
-    supplier_list_selector,
-)
 
 
 __all__ = [
@@ -23,6 +19,4 @@ __all__ = [
     "contract_get_selector",
     "contract_list_selector",
     "contract_pending_count_selector",
-    "supplier_get_selector",
-    "supplier_list_selector",
 ]

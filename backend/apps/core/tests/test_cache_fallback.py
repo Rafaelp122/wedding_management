@@ -1,6 +1,14 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+from config.settings.development import (
+    _build_redis_cache_location as dev_build_redis_location,
+)
 from config.settings.development import _is_redis_available
+from config.settings.production import (
+    _build_redis_cache_location as prod_build_redis_location,
+)
 
 
 class TestCacheFallbackRegression:
@@ -20,3 +28,22 @@ class TestCacheFallbackRegression:
     ) -> None:
         """Verifica se _is_redis_available retorna False com Redis offline."""
         assert _is_redis_available("redis://localhost:6379") is False
+
+    @pytest.mark.parametrize(
+        ("redis_url", "expected"),
+        [
+            ("redis://localhost:6379", "redis://localhost:6379/1"),
+            ("redis://localhost:6379/", "redis://localhost:6379/1"),
+            ("redis://localhost:6379/0", "redis://localhost:6379/0"),
+            (
+                "rediss://user:pwd@upstash.io:6379?ssl_cert_reqs=none",
+                "rediss://user:pwd@upstash.io:6379/1?ssl_cert_reqs=none",
+            ),
+        ],
+    )
+    def test_build_redis_cache_location_preserves_db_and_query(
+        self, redis_url: str, expected: str
+    ) -> None:
+        """Verifica que DB existente ou query params na REDIS_URL não são corrompidos."""
+        assert prod_build_redis_location(redis_url) == expected
+        assert dev_build_redis_location(redis_url) == expected

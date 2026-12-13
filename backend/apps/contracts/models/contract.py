@@ -331,7 +331,9 @@ class Contract(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
         self.pdf_file = file
 
     def detach_file(self) -> None:
-        """Remove o arquivo anexo do contrato.
+        """Remove a referência ao arquivo anexo do contrato.
+
+        A remoção física no storage deve ser executada pós-commit pelo service.
 
         Raises:
             BusinessRuleViolation: Se o contrato estiver formalmente assinado.
@@ -341,8 +343,6 @@ class Contract(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
                 detail="Não é possível remover o arquivo de um contrato já assinado.",
                 code="signed_contract_file_required",
             )
-        if self.pdf_file:
-            self.pdf_file.delete(save=False)
         self.pdf_file = None
 
     def send_to_pending(self) -> None:

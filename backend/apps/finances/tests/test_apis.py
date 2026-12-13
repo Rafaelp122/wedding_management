@@ -6,12 +6,13 @@ from uuid import uuid4
 import pytest
 from django.utils import timezone
 
-from apps.contracts.models import Contract, Supplier
+from apps.contracts.models import Contract
 from apps.contracts.tests.factories import SupplierFactory as _SupplierFactory
 from apps.finances.schemas import ExpenseIn
 from apps.finances.services.budget_service import BudgetService
 from apps.finances.services.expense_service import ExpenseService
 from apps.logistics.tests.factories import ContractFactory as _ContractFactory
+from apps.suppliers.models import Supplier
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.schemas import WeddingIn

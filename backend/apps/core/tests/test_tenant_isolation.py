@@ -16,7 +16,7 @@ import factory
 import pytest
 from django.db import models
 
-from apps.contracts.models import Contract, Supplier
+from apps.contracts.models import Contract
 from apps.contracts.tests.factories import SupplierFactory
 from apps.core.tests.base import BaseTenantIsolationTest
 from apps.finances.models import Budget, BudgetCategory, Expense, Installment
@@ -33,6 +33,7 @@ from apps.logistics.tests.factories import (
 )
 from apps.scheduler.models import Event, Task
 from apps.scheduler.tests.factories import EventFactory, TaskFactory
+from apps.suppliers.models import Supplier
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory
 

@@ -5,11 +5,9 @@ from typing import Any, cast
 
 import pytest
 
-from apps.contracts.models import Contract, Supplier
+from apps.contracts.models import Contract
 from apps.contracts.schemas import ContractIn
-from apps.contracts.schemas.supplier import SupplierIn
 from apps.contracts.services.contract_service import ContractService
-from apps.contracts.services.supplier_service import SupplierService
 from apps.contracts.tests.factories import (
     SupplierFactory as _SupplierFactory,
 )
@@ -24,6 +22,9 @@ from apps.logistics.tests.factories import (
 from apps.logistics.tests.factories import (
     ItemFactory as _ItemFactory,
 )
+from apps.suppliers.models import Supplier
+from apps.suppliers.schemas import SupplierIn
+from apps.suppliers.services import SupplierService
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -600,9 +601,10 @@ class TestLogisticsNinjaAPI:
     def test_upload_contract_file(
         self, auth_client: Any, seed_data: dict[str, Any]
     ) -> None:
+        company_uuid = seed_data["my_contract"].company.uuid
         response = auth_client.post(
             f"/api/v1/contracts/{seed_data['my_contract'].uuid}/upload/",
-            data=json.dumps({"pdf_file_key": "contracts/test.pdf"}),
+            data=json.dumps({"pdf_file_key": f"contracts/{company_uuid}/test.pdf"}),
             content_type="application/json",
         )
         assert response.status_code == 200
@@ -610,9 +612,10 @@ class TestLogisticsNinjaAPI:
     def test_delete_contract_file(
         self, auth_client: Any, seed_data: dict[str, Any]
     ) -> None:
+        company_uuid = seed_data["my_contract"].company.uuid
         auth_client.post(
             f"/api/v1/contracts/{seed_data['my_contract'].uuid}/upload/",
-            data=json.dumps({"pdf_file_key": "contracts/test.pdf"}),
+            data=json.dumps({"pdf_file_key": f"contracts/{company_uuid}/test.pdf"}),
             content_type="application/json",
         )
         response = auth_client.post(
@@ -797,7 +800,7 @@ class TestContractCreateFullAPI:
                     "supplier": str(supplier.uuid),
                     "name": "Contrato com PDF",
                     "total_amount": "7000.00",
-                    "pdf_file_key": "contracts/contrato.pdf",
+                    "pdf_file_key": f"contracts/{user.company.uuid}/contrato.pdf",
                 }
             ),
             content_type="application/json",
@@ -853,7 +856,7 @@ class TestContractCreateFullAPI:
                     "expense_category": str(category.uuid),
                     "expense_num_installments": 3,
                     "expense_first_due_date": "2026-12-25",
-                    "pdf_file_key": "contracts/contrato.pdf",
+                    "pdf_file_key": f"contracts/{user.company.uuid}/contrato.pdf",
                 }
             ),
             content_type="application/json",
@@ -970,6 +973,9 @@ class TestContractCreateFullAPI:
             data = response.json()
             assert "upload_url" in data
             assert "object_key" in data
+            assert data["object_key"].startswith(
+                f"contracts/{user.company.uuid}/{wedding.uuid}/"
+            )
             assert (
                 data["upload_url"] == f"https://r2.com/test-bucket/{data['object_key']}"
             )
@@ -1021,7 +1027,7 @@ class TestContractSemanticEndpoints:
             data=json.dumps(
                 {
                     "signed_date": "2026-09-17",
-                    "pdf_file_key": "contracts/test.pdf",
+                    "pdf_file_key": f"contracts/{user.company.uuid}/test.pdf",
                 }
             ),
             content_type="application/json",

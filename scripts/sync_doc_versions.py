@@ -29,6 +29,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 README_PATH = ROOT_DIR / "README.md"
 DOCS_INDEX_PATH = ROOT_DIR / "docs" / "index.md"
@@ -79,7 +80,7 @@ def extract_manifest_versions(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
     )
     django_match = re.search(r"django>=?([0-9.]+)", django_dep)
     django_ver = django_match.group(1) if django_match else "6.0"
-    django_major, django_major_minor = _get_major_minor(django_ver)
+    _, django_major_minor = _get_major_minor(django_ver)
     versions["django_badge"] = django_major_minor
     versions["django_tag"] = f"Django {django_major_minor}"
     versions["django_table"] = f"Django {django_major_minor}+"
@@ -105,7 +106,7 @@ def extract_manifest_versions(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
     versions["pytest_table"] = f"Pytest {pytest_major_minor}+"
 
     # 2. Frontend (frontend/package.json)
-    with open(frontend_pkg, "r", encoding="utf-8") as f:
+    with open(frontend_pkg, encoding="utf-8") as f:
         front = json.load(f)
 
     front_deps = front.get("dependencies", {})
@@ -160,7 +161,7 @@ def extract_manifest_versions(root_dir: Path = ROOT_DIR) -> dict[str, Any]:
     versions["playwright_table"] = f"Playwright {playwright_major_minor}+"
 
     # 3. Landing (landing/package.json)
-    with open(landing_pkg, "r", encoding="utf-8") as f:
+    with open(landing_pkg, encoding="utf-8") as f:
         landing = json.load(f)
 
     landing_dev = landing.get("devDependencies", {})
@@ -213,7 +214,7 @@ def render_docs_table(v: dict[str, Any]) -> str:
 | **Lógica & Domínio** | Rich Domain Model ([ADR-030](architecture/adr/030-rich-domain-model-service-layer.md)), Service Layer, `TenantQuerySet` | Padrão CQRS & Use Cases | Validação em 3 níveis (Pydantic, Model, Service), tolerância zero e isolamento multi-tenant. |
 | **Persistência de Dados** | Neon Serverless PostgreSQL | `psycopg 3.3+` | Banco relacional escalável com isolamento lógico estrito por empresa (`company_id`). |
 | **Armazenamento de Arquivos** | Cloudflare R2 (S3-Compatible) | `django-storages 1.14+`, `boto3 1.43+` | Armazenamento de PDFs contratuais via Presigned URLs com custo de egresso zero. |
-| **Tarefas & Workers** | Huey, Redis/Valkey, Cloud Scheduler | `huey 2.5+`, `redis 5.0+` | Execução de rotinas assíncronas em segundo plano e cron tasks via OIDC. |
+| **Tarefas & Cache** | Django Tasks (`ImmediateBackend`), Redis/Valkey, Cloud Scheduler | `redis 5.0+` | Execução de rotinas assíncronas via `django.tasks`, cache distribuído e cron tasks via OIDC. |
 | **Infraestrutura como Código** | Terraform, Google Cloud Run, Cloud Scheduler | `Terraform 1.10+` | Provisionamento declarativo serverless e esteiras de automação GitOps. |
 | **Qualidade & Testes** | Pytest, Vitest, Playwright E2E, Ruff, Mypy, Oxlint | `{v["pytest_table"]}`, `{v["vitest_table"]}`, `{v["playwright_table"]}` | Pirâmide completa de testes (unitários, integração, E2E) e linters rigorosos. |"""
 

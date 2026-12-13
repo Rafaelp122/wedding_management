@@ -9,7 +9,8 @@ from decimal import Decimal
 
 import factory
 
-from apps.contracts.models import Contract, ContractAddendum, Supplier
+from apps.contracts.models import Contract, ContractAddendum
+from apps.suppliers.models import Supplier
 
 
 class SupplierFactory(factory.django.DjangoModelFactory):
