@@ -2,7 +2,6 @@ import logging
 from datetime import date, timedelta
 
 from django.db import transaction
-from django.db.models import QuerySet
 from django.utils import timezone
 
 from apps.core.shortcuts import resolve_tenant_resource
@@ -10,6 +9,7 @@ from apps.core.tenant import validate_tenant_ownership
 from apps.notifications.interfaces import send_notification_async
 from apps.scheduler.models import Task
 from apps.scheduler.schemas import TaskIn, TaskPatchIn
+from apps.tenants.context import tenant_bypass, tenant_context
 from apps.tenants.models import Company
 from apps.weddings.models import Wedding
 
@@ -188,40 +188,47 @@ class TaskService:
         enquanto tarefas com prazo dentro da janela de antecedência geram alertas
         de prazo próximo (TASK_DEADLINE).
         """
+        local_today = timezone.localdate()
         if today is None:
-            today = timezone.localdate()
+            today = local_today
 
         threshold_date = today + timedelta(days=days_threshold)
-        tasks: QuerySet[Task]
+        task_list: list[Task]
         if company is not None:
             if not company.is_active:
                 return 0
-            tasks = Task.objects.for_tenant(company).filter(
-                is_completed=False,
-                due_date__isnull=False,
-                due_date__lte=threshold_date,
-            )
+            with tenant_context(company):
+                task_list = list(
+                    Task.objects.for_tenant(company)
+                    .filter(
+                        is_completed=False,
+                        due_date__isnull=False,
+                        due_date__lte=threshold_date,
+                    )
+                    .select_related("company", "wedding")
+                    .prefetch_related("company__users")
+                )
         else:
-            tasks = Task.unscoped.filter(
-                company__is_active=True,
-                is_completed=False,
-                due_date__isnull=False,
-                due_date__lte=threshold_date,
-            )
+            with tenant_bypass():
+                task_list = list(
+                    Task.unscoped.filter(
+                        company__is_active=True,
+                        is_completed=False,
+                        due_date__isnull=False,
+                        due_date__lte=threshold_date,
+                    )
+                    .select_related("company", "wedding")
+                    .prefetch_related("company__users")
+                )
 
-        tasks = tasks.select_related("company", "wedding").prefetch_related(
-            "company__users"
-        )
         notified_tasks_count = 0
 
-        for task in tasks:
+        for task in task_list:
             if task.due_date is None:
                 continue
 
             is_overdue = (
-                task.is_overdue
-                if today == timezone.localdate()
-                else task.due_date < today
+                task.is_overdue if today == local_today else task.due_date < today
             )
             if is_overdue:
                 title = "Item de Checklist Vencido"
@@ -240,32 +247,33 @@ class TaskService:
             else:
                 continue
 
-            active_users = [u for u in task.company.users.all() if u.is_active]
-            if not active_users:
-                continue
+            with tenant_context(task.company):
+                active_users = [u for u in task.company.users.all() if u.is_active]
+                if not active_users:
+                    continue
 
-            wedding_id = task.wedding.uuid if task.wedding else None
-            wedding_name = task.wedding.display_name if task.wedding else ""
-            link = (
-                f"/weddings/{task.wedding.uuid}?tab=planning&subtab=checklist"
-                if task.wedding
-                else ""
-            )
-
-            for user in active_users:
-                send_notification_async(
-                    company_id=task.company.id,
-                    user_id=user.id,
-                    title=title,
-                    message=message,
-                    notification_type=notification_type,
-                    link=link,
-                    target_type="task",
-                    target_id=task.uuid,
-                    wedding_id=wedding_id,
-                    wedding_name=wedding_name,
+                wedding_id = task.wedding.uuid if task.wedding else None
+                wedding_name = task.wedding.display_name if task.wedding else ""
+                link = (
+                    f"/weddings/{task.wedding.uuid}?tab=planning&subtab=checklist"
+                    if task.wedding
+                    else ""
                 )
 
-            notified_tasks_count += 1
+                for user in active_users:
+                    send_notification_async(
+                        company_id=task.company.id,
+                        user_id=user.id,
+                        title=title,
+                        message=message,
+                        notification_type=notification_type,
+                        link=link,
+                        target_type="task",
+                        target_id=task.uuid,
+                        wedding_id=wedding_id,
+                        wedding_name=wedding_name,
+                    )
+
+                notified_tasks_count += 1
 
         return notified_tasks_count

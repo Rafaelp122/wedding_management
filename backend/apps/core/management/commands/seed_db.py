@@ -34,6 +34,7 @@ from apps.logistics.tests.factories import (
 from apps.notifications.models import NotificationType
 from apps.notifications.services import NotificationService
 from apps.scheduler.tests.factories import EventFactory, TaskFactory
+from apps.tenants.context import tenant_context
 from apps.users.tests.factories import AdminFactory, UserFactory
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory
@@ -121,176 +122,181 @@ class Command(BaseCommand):
         )
 
         for planner in planners:
-            suppliers = SupplierFactory.create_batch(
-                5,
-                company=planner.company,
-                phone="(11) 99999-0000",
-            )
-
-            for i in range(num_weddings):
-                if i == 0 and num_weddings > 1:
-                    wedding = WeddingFactory.create(user_context=planner)
-                    wedding.status = Wedding.StatusChoices.COMPLETED
-                    wedding.date = timezone.now().date() - timedelta(days=30)
-                    wedding.save(skip_clean=True)
-                elif i == min(1, num_weddings - 1):
-                    wedding = WeddingFactory.create(
-                        user_context=planner,
-                        status=Wedding.StatusChoices.IN_PROGRESS,
-                        date=timezone.now().date() + timedelta(days=30),
-                    )
-                else:
-                    wedding = WeddingFactory.create(user_context=planner)
-
-                budget = BudgetFactory.create(wedding=wedding, company=planner.company)
-                categories = BudgetCategoryFactory.create_batch(
-                    3, budget=budget, wedding=wedding
+            with tenant_context(planner.company):
+                suppliers = SupplierFactory.create_batch(
+                    5,
+                    company=planner.company,
+                    phone="(11) 99999-0000",
                 )
 
-                for c_idx in range(3):
-                    supplier = secrets.choice(suppliers)
-
-                    status = (
-                        Contract.StatusChoices.SIGNED
-                        if c_idx < 2
-                        else Contract.StatusChoices.DRAFT
-                    )
-                    signed_date = (
-                        date.today() - timedelta(days=10)
-                        if status == Contract.StatusChoices.SIGNED
-                        else None
-                    )
-                    pdf_file = (
-                        ContentFile(b"dummy pdf content", name="contract.pdf")
-                        if status == Contract.StatusChoices.SIGNED
-                        else None
-                    )
-
-                    contract = ContractFactory.create(
-                        wedding=wedding,
-                        supplier=supplier,
-                        company=planner.company,
-                        status=status,
-                        signed_date=signed_date,
-                        pdf_file=pdf_file,
-                    )
-                    ItemFactory.create_batch(2, contract=contract, wedding=wedding)
-
-                    category = secrets.choice(categories)
-
-                    expense = ExpenseFactory.create(
-                        wedding=wedding,
-                        company=planner.company,
-                        category=category,
-                        contract=contract,
-                        name=f"Despesa: {contract.name}",
-                        actual_amount=contract.total_amount,
-                        estimated_amount=contract.total_amount,
-                    )
-
-                    installment_amount = (
-                        contract.total_amount / Decimal("3")
-                    ).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
-                    remainder_amount = contract.total_amount - (
-                        installment_amount * Decimal("2")
-                    )
-
-                    InstallmentFactory.create(
-                        expense=expense,
-                        company=planner.company,
-                        wedding=wedding,
-                        installment_number=1,
-                        amount=installment_amount,
-                        due_date=date.today() - timedelta(days=30),
-                        paid_date=date.today() - timedelta(days=28),
-                        status=Installment.StatusChoices.PAID,
-                    )
-
-                    if status == Contract.StatusChoices.SIGNED:
-                        InstallmentFactory.create(
-                            expense=expense,
-                            company=planner.company,
-                            wedding=wedding,
-                            installment_number=2,
-                            amount=installment_amount,
-                            due_date=date.today() - timedelta(days=5),
-                            paid_date=None,
-                            status=Installment.StatusChoices.OVERDUE,
-                        )
-                        NotificationService.create_notification(
-                            company=planner.company,
-                            user=planner,
-                            title="Parcela Vencida",
-                            message=(
-                                f"A parcela 2/3 da despesa '{expense.name}' "
-                                f"no valor de R$ {installment_amount:.2f} venceu."
-                            ),
-                            notification_type=NotificationType.OVERDUE_INSTALLMENT,
-                            link=f"/weddings/{wedding.uuid}?tab=finances",
-                            target_type="installment",
-                            target_id=expense.uuid,
-                            wedding_id=wedding.uuid,
+                for i in range(num_weddings):
+                    if i == 0 and num_weddings > 1:
+                        wedding = WeddingFactory.create(user_context=planner)
+                        wedding.status = Wedding.StatusChoices.COMPLETED
+                        wedding.date = timezone.now().date() - timedelta(days=30)
+                        wedding.save(skip_clean=True)
+                    elif i == min(1, num_weddings - 1):
+                        wedding = WeddingFactory.create(
+                            user_context=planner,
+                            status=Wedding.StatusChoices.IN_PROGRESS,
+                            date=timezone.now().date() + timedelta(days=30),
                         )
                     else:
+                        wedding = WeddingFactory.create(user_context=planner)
+
+                    budget = BudgetFactory.create(
+                        wedding=wedding, company=planner.company
+                    )
+                    categories = BudgetCategoryFactory.create_batch(
+                        3, budget=budget, wedding=wedding
+                    )
+
+                    for c_idx in range(3):
+                        supplier = secrets.choice(suppliers)
+
+                        status = (
+                            Contract.StatusChoices.SIGNED
+                            if c_idx < 2
+                            else Contract.StatusChoices.DRAFT
+                        )
+                        signed_date = (
+                            date.today() - timedelta(days=10)
+                            if status == Contract.StatusChoices.SIGNED
+                            else None
+                        )
+                        pdf_file = (
+                            ContentFile(b"dummy pdf content", name="contract.pdf")
+                            if status == Contract.StatusChoices.SIGNED
+                            else None
+                        )
+
+                        contract = ContractFactory.create(
+                            wedding=wedding,
+                            supplier=supplier,
+                            company=planner.company,
+                            status=status,
+                            signed_date=signed_date,
+                            pdf_file=pdf_file,
+                        )
+                        ItemFactory.create_batch(2, contract=contract, wedding=wedding)
+
+                        category = secrets.choice(categories)
+
+                        expense = ExpenseFactory.create(
+                            wedding=wedding,
+                            company=planner.company,
+                            category=category,
+                            contract=contract,
+                            name=f"Despesa: {contract.name}",
+                            actual_amount=contract.total_amount,
+                            estimated_amount=contract.total_amount,
+                        )
+
+                        installment_amount = (
+                            contract.total_amount / Decimal("3")
+                        ).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+                        remainder_amount = contract.total_amount - (
+                            installment_amount * Decimal("2")
+                        )
+
                         InstallmentFactory.create(
                             expense=expense,
                             company=planner.company,
                             wedding=wedding,
-                            installment_number=2,
+                            installment_number=1,
                             amount=installment_amount,
-                            due_date=date.today() + timedelta(days=5),
+                            due_date=date.today() - timedelta(days=30),
+                            paid_date=date.today() - timedelta(days=28),
+                            status=Installment.StatusChoices.PAID,
+                        )
+
+                        if status == Contract.StatusChoices.SIGNED:
+                            InstallmentFactory.create(
+                                expense=expense,
+                                company=planner.company,
+                                wedding=wedding,
+                                installment_number=2,
+                                amount=installment_amount,
+                                due_date=date.today() - timedelta(days=5),
+                                paid_date=None,
+                                status=Installment.StatusChoices.OVERDUE,
+                            )
+                            NotificationService.create_notification(
+                                company=planner.company,
+                                user=planner,
+                                title="Parcela Vencida",
+                                message=(
+                                    f"A parcela 2/3 da despesa '{expense.name}' "
+                                    f"no valor de R$ {installment_amount:.2f} venceu."
+                                ),
+                                notification_type=NotificationType.OVERDUE_INSTALLMENT,
+                                link=f"/weddings/{wedding.uuid}?tab=finances",
+                                target_type="installment",
+                                target_id=expense.uuid,
+                                wedding_id=wedding.uuid,
+                            )
+                        else:
+                            InstallmentFactory.create(
+                                expense=expense,
+                                company=planner.company,
+                                wedding=wedding,
+                                installment_number=2,
+                                amount=installment_amount,
+                                due_date=date.today() + timedelta(days=5),
+                                paid_date=None,
+                                status=Installment.StatusChoices.PENDING,
+                            )
+                            NotificationService.create_notification(
+                                company=planner.company,
+                                user=planner,
+                                title="Parcela Próxima do Vencimento",
+                                message=(
+                                    f"A parcela 2/3 da despesa '{expense.name}' "
+                                    f"de R$ {installment_amount:.2f} vence em 5 dias."
+                                ),
+                                notification_type=(
+                                    NotificationType.UPCOMING_INSTALLMENT
+                                ),
+                                link=f"/weddings/{wedding.uuid}?tab=finances",
+                                target_type="installment",
+                                target_id=expense.uuid,
+                                wedding_id=wedding.uuid,
+                            )
+
+                        InstallmentFactory.create(
+                            expense=expense,
+                            company=planner.company,
+                            wedding=wedding,
+                            installment_number=3,
+                            amount=remainder_amount,
+                            due_date=date.today() + timedelta(days=45),
                             paid_date=None,
                             status=Installment.StatusChoices.PENDING,
                         )
-                        NotificationService.create_notification(
-                            company=planner.company,
-                            user=planner,
-                            title="Parcela Próxima do Vencimento",
-                            message=(
-                                f"A parcela 2/3 da despesa '{expense.name}' "
-                                f"de R$ {installment_amount:.2f} vence em 5 dias."
-                            ),
-                            notification_type=NotificationType.UPCOMING_INSTALLMENT,
-                            link=f"/weddings/{wedding.uuid}?tab=finances",
-                            target_type="installment",
-                            target_id=expense.uuid,
-                            wedding_id=wedding.uuid,
-                        )
 
-                    InstallmentFactory.create(
-                        expense=expense,
-                        company=planner.company,
+                    TaskFactory.create_batch(3, wedding=wedding, is_completed=True)
+                    TaskFactory.create(wedding=wedding, is_completed=False)
+                    overdue_task = TaskFactory.create(
                         wedding=wedding,
-                        installment_number=3,
-                        amount=remainder_amount,
-                        due_date=date.today() + timedelta(days=45),
-                        paid_date=None,
-                        status=Installment.StatusChoices.PENDING,
+                        is_completed=False,
+                        due_date=date.today() - timedelta(days=2),
+                    )
+                    NotificationService.create_notification(
+                        company=planner.company,
+                        user=planner,
+                        title="Prazo de Tarefa Expirado",
+                        message=(
+                            f"A tarefa '{overdue_task.title}' do casamento "
+                            f"'{wedding}' expirou."
+                        ),
+                        notification_type=NotificationType.TASK_DEADLINE,
+                        link=f"/weddings/{wedding.uuid}?tab=planning&subtab=checklist",
+                        target_type="task",
+                        target_id=overdue_task.uuid,
+                        wedding_id=wedding.uuid,
                     )
 
-                TaskFactory.create_batch(3, wedding=wedding, is_completed=True)
-                TaskFactory.create(wedding=wedding, is_completed=False)
-                overdue_task = TaskFactory.create(
-                    wedding=wedding,
-                    is_completed=False,
-                    due_date=date.today() - timedelta(days=2),
-                )
-                NotificationService.create_notification(
-                    company=planner.company,
-                    user=planner,
-                    title="Prazo de Tarefa Expirado",
-                    message=(
-                        f"A tarefa '{overdue_task.title}' do casamento "
-                        f"'{wedding}' expirou."
-                    ),
-                    notification_type=NotificationType.TASK_DEADLINE,
-                    link=f"/weddings/{wedding.uuid}?tab=planning&subtab=checklist",
-                    target_type="task",
-                    target_id=overdue_task.uuid,
-                    wedding_id=wedding.uuid,
-                )
-
-                EventFactory.create_batch(4, wedding=wedding)
+                    EventFactory.create_batch(4, wedding=wedding)
 
         self.stdout.write(
             self.style.SUCCESS(

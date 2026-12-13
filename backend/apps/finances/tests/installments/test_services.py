@@ -5,6 +5,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+from django.test import override_settings
 
 from apps.core.exceptions import (
     BusinessRuleViolation,
@@ -26,7 +27,9 @@ from apps.finances.tests.factories import (
 from apps.finances.tests.factories import (
     InstallmentFactory as _InstallmentFactory,
 )
+from apps.notifications.models import Notification, NotificationType
 from apps.scheduler.models import Event
+from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -1094,3 +1097,134 @@ class TestInstallmentServiceAdjust:
         )
         inactive_inst.refresh_from_db()
         assert inactive_inst.status == Installment.StatusChoices.PENDING
+
+
+@pytest.mark.django_db(transaction=True)
+class TestInstallmentServiceMarkOverdueFailClosed:
+    """Valida mark_overdue_installments com TENANCY_FAIL_CLOSED=True e ImmediateBackend."""
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_mark_overdue_global_under_fail_closed_notifies_per_tenant(self) -> None:
+        """Varredura global sob fail-closed marca parcelas e persiste notificações."""
+        user_a = UserFactory(is_active=True)
+        expense_a = _setup_expense(user_a, actual_amount=Decimal("400.00"))
+        inst_a = InstallmentFactory(
+            company=user_a.company,
+            expense=expense_a,
+            amount=Decimal("400.00"),
+            due_date=date.today() - timedelta(days=3),
+            status=Installment.StatusChoices.PENDING,
+        )
+
+        user_b = UserFactory(is_active=True)
+        expense_b = _setup_expense(user_b, actual_amount=Decimal("500.00"))
+        inst_b = InstallmentFactory(
+            company=user_b.company,
+            expense=expense_b,
+            amount=Decimal("500.00"),
+            due_date=date.today() - timedelta(days=1),
+            status=Installment.StatusChoices.PENDING,
+        )
+
+        inactive_user = UserFactory(is_active=True)
+        inactive_expense = _setup_expense(
+            inactive_user, actual_amount=Decimal("600.00")
+        )
+        inactive_inst = InstallmentFactory(
+            company=inactive_user.company,
+            expense=inactive_expense,
+            amount=Decimal("600.00"),
+            due_date=date.today() - timedelta(days=5),
+            status=Installment.StatusChoices.PENDING,
+        )
+        inactive_user.company.is_active = False
+        inactive_user.company.save(update_fields=["is_active", "updated_at"])
+
+        updated = InstallmentService.mark_overdue_installments(company=None)
+
+        inst_a.refresh_from_db()
+        inst_b.refresh_from_db()
+        inactive_inst.refresh_from_db()
+
+        assert updated == 2
+        assert inst_a.status == Installment.StatusChoices.OVERDUE
+        assert inst_b.status == Installment.StatusChoices.OVERDUE
+        assert inactive_inst.status == Installment.StatusChoices.PENDING
+
+        notif_a = Notification.objects.for_tenant(user_a.company).get()
+        assert notif_a.user_id == user_a.id
+        assert notif_a.type == NotificationType.OVERDUE_INSTALLMENT
+
+        notif_b = Notification.objects.for_tenant(user_b.company).get()
+        assert notif_b.user_id == user_b.id
+        assert notif_b.type == NotificationType.OVERDUE_INSTALLMENT
+
+        assert Notification.objects.for_tenant(inactive_user.company).count() == 0
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_mark_overdue_scoped_company_under_fail_closed_isolates_tenant(
+        self,
+    ) -> None:
+        """Execução com company explícita sob fail-closed processa e notifica apenas ela."""
+        user_a = UserFactory(is_active=True)
+        expense_a = _setup_expense(user_a, actual_amount=Decimal("250.00"))
+        inst_a = InstallmentFactory(
+            company=user_a.company,
+            expense=expense_a,
+            amount=Decimal("250.00"),
+            due_date=date.today() - timedelta(days=2),
+            status=Installment.StatusChoices.PENDING,
+        )
+
+        user_b = UserFactory(is_active=True)
+        expense_b = _setup_expense(user_b, actual_amount=Decimal("350.00"))
+        inst_b = InstallmentFactory(
+            company=user_b.company,
+            expense=expense_b,
+            amount=Decimal("350.00"),
+            due_date=date.today() - timedelta(days=2),
+            status=Installment.StatusChoices.PENDING,
+        )
+
+        updated = InstallmentService.mark_overdue_installments(company=user_a.company)
+
+        inst_a.refresh_from_db()
+        inst_b.refresh_from_db()
+
+        assert updated == 1
+        assert inst_a.status == Installment.StatusChoices.OVERDUE
+        assert inst_b.status == Installment.StatusChoices.PENDING
+        assert Notification.objects.for_tenant(user_a.company).count() == 1
+        assert Notification.objects.for_tenant(user_b.company).count() == 0
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_mark_overdue_propagates_tenant_context_during_notify_call(self) -> None:
+        """Garante que tenant_context esteja ativo ao chamar notify_installment_overdue."""
+        user = UserFactory(is_active=True)
+        expense = _setup_expense(user, actual_amount=Decimal("100.00"))
+        InstallmentFactory(
+            company=user.company,
+            expense=expense,
+            amount=Decimal("100.00"),
+            due_date=date.today() - timedelta(days=1),
+            status=Installment.StatusChoices.PENDING,
+        )
+        observed_tenants: list[int | None] = []
+
+        def _capture_tenant(**kwargs: Any) -> None:
+            observed_tenants.append(get_current_tenant_id())
+
+        with patch(
+            "apps.notifications.interfaces.notify_installment_overdue",
+            side_effect=_capture_tenant,
+        ):
+            updated = InstallmentService.mark_overdue_installments(company=None)
+
+        assert updated == 1
+        assert observed_tenants == [user.company.id]
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False

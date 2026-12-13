@@ -7,10 +7,13 @@ from unittest.mock import patch
 
 import pytest
 from django.core.management import call_command
+from django.test import override_settings
 from django.utils import timezone
 
+from apps.notifications.models import Notification, NotificationType
 from apps.scheduler.services.tasks import TaskService
 from apps.scheduler.tests.factories import TaskFactory
+from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
 from apps.tenants.tests.factories import CompanyFactory
 from apps.users.tests.factories import UserFactory
 from apps.weddings.tests.factories import WeddingFactory
@@ -454,3 +457,145 @@ class TestNotifyDueTasksCommand:
 
         assert notified_count == 0
         mock_send.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+class TestNotifyDueTasksFailClosed:
+    """Valida execução do serviço e comando notify_due_tasks sob TENANCY_FAIL_CLOSED=True."""
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_global_run_under_fail_closed_persists_notifications_per_tenant(
+        self,
+    ) -> None:
+        """Varredura global sob fail-closed isola por tenant e persiste notificações reais."""
+        company_a: Any = CompanyFactory()
+        user_a: Any = UserFactory(company=company_a, is_active=True)
+        wedding_a: Any = WeddingFactory(company=company_a)
+        TaskFactory(
+            wedding=wedding_a,
+            company=company_a,
+            is_completed=False,
+            due_date=FIXED_TODAY - timedelta(days=2),
+            title="Tarefa Atrasada A",
+        )
+
+        company_b: Any = CompanyFactory()
+        user_b: Any = UserFactory(company=company_b, is_active=True)
+        wedding_b: Any = WeddingFactory(company=company_b)
+        TaskFactory(
+            wedding=wedding_b,
+            company=company_b,
+            is_completed=False,
+            due_date=FIXED_TODAY + timedelta(days=1),
+            title="Tarefa Próxima B",
+        )
+
+        inactive_company: Any = CompanyFactory(is_active=False)
+        UserFactory(company=inactive_company, is_active=True)
+        inactive_wedding: Any = WeddingFactory(company=inactive_company)
+        TaskFactory(
+            wedding=inactive_wedding,
+            company=inactive_company,
+            is_completed=False,
+            due_date=FIXED_TODAY - timedelta(days=1),
+            title="Tarefa Empresa Inativa",
+        )
+
+        notified_count = TaskService.notify_due_tasks(company=None, today=FIXED_TODAY)
+
+        assert notified_count == 2
+        notif_a = Notification.objects.for_tenant(company_a).get()
+        assert notif_a.user_id == user_a.id
+        assert notif_a.type == NotificationType.CHECKLIST_ITEM_OVERDUE
+
+        notif_b = Notification.objects.for_tenant(company_b).get()
+        assert notif_b.user_id == user_b.id
+        assert notif_b.type == NotificationType.TASK_DEADLINE
+
+        assert Notification.objects.for_tenant(inactive_company).count() == 0
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_scoped_company_under_fail_closed_persists_notifications(self) -> None:
+        """Execução com empresa explícita sob fail-closed isola e persiste notificação."""
+        company_a: Any = CompanyFactory()
+        user_a: Any = UserFactory(company=company_a, is_active=True)
+        wedding_a: Any = WeddingFactory(company=company_a)
+        TaskFactory(
+            wedding=wedding_a,
+            company=company_a,
+            is_completed=False,
+            due_date=FIXED_TODAY - timedelta(days=1),
+            title="Tarefa Escopada A",
+        )
+
+        company_b: Any = CompanyFactory()
+        UserFactory(company=company_b, is_active=True)
+        wedding_b: Any = WeddingFactory(company=company_b)
+        TaskFactory(
+            wedding=wedding_b,
+            company=company_b,
+            is_completed=False,
+            due_date=FIXED_TODAY - timedelta(days=1),
+            title="Tarefa Outra Empresa",
+        )
+
+        notified_count = TaskService.notify_due_tasks(
+            company=company_a, today=FIXED_TODAY
+        )
+
+        assert notified_count == 1
+        assert (
+            Notification.objects.for_tenant(company_a).filter(user=user_a).count() == 1
+        )
+        assert Notification.objects.for_tenant(company_b).count() == 0
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_cli_command_global_and_company_id_under_fail_closed(self) -> None:
+        """Comando notify_due_tasks executa --company-id e global sob fail-closed."""
+        current_today = timezone.localdate()
+        company_a: Any = CompanyFactory()
+        user_a: Any = UserFactory(company=company_a, is_active=True)
+        wedding_a: Any = WeddingFactory(company=company_a)
+        TaskFactory(
+            wedding=wedding_a,
+            company=company_a,
+            is_completed=False,
+            due_date=current_today - timedelta(days=1),
+        )
+
+        company_b: Any = CompanyFactory()
+        user_b: Any = UserFactory(company=company_b, is_active=True)
+        wedding_b: Any = WeddingFactory(company=company_b)
+        TaskFactory(
+            wedding=wedding_b,
+            company=company_b,
+            is_completed=False,
+            due_date=current_today + timedelta(days=1),
+        )
+
+        out_scoped = io.StringIO()
+        call_command(
+            "notify_due_tasks", f"--company-id={company_a.id}", stdout=out_scoped
+        )
+        assert "1 tarefa(s) geraram notificações com sucesso." in out_scoped.getvalue()
+        assert (
+            Notification.objects.for_tenant(company_a).filter(user=user_a).count() == 1
+        )
+        assert Notification.objects.for_tenant(company_b).count() == 0
+
+        out_global = io.StringIO()
+        call_command("notify_due_tasks", stdout=out_global)
+        assert "2 tarefa(s) geraram notificações com sucesso." in out_global.getvalue()
+        assert (
+            Notification.objects.for_tenant(company_b).filter(user=user_b).count() == 1
+        )
+
+        out_invalid = io.StringIO()
+        call_command("notify_due_tasks", "--company-id=999999", stdout=out_invalid)
+        assert "Empresa com ID 999999 não encontrada." in out_invalid.getvalue()
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False

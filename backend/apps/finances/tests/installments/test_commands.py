@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import pytest
 from django.core.management import call_command
+from django.test import override_settings
 
 from apps.finances.models import Installment
 from apps.finances.tests.factories import (
@@ -21,6 +22,7 @@ from apps.finances.tests.factories import (
     ExpenseFactory,
     InstallmentFactory,
 )
+from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
 from apps.tenants.tests.factories import CompanyFactory
 from apps.weddings.tests.factories import WeddingFactory
 
@@ -241,3 +243,100 @@ class TestMarkOverdueInstallmentsCommand:
             "mark_overdue_installments: 1 parcela(s) marcada(s) como OVERDUE."
         )
         assert expected_log in log_messages
+
+    def test_mark_overdue_with_company_id(self, user, frozen_today):
+        """Filtra parcelas vencidas exclusivamente para a empresa informada em --company-id."""
+        today = FIXED_TODAY
+        other_company = CompanyFactory()
+
+        inst_a = _create_installment(
+            company=user.company,
+            status=Installment.StatusChoices.PENDING,
+            due_date=today - timedelta(days=2),
+        )
+        inst_b = _create_installment(
+            company=other_company,
+            status=Installment.StatusChoices.PENDING,
+            due_date=today - timedelta(days=2),
+        )
+
+        out = io.StringIO()
+        call_command(
+            "mark_overdue_installments",
+            f"--company-id={user.company.id}",
+            stdout=out,
+        )
+
+        inst_a.refresh_from_db()
+        inst_b.refresh_from_db()
+        assert inst_a.status == Installment.StatusChoices.OVERDUE
+        assert inst_b.status == Installment.StatusChoices.PENDING
+        assert "1 parcela(s) marcada(s) como OVERDUE" in out.getvalue()
+
+    def test_mark_overdue_with_invalid_company_id(self):
+        """Emite erro claro quando --company-id informado não existe."""
+        out = io.StringIO()
+        call_command("mark_overdue_installments", "--company-id=999999", stdout=out)
+
+        assert "Empresa com ID 999999 não encontrada." in out.getvalue()
+
+    def test_mark_overdue_with_inactive_company_id(self, user, frozen_today):
+        """Empresa inativa passada via --company-id não marca parcelas."""
+        today = FIXED_TODAY
+        inst = _create_installment(
+            company=user.company,
+            status=Installment.StatusChoices.PENDING,
+            due_date=today - timedelta(days=2),
+        )
+        user.company.is_active = False
+        user.company.save(update_fields=["is_active", "updated_at"])
+
+        out = io.StringIO()
+        call_command(
+            "mark_overdue_installments",
+            f"--company-id={user.company.id}",
+            stdout=out,
+        )
+
+        inst.refresh_from_db()
+        assert inst.status == Installment.StatusChoices.PENDING
+        assert "Nenhuma parcela vencida encontrada." in out.getvalue()
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_mark_overdue_global_and_company_id_under_fail_closed(
+        self, user, frozen_today
+    ):
+        """Comando mark_overdue_installments opera sob TENANCY_FAIL_CLOSED=True."""
+        today = FIXED_TODAY
+        other_company = CompanyFactory()
+
+        inst_a = _create_installment(
+            company=user.company,
+            status=Installment.StatusChoices.PENDING,
+            due_date=today - timedelta(days=1),
+        )
+        inst_b = _create_installment(
+            company=other_company,
+            status=Installment.StatusChoices.PENDING,
+            due_date=today - timedelta(days=1),
+        )
+
+        out_scoped = io.StringIO()
+        call_command(
+            "mark_overdue_installments",
+            f"--company-id={user.company.id}",
+            stdout=out_scoped,
+        )
+        inst_a.refresh_from_db()
+        inst_b.refresh_from_db()
+        assert inst_a.status == Installment.StatusChoices.OVERDUE
+        assert inst_b.status == Installment.StatusChoices.PENDING
+        assert "1 parcela(s) marcada(s) como OVERDUE" in out_scoped.getvalue()
+
+        out_global = io.StringIO()
+        call_command("mark_overdue_installments", stdout=out_global)
+        inst_b.refresh_from_db()
+        assert inst_b.status == Installment.StatusChoices.OVERDUE
+        assert "1 parcela(s) marcada(s) como OVERDUE" in out_global.getvalue()
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
