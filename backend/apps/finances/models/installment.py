@@ -7,6 +7,7 @@ de pagamento.
 Referência: RF04
 """
 
+from collections.abc import Collection
 from datetime import date
 from typing import ClassVar
 
@@ -67,6 +68,14 @@ class Installment(TenantModel, WeddingOwnedMixin):
     def __str__(self) -> str:
         return f"Parcela {self.installment_number} - {self.expense.description} ({self.status})"
 
+    def validate_unique(self, exclude: Collection[str] | None = None) -> None:
+        """Executa validação de unicidade sob escopo do tenant em modo fail-closed."""
+        effective_company_id = self.company_id or (
+            getattr(self.expense, "company_id", None) if self.expense_id else None
+        )
+        with self._instance_tenant_scope(effective_company_id):
+            super().validate_unique(exclude=exclude)
+
     def clean(self) -> None:
         """Validações de consistência paid_date ↔ status."""
         super().clean()
@@ -86,11 +95,12 @@ class Installment(TenantModel, WeddingOwnedMixin):
 
         # BR-F06: Imutabilidade de parcelas pagas
         if self.pk:
-            orig = (
-                Installment.objects.filter(pk=self.pk)
-                .values("status", "amount", "due_date", "installment_number")
-                .first()
-            )
+            with self._instance_tenant_scope():
+                orig = (
+                    Installment.objects.filter(pk=self.pk)
+                    .values("status", "amount", "due_date", "installment_number")
+                    .first()
+                )
             if orig and orig["status"] == self.StatusChoices.PAID:
                 if (
                     self.amount != orig["amount"]
@@ -113,41 +123,42 @@ class Installment(TenantModel, WeddingOwnedMixin):
         if not self.expense_id or not self.installment_number:
             return
 
-        prev = (
-            Installment.objects.filter(
-                expense_id=self.expense_id,
-                installment_number__lt=self.installment_number,
+        with self._instance_tenant_scope():
+            prev = (
+                Installment.objects.filter(
+                    expense_id=self.expense_id,
+                    installment_number__lt=self.installment_number,
+                )
+                .exclude(pk=self.pk)
+                .order_by("-installment_number")
+                .first()
             )
-            .exclude(pk=self.pk)
-            .order_by("-installment_number")
-            .first()
-        )
-        if prev and new_due_date < prev.due_date:
-            raise BusinessRuleViolation(
-                detail=(
-                    "A data de vencimento não pode ser anterior à "
-                    f"parcela #{prev.installment_number} ({prev.due_date})."
-                ),
-                code="due_date_before_previous_installment",
-            )
+            if prev and new_due_date < prev.due_date:
+                raise BusinessRuleViolation(
+                    detail=(
+                        "A data de vencimento não pode ser anterior à "
+                        f"parcela #{prev.installment_number} ({prev.due_date})."
+                    ),
+                    code="due_date_before_previous_installment",
+                )
 
-        nxt = (
-            Installment.objects.filter(
-                expense_id=self.expense_id,
-                installment_number__gt=self.installment_number,
+            nxt = (
+                Installment.objects.filter(
+                    expense_id=self.expense_id,
+                    installment_number__gt=self.installment_number,
+                )
+                .exclude(pk=self.pk)
+                .order_by("installment_number")
+                .first()
             )
-            .exclude(pk=self.pk)
-            .order_by("installment_number")
-            .first()
-        )
-        if nxt and new_due_date > nxt.due_date:
-            raise BusinessRuleViolation(
-                detail=(
-                    "A data de vencimento não pode ser posterior à "
-                    f"parcela #{nxt.installment_number} ({nxt.due_date})."
-                ),
-                code="due_date_after_next_installment",
-            )
+            if nxt and new_due_date > nxt.due_date:
+                raise BusinessRuleViolation(
+                    detail=(
+                        "A data de vencimento não pode ser posterior à "
+                        f"parcela #{nxt.installment_number} ({nxt.due_date})."
+                    ),
+                    code="due_date_after_next_installment",
+                )
 
     def can_transition_to(self, target_status: str | StatusChoices) -> bool:
         """Verifica se a transição para o status informado é válida."""

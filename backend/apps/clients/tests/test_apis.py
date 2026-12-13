@@ -10,6 +10,7 @@ from apps.clients.models import Client
 from apps.clients.tests.factories import ClientFactory as _ClientFactory
 from apps.users.models import User
 from apps.weddings.models import Wedding, WeddingClient
+from apps.weddings.tests.factories import WeddingClientFactory as _WeddingClientFactory
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
 
@@ -19,6 +20,10 @@ def ClientFactory(*args: Any, **kwargs: Any) -> Client:
 
 def WeddingFactory(*args: Any, **kwargs: Any) -> Wedding:
     return cast(Wedding, _WeddingFactory(*args, **kwargs))
+
+
+def WeddingClientFactory(*args: Any, **kwargs: Any) -> WeddingClient:
+    return cast(WeddingClient, _WeddingClientFactory(*args, **kwargs))
 
 
 @pytest.mark.django_db
@@ -143,7 +148,7 @@ class TestClientNinjaAPI:
 
         from apps.clients.models import Client
 
-        assert not Client.objects.filter(pk=client.pk).exists()
+        assert not Client.objects.for_tenant(user.company).filter(pk=client.pk).exists()
 
     def test_delete_client_protected_returns_error(
         self, auth_client: Any, user: User
@@ -152,7 +157,7 @@ class TestClientNinjaAPI:
 
         client = ClientFactory(company=user.company)
         wedding = WeddingFactory(company=user.company)
-        WeddingClient.objects.create(
+        WeddingClientFactory(
             company=user.company,
             wedding=wedding,
             client=client,

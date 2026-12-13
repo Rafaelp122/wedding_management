@@ -39,6 +39,7 @@ from apps.finances.tests.factories import (
     ExpenseFactory,
     InstallmentFactory,
 )
+from apps.tenants.context import tenant_context
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
@@ -145,8 +146,11 @@ class TestContractService:
         )
 
         assert contract.pk is not None
-        assert contract.items.count() == 2
-        assert Expense.objects.filter(company=user.company, contract=contract).exists()
+        with tenant_context(user.company):
+            assert contract.items.count() == 2
+            assert Expense.objects.filter(
+                company=user.company, contract=contract
+            ).exists()
 
     def test_update_contract(self, user: Any) -> None:
         """Atualização parcial dos campos de um contrato."""
@@ -378,7 +382,11 @@ class TestContractAddendumService:
             contract_id=contract.uuid,
             addendum_id=addendum.uuid,
         )
-        assert not ContractAddendum.objects.filter(pk=addendum.pk).exists()
+        assert not (
+            ContractAddendum.objects.for_tenant(user.company)
+            .filter(pk=addendum.pk)
+            .exists()
+        )
 
 
 @pytest.mark.django_db

@@ -1,11 +1,13 @@
 # backend/apps/logistics/admin.py
 from django.contrib import admin
 
+from apps.tenants.admin_mixins import UnscopedModelAdminMixin
+
 from .models import Item
 
 
 @admin.register(Item)
-class ItemAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+class ItemAdmin(UnscopedModelAdminMixin, admin.ModelAdmin):  # type: ignore[type-arg]
     list_display = [
         "name",
         "wedding",

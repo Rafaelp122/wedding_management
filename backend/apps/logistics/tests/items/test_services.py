@@ -384,7 +384,7 @@ class TestItemServiceDelete:
 
         ItemService.delete(user.company, item)
 
-        assert Item.objects.filter(uuid=item.uuid).count() == 0
+        assert Item.objects.for_tenant(user.company).filter(uuid=item.uuid).count() == 0
 
     def test_delete_item_cross_tenant(self, user: Any) -> None:
         """Item de outro tenant não pode ser deletado."""

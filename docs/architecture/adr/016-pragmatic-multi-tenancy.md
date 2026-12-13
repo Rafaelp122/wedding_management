@@ -43,10 +43,16 @@ Implementar uma arquitetura de **Multi-tenancy Pragmático** baseado em **Organi
 
 ### 2.1 Pilares da Implementação
 1. **Domínio `tenants`:** Aplicação dedicada ao gerenciamento de `Company`, assinaturas e configurações corporativas.
-2. **`TenantModel` Abstrato:** Substitui os mixins legados. Todo modelo de domínio herda de `TenantModel`, possuindo uma Foreign Key mandatória para `Company`.
-3. **`TenantManager` e `TenantQuerySet`:** Centraliza a filtragem obrigatória via `.for_tenant(company)`, garantindo consultas isoladas e indexadas por `(company, uuid)`.
+2. **`TenantModel` Abstrato:** Substitui os mixins legados. Todo modelo de domínio herda de `TenantModel`, possuindo uma Foreign Key mandatória para `Company`, `unscoped = models.Manager()` e `Meta.base_manager_name = "unscoped"`.
+3. **`TenantManager` e `TenantQuerySet`:** Centraliza a filtragem obrigatória via `.for_tenant(company)`, garantindo consultas isoladas e indexadas por `(company, uuid)`, com suporte complementar ao contexto implícito via `ContextVar` (`tenant_context`) em modo fail-closed.
 4. **Validação de Posse (`validate_tenant_ownership`):** Função utilitária que bloqueia a vinculação de entidades filhas pertencentes a empresas distintas dentro de um mesmo fluxo.
 5. **Provisionamento Automático (Single-Player UX):** Signal Django no cadastro de `User` dispara o `TenantService`, criando silenciosamente a `Company` padrão do assessor.
+
+### 2.2 Modo Fail-Closed (`TENANCY_FAIL_CLOSED = True`), `unscoped` e Django Admin
+- **Padrão em Produção e Testes:** `TENANCY_FAIL_CLOSED = True` é o padrão em [`config/settings/base.py`](../../../backend/config/settings/base.py) (configurável por variável de ambiente, habilitado por padrão) e em [`config/settings/test.py`](../../../backend/config/settings/test.py). Quando não há `tenant_context(company)` ativo nem `tenant_bypass()`, `TenantManager.get_queryset()` retorna `qs.none()` (fail-closed), bloqueando vazamentos por consultas globais acidentais sem `.for_tenant(company)`.
+- **Propagação de Contexto:** Em requisições HTTP autenticadas, [`TenantJWTAuth`](../../../backend/apps/users/auth.py) ativa o contexto do tenant e [`TenantContextCleanupMiddleware`](../../../backend/apps/tenants/middleware.py) garante a limpeza dos `ContextVar`s no início e fim do ciclo HTTP. Tarefas assíncronas, crons, comandos de gerenciamento e testes que acessam `Model.objects.*` ou relações reversas devem executar explicitamente dentro de `with tenant_context(company):` (ou `with tenant_bypass():` em rotinas cross-tenant controladas).
+- **Integridade Interna com `base_manager_name = "unscoped"`:** Modelos que herdam de [`TenantModel`](../../../backend/apps/tenants/models.py) declaram `unscoped = models.Manager()` e `Meta.base_manager_name = "unscoped"` (mantido também no `Meta` dos modelos concretos que definem `class Meta`). Isso assegura que o `_base_manager` usado pelo Django em `ForeignKey`, `select_related`, deleções em cascata (`ON DELETE CASCADE`) e coleta de integridade funcione sob `TENANCY_FAIL_CLOSED = True` sem expor dados via manager padrão `objects`. Validações e propriedades internas de instância (como `clean()`, `validate_unique()` e relações reversas em modelos/schemas) utilizam `self._instance_tenant_scope()`.
+- **Django Admin (`UnscopedModelAdminMixin`):** O painel administrativo opera sem contexto de tenant único. Todos os `ModelAdmin` e `InlineModelAdmin` de modelos `TenantModel` utilizam [`UnscopedModelAdminMixin`](../../../backend/apps/tenants/admin_mixins.py) e [`UnscopedInlineMixin`](../../../backend/apps/tenants/admin_mixins.py), consultando registros via `unscoped` e executando views, filtros, buscas, formsets e persistência sob `tenant_bypass()`.
 
 ---
 
@@ -143,6 +149,8 @@ A integridade do isolamento multitenant é auditada continuamente no pipeline de
 
 1. **`test_tenant_isolation.py`:** Testa metaprogramaticamente todos os modelos de domínio herdados de `TenantModel` com duas empresas (`Company A` e `Company B`), validando que `.for_tenant()` e `get_object_or_404_for_tenant()` barram 100% dos acessos cruzados.
 2. **`test_security_audit.py`:** Analisa via AST (Abstract Syntax Tree) todas as funções públicas em `services/` para assegurar que declaram o parâmetro obrigatório `company: Company`.
+3. **`test_context_and_scoping.py`:** Valida `TENANCY_FAIL_CLOSED = True`, `tenant_context`, `tenant_bypass`, `unscoped`, `CASCADE` via `base_manager_name = "unscoped"`, limpeza de middleware e rejeição de empresas inativas.
+4. **`test_admin.py`:** Audita os `ModelAdmin` (`UnscopedModelAdminMixin`) e `InlineModelAdmin` (`UnscopedInlineMixin`) de `TenantModel` operando sem `tenant_context` sob `TENANCY_FAIL_CLOSED = True`.
 
 ---
 

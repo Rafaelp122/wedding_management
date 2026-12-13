@@ -152,11 +152,12 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
                 }
             )
         if self.pk:
-            orig = (
-                SupplyItem.objects.filter(pk=self.pk)
-                .values("acquisition_status")
-                .first()
-            )
+            with self._instance_tenant_scope():
+                orig = (
+                    SupplyItem.objects.filter(pk=self.pk)
+                    .values("acquisition_status")
+                    .first()
+                )
             if orig and orig["acquisition_status"] != self.acquisition_status:
                 allowed = self.ALLOWED_TRANSITIONS.get(orig["acquisition_status"], [])
                 if self.acquisition_status not in allowed:

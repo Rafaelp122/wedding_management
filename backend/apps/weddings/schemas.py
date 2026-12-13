@@ -224,7 +224,8 @@ class WeddingOut(Schema):
     def resolve_participants(obj: "Wedding") -> list[Any]:
         if hasattr(obj, "participants"):
             try:
-                return list(obj.participants.all())
+                with obj._instance_tenant_scope():
+                    return list(obj.participants.all())
             except Exception:
                 return []
         return []

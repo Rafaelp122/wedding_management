@@ -31,7 +31,9 @@ class TestNotificationTasks:
             notification_type=NotificationType.GENERAL,
         )
 
-        notification = Notification.objects.get(user=user, title="Async Task Title")
+        notification = Notification.objects.for_tenant(user.company).get(
+            user=user, title="Async Task Title"
+        )
         assert notification.message == "Async Task Message"
         assert notification.company == user.company
 
@@ -51,7 +53,9 @@ class TestNotificationTasks:
             wedding_id=wedding_uuid,
         )
 
-        notification = Notification.objects.get(user=user, title="Async UUID Title")
+        notification = Notification.objects.for_tenant(user.company).get(
+            user=user, title="Async UUID Title"
+        )
         assert str(notification.target_id) == target_uuid
         assert str(notification.wedding_id) == wedding_uuid
 

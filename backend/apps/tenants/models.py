@@ -1,9 +1,14 @@
+from contextlib import AbstractContextManager, nullcontext
 from typing import Any
 
 from django.db import models
 
 from apps.core.models import BaseModel
-from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
+from apps.tenants.context import (
+    get_current_tenant_id,
+    is_tenant_bypass_active,
+    tenant_context,
+)
 from apps.tenants.managers import TenantManager
 
 
@@ -56,6 +61,21 @@ class TenantModel(BaseModel):
             # Índice composto para otimizar buscas por tenant (para performance)
             models.Index(fields=["company", "uuid"]),
         ]
+
+    def _instance_tenant_scope(
+        self, company_id: int | None = None
+    ) -> AbstractContextManager[Any]:
+        """Ativa o contexto do tenant da instância quando não há contexto ativo."""
+        target_id = (
+            company_id if company_id is not None else getattr(self, "company_id", None)
+        )
+        if (
+            target_id is not None
+            and get_current_tenant_id() is None
+            and not is_tenant_bypass_active()
+        ):
+            return tenant_context(target_id)
+        return nullcontext()
 
     def save(self, *args: Any, skip_clean: bool = False, **kwargs: Any) -> None:
         """Preenche company_id a partir do tenant ativo antes da validação."""

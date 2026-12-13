@@ -29,7 +29,11 @@ from apps.finances.tests.factories import (
 )
 from apps.notifications.models import Notification, NotificationType
 from apps.scheduler.models import Event
-from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
+from apps.tenants.context import (
+    get_current_tenant_id,
+    is_tenant_bypass_active,
+    tenant_context,
+)
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -147,7 +151,8 @@ class TestInstallmentServiceCreate:
         # Verificar que a validação da expense passa (soma = actual_amount)
         expense.full_clean()
 
-        total = sum(i.amount for i in expense.installments.all())
+        with tenant_context(user.company):
+            total = sum(i.amount for i in expense.installments.all())
         assert total == Decimal("1000.00")
 
     def test_create_installment_expense_not_found(self, user: User) -> None:
@@ -208,7 +213,12 @@ class TestInstallmentServiceAutoGeneration:
         assert installments[2].due_date == first_date + timedelta(days=60)
 
         # Verificar persistência e soma total
-        total_sum = sum(i.amount for i in Installment.objects.filter(expense=expense))
+        total_sum = sum(
+            i.amount
+            for i in Installment.objects.for_tenant(user.company).filter(
+                expense=expense
+            )
+        )
         assert total_sum == Decimal("1000.00")
 
     def test_auto_generate_installments_already_exists(self, user: User) -> None:
@@ -251,7 +261,11 @@ class TestInstallmentServiceAutoGeneration:
             user.company, expense, 3, first_date
         )
 
-        events = Event.objects.filter(wedding=expense.wedding).order_by("start_time")
+        events = (
+            Event.objects.for_tenant(user.company)
+            .filter(wedding=expense.wedding)
+            .order_by("start_time")
+        )
         assert len(events) == 3
 
         for i, event in enumerate(events):
@@ -272,7 +286,11 @@ class TestInstallmentServiceAutoGeneration:
             user.company, expense, 2, first_date
         )
 
-        events = Event.objects.filter(wedding=expense.wedding).order_by("start_time")
+        events = (
+            Event.objects.for_tenant(user.company)
+            .filter(wedding=expense.wedding)
+            .order_by("start_time")
+        )
         assert len(events) == 2
 
         assert "125.00" in events[0].description
@@ -479,10 +497,11 @@ class TestInstallmentServiceDelete:
         InstallmentService.delete(user.company, i2)
 
         expense.refresh_from_db()
-        assert expense.installments.count() == 1
-        remaining = expense.installments.first()
-        assert remaining is not None
-        assert remaining.amount == Decimal("1000.00")
+        with tenant_context(user.company):
+            assert expense.installments.count() == 1
+            remaining = expense.installments.first()
+            assert remaining is not None
+            assert remaining.amount == Decimal("1000.00")
 
 
 @pytest.mark.django_db
@@ -748,7 +767,10 @@ class TestInstallmentServiceRedistribute:
         assert len(result) == 2
         total = sum(r.amount for r in result)
         assert total == Decimal("1000.00")
-        assert expense.installments.count() == 2
+        assert (
+            Installment.objects.for_tenant(user.company).filter(expense=expense).count()
+            == 2
+        )
 
     def test_redistribute_blocked_by_paid(self, user: User) -> None:
         """Redistribuição bloqueada se há parcelas PAID."""
@@ -759,7 +781,9 @@ class TestInstallmentServiceRedistribute:
             3,
             date.today(),
         )
-        first = expense.installments.first()
+        first = (
+            Installment.objects.for_tenant(user.company).filter(expense=expense).first()
+        )
         assert first is not None
         first.status = Installment.StatusChoices.PAID
         first.paid_date = date.today()
@@ -789,29 +813,37 @@ class TestInstallmentServiceRedistribute:
 
         # Verify FK is set on created events
         for inst in installments:
-            event = SchedulerEvent.objects.filter(source_installment=inst).first()
+            event = (
+                SchedulerEvent.objects.for_tenant(user.company)
+                .filter(source_installment=inst)
+                .first()
+            )
             assert event is not None, (
                 f"Event not found for installment {inst.installment_number}"
             )
             assert event.title.startswith(f"Pagamento: {expense.name}")
 
-        old_events_count = SchedulerEvent.objects.filter(
-            wedding=expense.wedding,
-            event_type="pagamento",
-        ).count()
+        old_events_count = (
+            SchedulerEvent.objects.for_tenant(user.company)
+            .filter(
+                wedding=expense.wedding,
+                event_type="pagamento",
+            )
+            .count()
+        )
         assert old_events_count == 3
 
         InstallmentService.redistribute(user.company, expense, 2, date_type.today())
 
         # Verify no orphaned events (with NULL source_installment) remain
-        orphaned = SchedulerEvent.objects.filter(
+        orphaned = SchedulerEvent.objects.for_tenant(user.company).filter(
             wedding=expense.wedding,
             event_type="pagamento",
             source_installment__isnull=True,
         )
         assert orphaned.count() == 0, f"Found {orphaned.count()} orphaned events"
 
-        old_events = SchedulerEvent.objects.filter(
+        old_events = SchedulerEvent.objects.for_tenant(user.company).filter(
             wedding=expense.wedding,
             event_type="pagamento",
         )
@@ -832,30 +864,45 @@ class TestInstallmentServiceRedistribute:
         )
 
         # Verify FK is set
-        deleted_event = SchedulerEvent.objects.filter(
-            source_installment=installments[0]
-        ).first()
+        deleted_event = (
+            SchedulerEvent.objects.for_tenant(user.company)
+            .filter(source_installment=installments[0])
+            .first()
+        )
         assert deleted_event is not None
         deleted_event_uuid = deleted_event.uuid
 
-        events_before = SchedulerEvent.objects.filter(
-            wedding=expense.wedding, event_type="pagamento"
-        ).count()
+        events_before = (
+            SchedulerEvent.objects.for_tenant(user.company)
+            .filter(wedding=expense.wedding, event_type="pagamento")
+            .count()
+        )
         assert events_before == 2
 
-        remaining = expense.installments.exclude(uuid=installments[0].uuid).first()
+        remaining = (
+            Installment.objects.for_tenant(user.company)
+            .filter(expense=expense)
+            .exclude(uuid=installments[0].uuid)
+            .first()
+        )
         if remaining:
             remaining.amount = expense.actual_amount
             remaining.save()
 
         InstallmentService.delete(user.company, installments[0])
 
-        events_after = SchedulerEvent.objects.filter(
-            wedding=expense.wedding, event_type="pagamento"
-        ).count()
+        events_after = (
+            SchedulerEvent.objects.for_tenant(user.company)
+            .filter(wedding=expense.wedding, event_type="pagamento")
+            .count()
+        )
         assert events_after == 1
 
-        assert not SchedulerEvent.objects.filter(uuid=deleted_event_uuid).exists()
+        assert (
+            not SchedulerEvent.objects.for_tenant(user.company)
+            .filter(uuid=deleted_event_uuid)
+            .exists()
+        )
 
     def test_delete_installment_cross_tenant(self, user: User) -> None:
         """Parcela de outro tenant não pode ser deletada."""

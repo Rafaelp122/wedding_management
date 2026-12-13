@@ -160,7 +160,7 @@ class WeddingService:
                 email=payload.client_email or "",
                 phone=payload.client_phone or "",
             )
-            WeddingClient.objects.create(
+            WeddingClient.objects.for_tenant(company).create(
                 company=company,
                 wedding=wedding,
                 client=client,
@@ -546,9 +546,11 @@ def add_wedding_participant(
     wedding = get_object_or_404_for_tenant(Wedding, company, uuid=wedding_id)
     client = get_client_for_tenant(company=company, client_id=client_id)
 
-    if WeddingClient.objects.filter(
-        company=company, wedding=wedding, client=client, role=role
-    ).exists():
+    if (
+        WeddingClient.objects.for_tenant(company)
+        .filter(wedding=wedding, client=client, role=role)
+        .exists()
+    ):
         raise BusinessRuleViolation(
             detail=f"O cliente já está cadastrado como '{role}' neste casamento.",
             code="wedding_participant_already_exists",

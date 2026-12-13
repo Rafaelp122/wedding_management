@@ -3,10 +3,11 @@
 from django.contrib import admin
 
 from apps.contracts.models import Contract, ContractAddendum
+from apps.tenants.admin_mixins import UnscopedModelAdminMixin
 
 
 @admin.register(Contract)
-class ContractAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+class ContractAdmin(UnscopedModelAdminMixin, admin.ModelAdmin):  # type: ignore[type-arg]
     """Administração de contratos no Django Admin."""
 
     list_display = (
@@ -30,7 +31,7 @@ class ContractAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
 
 
 @admin.register(ContractAddendum)
-class ContractAddendumAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+class ContractAddendumAdmin(UnscopedModelAdminMixin, admin.ModelAdmin):  # type: ignore[type-arg]
     """Administração de termos aditivos no Django Admin."""
 
     list_display = ("contract", "amount", "status", "signed_date", "company")

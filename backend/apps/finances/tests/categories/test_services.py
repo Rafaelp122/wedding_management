@@ -316,7 +316,12 @@ class TestBudgetCategoryServiceDelete:
 
         BudgetCategoryService.delete(user.company, category)
 
-        assert BudgetCategory.objects.filter(uuid=category.uuid).count() == 0
+        assert (
+            BudgetCategory.objects.for_tenant(user.company)
+            .filter(uuid=category.uuid)
+            .count()
+            == 0
+        )
 
     def test_delete_category_with_expenses_fails(self, user: Any) -> None:
         """Categoria com despesas vinculadas não pode ser deletada (PROTECT)."""
@@ -335,7 +340,12 @@ class TestBudgetCategoryServiceDelete:
             BudgetCategoryService.delete(user.company, category)
 
         assert "category_protected_error" in str(exc_info.value.code)
-        assert BudgetCategory.objects.filter(uuid=category.uuid).count() == 1
+        assert (
+            BudgetCategory.objects.for_tenant(user.company)
+            .filter(uuid=category.uuid)
+            .count()
+            == 1
+        )
 
     def test_delete_category_cross_tenant(self, user: Any) -> None:
         """Categoria de outro tenant não pode ser deletada."""
@@ -360,7 +370,9 @@ class TestBudgetCategoryServiceSetupDefaults:
 
         BudgetCategoryService.setup_defaults(user.company, wedding, budget)
 
-        categories = BudgetCategory.objects.filter(budget=budget)
+        categories = BudgetCategory.objects.for_tenant(user.company).filter(
+            budget=budget
+        )
         assert categories.count() == 6
 
     def test_setup_defaults_expected_names(self, user: Any) -> None:
@@ -370,7 +382,9 @@ class TestBudgetCategoryServiceSetupDefaults:
         BudgetCategoryService.setup_defaults(user.company, wedding, budget)
 
         names = set(
-            BudgetCategory.objects.filter(budget=budget).values_list("name", flat=True)
+            BudgetCategory.objects.for_tenant(user.company)
+            .filter(budget=budget)
+            .values_list("name", flat=True)
         )
         expected = {
             "Espaço e Buffet",
@@ -388,7 +402,9 @@ class TestBudgetCategoryServiceSetupDefaults:
 
         BudgetCategoryService.setup_defaults(user.company, wedding, budget)
 
-        categories = BudgetCategory.objects.filter(budget=budget)
+        categories = BudgetCategory.objects.for_tenant(user.company).filter(
+            budget=budget
+        )
         for cat in categories:
             assert cat.allocated_budget == Decimal("0.00")
 
@@ -400,7 +416,17 @@ class TestBudgetCategoryServiceSetupDefaults:
         wedding, budget = _setup_budget(user)
 
         BudgetCategoryService.setup_defaults(user.company, wedding, budget)
-        assert BudgetCategory.objects.filter(budget=budget).count() == 6
+        assert (
+            BudgetCategory.objects.for_tenant(user.company)
+            .filter(budget=budget)
+            .count()
+            == 6
+        )
 
         BudgetCategoryService.setup_defaults(user.company, wedding, budget)
-        assert BudgetCategory.objects.filter(budget=budget).count() == 6
+        assert (
+            BudgetCategory.objects.for_tenant(user.company)
+            .filter(budget=budget)
+            .count()
+            == 6
+        )

@@ -51,7 +51,7 @@ class TestFinancesInterfaces:
             planner_contract=contract,
         )
 
-        budget = Budget.objects.get(company=user.company, wedding=wedding)
+        budget = Budget.objects.for_tenant(user.company).get(wedding=wedding)
         assert budget.baseline_amount == Decimal("8000.00")
         assert budget.total_estimated == Decimal("8000.00")
         assert expense.actual_amount == Decimal("8000.00")

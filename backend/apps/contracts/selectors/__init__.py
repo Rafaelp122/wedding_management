@@ -8,6 +8,7 @@ from apps.contracts.selectors.contract_selectors import (
     contract_get_selector,
     contract_list_selector,
     contract_pending_count_selector,
+    contract_queryset_for_tenant,
 )
 
 
@@ -19,4 +20,5 @@ __all__ = [
     "contract_get_selector",
     "contract_list_selector",
     "contract_pending_count_selector",
+    "contract_queryset_for_tenant",
 ]

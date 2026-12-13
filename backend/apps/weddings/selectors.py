@@ -6,18 +6,33 @@ Consultas otimizadas e encapsuladas de leitura para Wedding.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from django.db.models import Count
+from django.core.exceptions import ValidationError
+from django.db.models import Count, Prefetch
 
-from apps.core.shortcuts import get_object_or_404_for_tenant
-from apps.weddings.models import Wedding
+from apps.contracts.selectors import contract_queryset_for_tenant
+from apps.core.exceptions import ObjectNotFoundError
+from apps.weddings.models import Wedding, WeddingClient
 
 
 if TYPE_CHECKING:
     from apps.tenants.models import Company
     from apps.weddings.managers import WeddingQuerySet
+
+
+def wedding_prefetch_relations(
+    company: Company,
+) -> tuple[Prefetch[Any, Any, Any], Prefetch[Any, Any, Any]]:
+    """Retorna objetos Prefetch escopados ao tenant para contratos e participantes."""
+    return (
+        Prefetch("contracts", queryset=contract_queryset_for_tenant(company)),
+        Prefetch(
+            "participants",
+            queryset=WeddingClient.objects.for_tenant(company).select_related("client"),
+        ),
+    )
 
 
 def wedding_list_selector(
@@ -30,7 +45,7 @@ def wedding_list_selector(
     qs = Wedding.objects.for_tenant(company)
     return (
         qs.select_related("company")
-        .prefetch_related("contracts", "participants__client")
+        .prefetch_related(*wedding_prefetch_relations(company))
         .search(search)
         .by_status(status)
     )
@@ -47,14 +62,13 @@ def wedding_get_selector(
     Raises:
         ObjectNotFoundError: Se o casamento não existir ou pertencer a outro tenant.
     """
-    return get_object_or_404_for_tenant(
-        Wedding,
-        company,
-        uuid,
-        select_related=["company"],
-        prefetch_related=["contracts", "participants__client"],
-        code="wedding_not_found_or_denied",
-    )
+    try:
+        return wedding_list_selector(company=company).get(uuid=uuid)
+    except (Wedding.DoesNotExist, ValueError, ValidationError) as e:
+        raise ObjectNotFoundError(
+            detail="Casamento não encontrado ou acesso negado.",
+            code="wedding_not_found_or_denied",
+        ) from e
 
 
 def wedding_lookup_selector(

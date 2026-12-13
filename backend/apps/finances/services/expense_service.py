@@ -13,7 +13,7 @@ from apps.core.exceptions import (
 )
 from apps.core.shortcuts import resolve_tenant_resource
 from apps.core.tenant import validate_tenant_ownership
-from apps.finances.models import BudgetCategory, Expense
+from apps.finances.models import BudgetCategory, Expense, Installment
 from apps.finances.schemas import ExpenseIn, ExpensePatchIn
 from apps.finances.services.installment_service import InstallmentService
 from apps.tenants.models import Company
@@ -292,7 +292,9 @@ class ExpenseService:
             InstallmentService.redistribute(
                 company=company,
                 expense=instance,
-                num_installments=instance.installments.count(),
+                num_installments=Installment.objects.for_tenant(company)
+                .filter(expense=instance)
+                .count(),
                 first_due_date=(instance.first_due_date or date.today()),
             )
 

@@ -58,7 +58,7 @@ class TestBudgetModelMetadata:
         b1 = BudgetFactory(wedding=w1)
         b2 = BudgetFactory(wedding=w2)
 
-        budgets = list(Budget.objects.all())
+        budgets = list(Budget.objects.for_tenant(user.company))
         assert budgets[0] == b2
         assert budgets[1] == b1
 

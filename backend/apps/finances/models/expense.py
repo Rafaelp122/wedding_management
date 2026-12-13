@@ -7,6 +7,7 @@ Referências: RF04, RF05
 """
 
 import datetime as dt
+from collections.abc import Collection
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -58,6 +59,14 @@ class Expense(TenantModel, WeddingOwnedMixin):
     def __str__(self) -> str:
         return self.name or f"Despesa #{self.pk}"
 
+    def validate_unique(self, exclude: Collection[str] | None = None) -> None:
+        """Executa validação de unicidade sob escopo do tenant em modo fail-closed."""
+        effective_company_id = self.company_id or (
+            getattr(self.wedding, "company_id", None) if self.wedding_id else None
+        )
+        with self._instance_tenant_scope(effective_company_id):
+            super().validate_unique(exclude=exclude)
+
     def clean(self) -> None:
         """
         Valida a regra de Tolerância Zero (BR-F01 / ADR-010).
@@ -73,9 +82,10 @@ class Expense(TenantModel, WeddingOwnedMixin):
         super().clean()
 
         if self.pk and self.actual_amount:
-            total_installments = self.installments.aggregate(models.Sum("amount"))[
-                "amount__sum"
-            ] or Decimal("0.00")
+            with self._instance_tenant_scope():
+                total_installments = self.installments.aggregate(models.Sum("amount"))[
+                    "amount__sum"
+                ] or Decimal("0.00")
             if total_installments != self.actual_amount:
                 raise ValidationError(
                     f"ERRO DE INTEGRIDADE: A soma das parcelas (R${total_installments})"
@@ -149,24 +159,29 @@ class Expense(TenantModel, WeddingOwnedMixin):
             return bool(paid_count > 0)
         from apps.finances.models.installment import Installment
 
-        return self.installments.filter(status=Installment.StatusChoices.PAID).exists()
+        with self._instance_tenant_scope():
+            return self.installments.filter(
+                status=Installment.StatusChoices.PAID
+            ).exists()
 
     @property
     def first_due_date(self) -> dt.date | None:
         """Retorna a data de vencimento da primeira parcela cadastrada, se houver."""
-        first = self.installments.order_by("installment_number").first()
+        with self._instance_tenant_scope():
+            first = self.installments.order_by("installment_number").first()
         return first.due_date if first else None
 
     @property
     def status(self) -> str:
         """Calcula o status dinâmico da despesa a partir de suas parcelas."""
         total = getattr(self, "installments_count", None)
-        if total is None:
-            total = self.installments.count()
-
         paid = getattr(self, "paid_installments_count", None)
-        if paid is None:
-            paid = self.installments.filter(status="PAID").count()
+        if total is None or paid is None:
+            with self._instance_tenant_scope():
+                if total is None:
+                    total = self.installments.count()
+                if paid is None:
+                    paid = self.installments.filter(status="PAID").count()
 
         if total == 0:
             return "PENDING"
@@ -185,8 +200,9 @@ class Expense(TenantModel, WeddingOwnedMixin):
         if total_paid is None:
             from apps.finances.models.installment import Installment
 
-            total_paid = self.installments.filter(
-                status=Installment.StatusChoices.PAID
-            ).aggregate(models.Sum("amount"))["amount__sum"] or Decimal("0.00")
+            with self._instance_tenant_scope():
+                total_paid = self.installments.filter(
+                    status=Installment.StatusChoices.PAID
+                ).aggregate(models.Sum("amount"))["amount__sum"] or Decimal("0.00")
         percent = int((total_paid / self.actual_amount) * 100)
         return min(100, max(0, percent))

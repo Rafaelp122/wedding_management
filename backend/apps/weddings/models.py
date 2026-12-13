@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime as dt
 import sys
+from collections.abc import Collection
 from datetime import date
 from typing import Any, ClassVar
 
@@ -150,9 +151,12 @@ class Wedding(TenantModel):
                     {"date": "A data do casamento não pode ser no passado."}
                 )
             elif self.pk:
-                orig = (
-                    Wedding.objects.filter(pk=self.pk).values("date", "status").first()
-                )
+                with self._instance_tenant_scope():
+                    orig = (
+                        Wedding.objects.filter(pk=self.pk)
+                        .values("date", "status")
+                        .first()
+                    )
                 if orig and (
                     orig["date"] != self.date or orig["status"] != self.status
                 ):
@@ -170,7 +174,10 @@ class Wedding(TenantModel):
             )
 
         if self.pk:
-            orig_status = Wedding.objects.filter(pk=self.pk).values("status").first()
+            with self._instance_tenant_scope():
+                orig_status = (
+                    Wedding.objects.filter(pk=self.pk).values("status").first()
+                )
             if orig_status and orig_status["status"] != self.status:
                 allowed = self.ALLOWED_TRANSITIONS.get(orig_status["status"], [])
                 if self.status not in allowed:
@@ -382,11 +389,12 @@ class Wedding(TenantModel):
                 if participant.is_primary_signatory:
                     return participant.client
             return None
-        primary = (
-            self.participants.filter(is_primary_signatory=True)
-            .select_related("client")
-            .first()
-        )
+        with self._instance_tenant_scope():
+            primary = (
+                self.participants.filter(is_primary_signatory=True)
+                .select_related("client")
+                .first()
+            )
         return primary.client if primary else None
 
 
@@ -448,6 +456,14 @@ class WeddingClient(TenantModel, WeddingOwnedMixin):
 
     def __str__(self) -> str:
         return f"{self.client.name} - {self.get_role_display()} ({self.wedding})"
+
+    def validate_unique(self, exclude: Collection[str] | None = None) -> None:
+        """Executa validação de unicidade sob escopo do tenant em modo fail-closed."""
+        effective_company_id = self.company_id or (
+            getattr(self.wedding, "company_id", None) if self.wedding_id else None
+        )
+        with self._instance_tenant_scope(effective_company_id):
+            super().validate_unique(exclude=exclude)
 
     def clean(self) -> None:
         """Valida a integridade do isolamento multi-tenant entre cliente e casamento."""

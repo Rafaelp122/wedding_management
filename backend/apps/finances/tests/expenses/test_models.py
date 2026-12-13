@@ -61,7 +61,7 @@ class TestExpenseModelMetadata:
         e1 = _make_expense(user, category, description="Despesa Antiga")
         e2 = _make_expense(user, category, description="Despesa Nova")
 
-        expenses = list(Expense.objects.all())
+        expenses = list(Expense.objects.for_tenant(user.company))
         assert expenses[0] == e2
         assert expenses[1] == e1
 

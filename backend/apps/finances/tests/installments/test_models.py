@@ -13,6 +13,7 @@ from apps.finances.tests.factories import (
 from apps.finances.tests.factories import BudgetFactory as _BudgetFactory
 from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.finances.tests.factories import InstallmentFactory as _InstallmentFactory
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
@@ -92,7 +93,8 @@ class TestInstallmentModelMetadata:
             due_date=date.today() + timedelta(days=60),
         )
 
-        installments = list(expense.installments.all())
+        with tenant_context(user.company):
+            installments = list(expense.installments.all())
         assert installments == [i2, i1, i3]
 
     def test_installment_unique_expense_and_number(self, user: Any) -> None:

@@ -254,7 +254,7 @@ class TestTaskServiceDelete:
 
         TaskService.delete(user.company, instance=task)
 
-        assert Task.objects.filter(uuid=task.uuid).count() == 0
+        assert Task.objects.for_tenant(user.company).filter(uuid=task.uuid).count() == 0
 
     def test_delete_task_cross_tenant(self, user: Any) -> None:
         """Tarefa de outro tenant não pode ser deletada."""

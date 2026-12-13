@@ -13,6 +13,7 @@ from apps.finances.services.budget_service import BudgetService
 from apps.finances.services.expense_service import ExpenseService
 from apps.logistics.tests.factories import ContractFactory as _ContractFactory
 from apps.suppliers.models import Supplier
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.schemas import WeddingIn
@@ -47,7 +48,8 @@ def seed_data(user: Any, django_user_model: Any) -> dict[str, Any]:
         ),
     )
     my_budget = BudgetService.get_or_create_for_wedding(user.company, my_wedding.uuid)
-    my_category = my_budget.categories.first()
+    with tenant_context(user.company):
+        my_category = my_budget.categories.first()
     assert my_category is not None
     my_expense = ExpenseService.create(
         user.company,
@@ -79,9 +81,10 @@ def seed_data(user: Any, django_user_model: Any) -> dict[str, Any]:
     other_budget = BudgetService.get_or_create_for_wedding(
         other_user.company, other_wedding.uuid
     )
-    other_category = other_budget.categories.first()
+    with tenant_context(other_user.company):
+        other_category = other_budget.categories.first()
     assert other_category is not None
-    ExpenseService.create(
+    other_expense = ExpenseService.create(
         other_user.company,
         ExpenseIn(
             category=other_category.uuid,
@@ -96,6 +99,7 @@ def seed_data(user: Any, django_user_model: Any) -> dict[str, Any]:
         "my_budget": my_budget,
         "my_category": my_category,
         "my_expense": my_expense,
+        "other_expense": other_expense,
     }
 
 
@@ -253,7 +257,8 @@ class TestFinancesNinjaAPI:
         self, auth_client: Any, seed_data: Any
     ) -> None:
         """POST marcar parcela como paga — status PAID."""
-        installment = seed_data["my_expense"].installments.first()
+        with tenant_context(seed_data["my_expense"].company):
+            installment = seed_data["my_expense"].installments.first()
         response = auth_client.post(
             f"/api/v1/finances/installments/{installment.uuid}/mark-as-paid/",
         )
@@ -264,7 +269,8 @@ class TestFinancesNinjaAPI:
         self, auth_client: Any, seed_data: Any
     ) -> None:
         """POST desmarcar parcela como paga — status PENDING."""
-        installment = seed_data["my_expense"].installments.first()
+        with tenant_context(seed_data["my_expense"].company):
+            installment = seed_data["my_expense"].installments.first()
 
         # Marca como paga primeiro
         auth_client.post(
@@ -285,7 +291,8 @@ class TestFinancesNinjaAPI:
             data={"actual_amount": "200.00"},
             content_type="application/json",
         )
-        installment = seed_data["my_expense"].installments.first()
+        with tenant_context(seed_data["my_expense"].company):
+            installment = seed_data["my_expense"].installments.first()
         response = auth_client.patch(
             f"/api/v1/finances/installments/{installment.uuid}/adjust/",
             data={"amount": "200.00"},
@@ -313,7 +320,8 @@ class TestFinancesNinjaAPI:
 
     def test_get_installment(self, auth_client: Any, seed_data: Any) -> None:
         """GET parcela por UUID."""
-        installment = seed_data["my_expense"].installments.first()
+        with tenant_context(seed_data["my_expense"].company):
+            installment = seed_data["my_expense"].installments.first()
         response = auth_client.get(f"/api/v1/finances/installments/{installment.uuid}/")
         assert response.status_code == 200
         assert "amount" in response.json()
@@ -335,7 +343,8 @@ class TestFinancesNinjaAPI:
         self, auth_client: Any, seed_data: Any
     ) -> None:
         """Marcar parcela já paga deve retornar 422."""
-        installment = seed_data["my_expense"].installments.first()
+        with tenant_context(seed_data["my_expense"].company):
+            installment = seed_data["my_expense"].installments.first()
         auth_client.post(
             f"/api/v1/finances/installments/{installment.uuid}/mark-as-paid/",
         )
@@ -348,7 +357,8 @@ class TestFinancesNinjaAPI:
         self, auth_client: Any, seed_data: Any
     ) -> None:
         """Desmarcar parcela não paga deve retornar 422."""
-        installment = seed_data["my_expense"].installments.first()
+        with tenant_context(seed_data["my_expense"].company):
+            installment = seed_data["my_expense"].installments.first()
         response = auth_client.post(
             f"/api/v1/finances/installments/{installment.uuid}/unmark-as-paid/",
         )
@@ -358,7 +368,8 @@ class TestFinancesNinjaAPI:
         self, auth_client: Any, seed_data: Any
     ) -> None:
         """Ajustar parcela já paga deve retornar 422 (BR-F06)."""
-        installment = seed_data["my_expense"].installments.first()
+        with tenant_context(seed_data["my_expense"].company):
+            installment = seed_data["my_expense"].installments.first()
         auth_client.post(
             f"/api/v1/finances/installments/{installment.uuid}/mark-as-paid/",
         )
@@ -393,14 +404,16 @@ class TestFinancesNinjaAPI:
         data = response.json()
         assert data["installments_count"] == 3
         expense.refresh_from_db()
-        assert expense.installments.count() == 3
+        with tenant_context(expense.company):
+            assert expense.installments.count() == 3
 
     def test_renegotiate_expense_with_paid_installment_returns_422(
         self, auth_client: Any, seed_data: Any
     ) -> None:
         """Renegociar despesa com parcelas pagas retorna 422 (BR-F04)."""
         expense = seed_data["my_expense"]
-        first_inst = expense.installments.first()
+        with tenant_context(expense.company):
+            first_inst = expense.installments.first()
         assert first_inst is not None
         auth_client.post(
             f"/api/v1/finances/installments/{first_inst.uuid}/mark-as-paid/",
@@ -416,10 +429,7 @@ class TestFinancesNinjaAPI:
         self, auth_client: Any, seed_data: Any
     ) -> None:
         """Tentativa de renegociar despesa de outro tenant deve retornar 404."""
-        other_expense = (
-            seed_data["my_expense"].__class__.objects.filter(name="Despesa B").first()
-        )
-        assert other_expense is not None
+        other_expense = seed_data["other_expense"]
         response = auth_client.post(
             f"/api/v1/finances/expenses/{other_expense.uuid}/renegotiate/",
             data={"num_installments": 2},
@@ -438,7 +448,8 @@ class TestFinancesNinjaAPI:
             data={"num_installments": 2},
             content_type="application/json",
         )
-        first_inst = expense.installments.order_by("installment_number").first()
+        with tenant_context(expense.company):
+            first_inst = expense.installments.order_by("installment_number").first()
         assert first_inst is not None
         auth_client.post(
             f"/api/v1/finances/installments/{first_inst.uuid}/mark-as-paid/",

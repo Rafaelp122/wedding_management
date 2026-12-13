@@ -51,7 +51,7 @@ class TestEventServiceCreate:
 
         assert exc_info.value.code == "event_start_time_in_past"
         assert "não pode estar no passado" in exc_info.value.detail
-        assert Event.objects.count() == 0
+        assert Event.objects.for_tenant(user.company).count() == 0
 
     def test_create_event_success(self, user: Any) -> None:
         """Criação de evento vinculado ao casamento."""
@@ -150,7 +150,7 @@ class TestEventServiceCreate:
             EventService.create(user.company, EventIn(**data))
 
         assert exc_info.value.code == "payment_event_readonly"
-        assert Event.objects.count() == 0
+        assert Event.objects.for_tenant(user.company).count() == 0
 
     def test_create_payment_event_internal_allowed(self, user: Any) -> None:
         """BR-S01: Chamadas internas (_caller_internal=True) podem criar PAYMENT."""
@@ -590,7 +590,9 @@ class TestEventServiceDelete:
 
         EventService.delete(user.company, instance=event)
 
-        assert Event.objects.filter(uuid=event.uuid).count() == 0
+        assert (
+            Event.objects.for_tenant(user.company).filter(uuid=event.uuid).count() == 0
+        )
 
     def test_delete_payment_event_blocked(self, user: Any) -> None:
         """BR-S01: Eventos PAYMENT não podem ser deletados manualmente."""
@@ -605,7 +607,7 @@ class TestEventServiceDelete:
             EventService.delete(user.company, instance=event)
 
         assert exc_info.value.code == "payment_event_readonly"
-        assert Event.objects.filter(uuid=event.uuid).exists()
+        assert Event.objects.for_tenant(user.company).filter(uuid=event.uuid).exists()
 
     def test_delete_non_payment_event_allowed(self, user: Any) -> None:
         """Eventos não-PAYMENT podem ser deletados normalmente."""
@@ -617,7 +619,9 @@ class TestEventServiceDelete:
 
         EventService.delete(user.company, instance=event)
 
-        assert Event.objects.filter(uuid=event.uuid).count() == 0
+        assert (
+            Event.objects.for_tenant(user.company).filter(uuid=event.uuid).count() == 0
+        )
 
     def test_delete_event_cross_tenant(self, user: Any) -> None:
         """Evento de outro tenant não pode ser deletado."""

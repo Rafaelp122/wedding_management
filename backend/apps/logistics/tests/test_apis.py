@@ -787,7 +787,12 @@ class TestContractCreateFullAPI:
         assert response.status_code == 201
         data = response.json()
         contract_uuid = data["uuid"]
-        assert Item.objects.filter(contract__uuid=contract_uuid).count() == 2
+        assert (
+            Item.objects.for_tenant(user.company)
+            .filter(contract__uuid=contract_uuid)
+            .count()
+            == 2
+        )
 
     def test_create_full_with_file(self, auth_client: Any, user: User) -> None:
         """POST /full/ com pdf_file_key retorna 201."""

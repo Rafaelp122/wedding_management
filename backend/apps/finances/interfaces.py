@@ -63,9 +63,9 @@ def create_expense_from_planner_contract(
         )
         budget = category.budget
     else:
-        existing_budget = Budget.objects.filter(
-            company=company, wedding=wedding
-        ).first()
+        existing_budget = (
+            Budget.objects.for_tenant(company).filter(wedding=wedding).first()
+        )
         if not existing_budget:
             budget = Budget(
                 company=company,
@@ -81,9 +81,11 @@ def create_expense_from_planner_contract(
                 budget.total_estimated = budget.total_allocated + fee
                 budget.save(update_fields=["total_estimated", "updated_at"])
 
-        cat = BudgetCategory.objects.filter(
-            company=company, budget=budget, name__iexact="Assessoria"
-        ).first()
+        cat = (
+            BudgetCategory.objects.for_tenant(company)
+            .filter(budget=budget, name__iexact="Assessoria")
+            .first()
+        )
         if not cat:
             cat = BudgetCategory(
                 company=company,
@@ -146,22 +148,27 @@ def add_expense_adjustment_from_addendum(
 
     with transaction.atomic():
         expense = (
-            Expense.objects.select_for_update()
-            .filter(company=company, contract__uuid=contract_uuid)
+            Expense.objects.for_tenant(company)
+            .select_for_update()
+            .filter(contract__uuid=contract_uuid)
             .first()
         )
         if not expense and str(contract_uuid).isdigit():
             expense = (
-                Expense.objects.select_for_update()
-                .filter(company=company, contract_id=int(contract_uuid))
+                Expense.objects.for_tenant(company)
+                .select_for_update()
+                .filter(contract_id=int(contract_uuid))
                 .first()
             )
 
         if not expense:
             return None
 
-        if expense.installments.exists():
-            last_inst = expense.installments.order_by("-installment_number").first()
+        installments_qs = Installment.objects.for_tenant(company).filter(
+            expense=expense
+        )
+        if installments_qs.exists():
+            last_inst = installments_qs.order_by("-installment_number").first()
             next_num = (last_inst.installment_number + 1) if last_inst else 1
             last_due = last_inst.due_date if last_inst else timezone.now().date()
             next_due = last_due + timedelta(days=30)
@@ -195,7 +202,7 @@ def freeze_budget_baseline_for_wedding(
     wedding: Any,
 ) -> None:
     """Congela a linha de base original do orçamento mestre para o casamento."""
-    budget = Budget.objects.filter(company=company, wedding=wedding).first()
+    budget = Budget.objects.for_tenant(company).filter(wedding=wedding).first()
     if budget:
         budget.freeze_baseline()
         budget.save(update_fields=["baseline_amount", "updated_at"])

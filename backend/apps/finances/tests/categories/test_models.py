@@ -65,7 +65,9 @@ class TestBudgetCategoryModelMetadata:
         BudgetCategoryFactory(budget=budget, wedding=wedding, name="Alfa")
         BudgetCategoryFactory(budget=budget, wedding=wedding, name="Beta")
 
-        categories = list(BudgetCategory.objects.filter(budget=budget))
+        categories = list(
+            BudgetCategory.objects.for_tenant(user.company).filter(budget=budget)
+        )
         assert categories[0].name == "Alfa"
         assert categories[1].name == "Beta"
         assert categories[2].name == "Zeta"

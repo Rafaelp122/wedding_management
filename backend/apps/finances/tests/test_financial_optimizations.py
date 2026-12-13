@@ -78,7 +78,11 @@ class TestFinancialOptimizations:
 
     def test_budget_total_overall_spent_annotated(self) -> None:
         """Tests that the property uses the annotated value if available."""
-        budget = Budget.objects.with_total_spent().get(uuid=self.budget.uuid)
+        budget = (
+            Budget.objects.for_tenant(self.company)
+            .with_total_spent()
+            .get(uuid=self.budget.uuid)
+        )
         assert hasattr(budget, "_total_overall_spent")
 
         with CaptureQueriesContext(connection) as ctx:
@@ -88,7 +92,7 @@ class TestFinancialOptimizations:
 
     def test_budget_total_overall_spent_fallback(self) -> None:
         """Tests fallback query when annotated attribute is absent."""
-        budget = Budget.objects.get(uuid=self.budget.uuid)
+        budget = Budget.objects.for_tenant(self.company).get(uuid=self.budget.uuid)
         assert not hasattr(budget, "_total_overall_spent")
 
         with CaptureQueriesContext(connection) as ctx:
@@ -98,8 +102,10 @@ class TestFinancialOptimizations:
 
     def test_budget_category_total_spent_annotated(self) -> None:
         """Tests that category property uses annotated value if available."""
-        category = BudgetCategory.objects.with_total_spent().get(
-            uuid=self.category.uuid
+        category = (
+            BudgetCategory.objects.for_tenant(self.company)
+            .with_total_spent()
+            .get(uuid=self.category.uuid)
         )
         assert hasattr(category, "_total_spent")
 
@@ -110,7 +116,9 @@ class TestFinancialOptimizations:
 
     def test_budget_category_total_spent_fallback(self) -> None:
         """Tests fallback query for category when annotated attribute is absent."""
-        category = BudgetCategory.objects.get(uuid=self.category.uuid)
+        category = BudgetCategory.objects.for_tenant(self.company).get(
+            uuid=self.category.uuid
+        )
         assert not hasattr(category, "_total_spent")
 
         with CaptureQueriesContext(connection) as ctx:
@@ -137,7 +145,12 @@ class TestFinancialOptimizations:
 
     def test_expense_with_details_annotation(self) -> None:
         """Tests that ExpenseQuerySet.with_details annotates required fields."""
-        expense = cast(Any, Expense.objects.with_details().get(uuid=self.expense.uuid))
+        expense = cast(
+            Any,
+            Expense.objects.for_tenant(self.company)
+            .with_details()
+            .get(uuid=self.expense.uuid),
+        )
         assert hasattr(expense, "installments_count")
         assert hasattr(expense, "paid_installments_count")
         assert hasattr(expense, "total_paid")

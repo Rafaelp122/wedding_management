@@ -7,6 +7,7 @@ do casamento.
 Referência: RF03
 """
 
+from collections.abc import Collection
 from decimal import Decimal
 from typing import cast
 
@@ -81,6 +82,14 @@ class Budget(TenantModel, WeddingOwnedMixin):
         if self.baseline_amount is None:
             self.baseline_amount = self.total_estimated
 
+    def validate_unique(self, exclude: Collection[str] | None = None) -> None:
+        """Executa validação de unicidade sob escopo do tenant em modo fail-closed."""
+        effective_company_id = self.company_id or (
+            getattr(self.wedding, "company_id", None) if self.wedding_id else None
+        )
+        with self._instance_tenant_scope(effective_company_id):
+            super().validate_unique(exclude=exclude)
+
     def clean(self) -> None:
         """Valida se o teto estimado do orçamento não é inferior ao total já alocado."""
         super().clean()
@@ -108,9 +117,10 @@ class Budget(TenantModel, WeddingOwnedMixin):
                 ),
                 Decimal("0.00"),
             )
-        return self.categories.aggregate(total=Sum("allocated_budget"))[
-            "total"
-        ] or Decimal("0.00")
+        with self._instance_tenant_scope():
+            return self.categories.aggregate(total=Sum("allocated_budget"))[
+                "total"
+            ] or Decimal("0.00")
 
     @property
     def unallocated_budget(self) -> Decimal:
@@ -138,9 +148,12 @@ class Budget(TenantModel, WeddingOwnedMixin):
 
         from apps.finances.models.installment import Installment
 
-        return self.categories.aggregate(
-            total=Sum(
-                "expenses__installments__amount",
-                filter=Q(expenses__installments__status=Installment.StatusChoices.PAID),
-            )
-        )["total"] or Decimal("0.00")
+        with self._instance_tenant_scope():
+            return self.categories.aggregate(
+                total=Sum(
+                    "expenses__installments__amount",
+                    filter=Q(
+                        expenses__installments__status=Installment.StatusChoices.PAID
+                    ),
+                )
+            )["total"] or Decimal("0.00")

@@ -59,7 +59,7 @@ class TestTaskModelMetadata:
             due_date=today + timedelta(days=5),
         )
 
-        tasks = list(Task.objects.all())
+        tasks = list(Task.objects.for_tenant(user.company))
         # Pendentes primeiro, ordenados por due_date
         assert tasks[0] == t_pending_soon
         assert tasks[1] == t_pending_late

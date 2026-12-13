@@ -1,11 +1,13 @@
 from django.contrib import admin
 
+from apps.tenants.admin_mixins import UnscopedModelAdminMixin
+
 from .models import Event
 
 
 # Configuração do modelo Event no painel administrativo do Django
 @admin.register(Event)
-class EventAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
+class EventAdmin(UnscopedModelAdminMixin, admin.ModelAdmin):  # type: ignore[type-arg]
     """Define como o modelo Event será exibido e filtrado no admin."""
 
     # Campos exibidos na listagem

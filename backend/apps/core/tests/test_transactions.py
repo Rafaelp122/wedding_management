@@ -64,9 +64,9 @@ class TestTransactionRollback:
             with pytest.raises(RuntimeError, match="Simulação de falha"):
                 ExpenseService.create(company=company, payload=payload)
 
-        assert Expense.objects.filter(company=company).count() == 0
-        assert Installment.objects.filter(company=company).count() == 0
-        assert Event.objects.filter(company=company).count() == 0
+        assert Expense.objects.for_tenant(company).count() == 0
+        assert Installment.objects.for_tenant(company).count() == 0
+        assert Event.objects.for_tenant(company).count() == 0
 
     def test_expense_creation_rollback_on_event_creation_failure(self) -> None:
         """
@@ -98,9 +98,9 @@ class TestTransactionRollback:
             with pytest.raises(ValueError, match="Simulação de falha"):
                 ExpenseService.create(company=company, payload=payload)
 
-        assert Expense.objects.filter(company=company).count() == 0
-        assert Installment.objects.filter(company=company).count() == 0
-        assert Event.objects.filter(company=company).count() == 0
+        assert Expense.objects.for_tenant(company).count() == 0
+        assert Installment.objects.for_tenant(company).count() == 0
+        assert Event.objects.for_tenant(company).count() == 0
 
     def test_multi_model_transaction_rollback_leaves_zero_orphans(self) -> None:
         """
@@ -116,10 +116,10 @@ class TestTransactionRollback:
             BudgetCategoryFactory(company=company, wedding=wedding),
         )
 
-        initial_suppliers = Supplier.objects.count()
-        initial_contracts = Contract.objects.count()
-        initial_expenses = Expense.objects.count()
-        initial_installments = Installment.objects.count()
+        initial_suppliers = Supplier.objects.for_tenant(company).count()
+        initial_contracts = Contract.objects.for_tenant(company).count()
+        initial_expenses = Expense.objects.for_tenant(company).count()
+        initial_installments = Installment.objects.for_tenant(company).count()
 
         with pytest.raises(RuntimeError, match="Falha no pipeline de contrato"):
             with transaction.atomic():
@@ -142,10 +142,10 @@ class TestTransactionRollback:
 
                 raise RuntimeError("Falha no pipeline de contrato")
 
-        assert Supplier.objects.count() == initial_suppliers
-        assert Contract.objects.count() == initial_contracts
-        assert Expense.objects.count() == initial_expenses
-        assert Installment.objects.count() == initial_installments
+        assert Supplier.objects.for_tenant(company).count() == initial_suppliers
+        assert Contract.objects.for_tenant(company).count() == initial_contracts
+        assert Expense.objects.for_tenant(company).count() == initial_expenses
+        assert Installment.objects.for_tenant(company).count() == initial_installments
 
     def test_redistribute_installments_rollback_on_error(self) -> None:
         """
@@ -174,8 +174,13 @@ class TestTransactionRollback:
             ),
         )
 
-        initial_installment_ids = set(expense.installments.values_list("id", flat=True))
+        installments_qs = Installment.objects.for_tenant(company).filter(
+            expense=expense
+        )
+        initial_installment_ids = set(installments_qs.values_list("id", flat=True))
         assert len(initial_installment_ids) == 2
+        first_installment = installments_qs.first()
+        assert first_installment is not None
 
         with patch(
             "apps.finances.services.installment_service."
@@ -187,8 +192,12 @@ class TestTransactionRollback:
                     company=company,
                     expense=expense,
                     num_installments=4,
-                    first_due_date=expense.installments.first().due_date,  # type: ignore[union-attr]
+                    first_due_date=first_installment.due_date,
                 )
 
-        current_installment_ids = set(expense.installments.values_list("id", flat=True))
+        current_installment_ids = set(
+            Installment.objects.for_tenant(company)
+            .filter(expense=expense)
+            .values_list("id", flat=True)
+        )
         assert current_installment_ids == initial_installment_ids
