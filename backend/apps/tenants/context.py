@@ -50,8 +50,12 @@ def reset_tenant_bypass(token: Token[bool]) -> None:
 
 
 def apply_postgres_rls_tenant(tenant_id: int | None) -> None:
-    """Propaga app.current_tenant_id na transação PostgreSQL ativa (no-op fora de Postgres/atomic)."""
-    if connection.vendor != "postgresql" or not connection.in_atomic_block:
+    """Propaga app.current_tenant_id na transação PostgreSQL ativa (no-op fora de Postgres/atomic ou em rollback)."""
+    if (
+        connection.vendor != "postgresql"
+        or not connection.in_atomic_block
+        or connection.needs_rollback
+    ):
         return
     value = str(tenant_id) if tenant_id is not None else ""
     with connection.cursor() as cursor:

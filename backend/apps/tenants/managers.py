@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable
-from typing import TYPE_CHECKING, Any, ClassVar, Self, TypeVar
+from typing import TYPE_CHECKING, Any, ClassVar, Self, TypeVar, cast
 
 from django.conf import settings
 from django.db import models
@@ -70,7 +70,7 @@ class TenantManager(models.Manager[_ModelT]):
     _queryset_class: ClassVar[type[TenantQuerySet[Any]]] = TenantQuerySet
 
     def _raw_queryset(self) -> TenantQuerySet[_ModelT]:
-        return self._queryset_class(self.model, using=self._db)
+        return cast(TenantQuerySet[_ModelT], super().get_queryset())
 
     def get_queryset(self) -> TenantQuerySet[_ModelT]:
         qs = self._raw_queryset()

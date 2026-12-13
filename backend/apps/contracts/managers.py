@@ -77,7 +77,7 @@ class ContractQuerySet(WeddingOwnedQuerySet["Contract"]):
         from apps.contracts.models.contract_addendum import ContractAddendum
 
         addendums_signed_subquery = Subquery(
-            ContractAddendum.objects.filter(
+            ContractAddendum.unscoped.filter(
                 company=OuterRef("company"),
                 contract=OuterRef("pk"),
                 status=ContractAddendum.StatusChoices.SIGNED,
@@ -88,7 +88,7 @@ class ContractQuerySet(WeddingOwnedQuerySet["Contract"]):
         )
 
         addendums_active_subquery = Subquery(
-            ContractAddendum.objects.filter(
+            ContractAddendum.unscoped.filter(
                 company=OuterRef("company"),
                 contract=OuterRef("pk"),
             )
@@ -99,7 +99,7 @@ class ContractQuerySet(WeddingOwnedQuerySet["Contract"]):
         )
 
         addendums_pending_subquery = Subquery(
-            ContractAddendum.objects.filter(
+            ContractAddendum.unscoped.filter(
                 company=OuterRef("company"),
                 contract=OuterRef("pk"),
                 status=ContractAddendum.StatusChoices.PENDING,

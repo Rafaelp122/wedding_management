@@ -21,7 +21,7 @@ O diagrama abaixo ilustra as relações de herança e composição entre os mode
 classDiagram
     class DjangoModel["django.db.models.Model"]
 
-    class BaseModel["BaseModel (Abstrato)<br/>+id: BigAutoField (PK interna)<br/>+uuid: UUIDField (ID público)<br/>+created_at: DateTimeField<br/>+updated_at: DateTimeField<br/>+save(skip_clean=False)<br/>+get_by_uuid(uuid_value)"]
+    class BaseModel["BaseModel (Abstrato)<br/>+id: BigAutoField (PK interna)<br/>+uuid: UUIDField (ID público)<br/>+created_at: DateTimeField<br/>+updated_at: DateTimeField<br/>+save(skip_clean=False)"]
 
     class TenantModel["TenantModel (Abstrato)<br/>+company: ForeignKey(Company)<br/>+objects: TenantManager<br/>+Meta.indexes: [company, uuid]"]
 
@@ -86,10 +86,6 @@ class BaseModel(models.Model):
         if not skip_clean:
             self.full_clean()
         super().save(*args, **kwargs)
-
-    @classmethod
-    def get_by_uuid(cls, uuid_value: UUID | str) -> Self | None:
-        return cast(Self | None, cls.objects.filter(uuid=uuid_value).first())
 ```
 
 ---

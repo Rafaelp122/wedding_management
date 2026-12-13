@@ -57,13 +57,13 @@ class WeddingSummarySelector:
 
         return qs.annotate(
             total_budget=Subquery(
-                Budget.objects.filter(
+                Budget.unscoped.filter(
                     wedding=OuterRef("pk"), company=OuterRef("company")
                 ).values("total_estimated")[:1]
             ),
             overdue_installments=Coalesce(
                 Subquery(
-                    Installment.objects.filter(
+                    Installment.unscoped.filter(
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
                         status=Installment.StatusChoices.OVERDUE,
@@ -76,7 +76,7 @@ class WeddingSummarySelector:
             ),
             incomplete_tasks=Coalesce(
                 Subquery(
-                    Task.objects.filter(
+                    Task.unscoped.filter(
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
                         is_completed=False,
@@ -117,7 +117,7 @@ class WeddingSummarySelector:
         return qs.annotate(
             incomplete_tasks=Coalesce(
                 Subquery(
-                    Task.objects.filter(
+                    Task.unscoped.filter(
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
                         is_completed=False,
@@ -130,7 +130,7 @@ class WeddingSummarySelector:
             ),
             pending_installments=Coalesce(
                 Subquery(
-                    Installment.objects.filter(
+                    Installment.unscoped.filter(
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
                         status=Installment.StatusChoices.PENDING,
@@ -143,7 +143,7 @@ class WeddingSummarySelector:
             ),
             overdue_tasks=Coalesce(
                 Subquery(
-                    Task.objects.filter(
+                    Task.unscoped.filter(
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
                         is_completed=False,
@@ -157,7 +157,7 @@ class WeddingSummarySelector:
             ),
             overdue_installments=Coalesce(
                 Subquery(
-                    Installment.objects.filter(
+                    Installment.unscoped.filter(
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
                         status=Installment.StatusChoices.OVERDUE,

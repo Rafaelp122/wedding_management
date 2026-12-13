@@ -34,7 +34,7 @@ class BudgetQuerySet(WeddingOwnedQuerySet["Budget"]):
         from apps.finances.models.installment import Installment
 
         allocated_subquery = Subquery(
-            BudgetCategory.objects.filter(
+            BudgetCategory.unscoped.filter(
                 company=OuterRef("company"),
                 budget_id=OuterRef("pk"),
             )

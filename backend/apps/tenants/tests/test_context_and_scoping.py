@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+from decimal import Decimal
 from typing import Any, cast
 
 import pytest
@@ -11,12 +13,22 @@ from django.test import override_settings
 from ninja_jwt.tokens import RefreshToken
 
 from apps.clients.models import Client
-from apps.contracts.models import Contract
-from apps.contracts.tests.factories import PlannerContractFactory
+from apps.contracts.models import Contract, ContractAddendum
+from apps.contracts.tests.factories import (
+    ContractAddendumFactory,
+    PlannerContractFactory,
+)
 from apps.core.exceptions import AuthenticationFailedError
 from apps.core.services.social_auth.base import OAuthUserInfo
-from apps.finances.models import Budget
-from apps.finances.tests.factories import BudgetFactory
+from apps.finances.models import Budget, Installment
+from apps.finances.tests.factories import (
+    BudgetCategoryFactory,
+    BudgetFactory,
+    ExpenseFactory,
+    InstallmentFactory,
+)
+from apps.reporting.selectors.summaries.contract import ContractSummarySelector
+from apps.reporting.selectors.summaries.wedding import WeddingSummarySelector
 from apps.scheduler.models import Event, Task
 from apps.scheduler.tests.factories import EventFactory, TaskFactory
 from apps.tenants.context import (
@@ -155,6 +167,145 @@ class TestTenantContextAndScoping:
         assert list(base_qs.for_wedding(str(wedding_1.uuid))) == [event_1]
         assert list(base_qs.for_wedding(wedding_1.id)) == [event_1]
         assert set(base_qs.for_wedding(None)) == {event_1, event_2}
+
+    def test_tenant_context_skips_rls_set_config_when_needs_rollback(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Não deve executar set_config em transação abortada (needs_rollback=True)."""
+        from unittest.mock import MagicMock
+
+        from django.db import connection
+
+        company = cast(Company, CompanyFactory())
+        monkeypatch.setattr(connection, "vendor", "postgresql")
+        monkeypatch.setattr(connection, "in_atomic_block", True)
+        monkeypatch.setattr(connection, "needs_rollback", False)
+        mock_cursor = MagicMock()
+        monkeypatch.setattr(connection, "cursor", mock_cursor)
+
+        with pytest.raises(ValueError, match="erro_original_db"):
+            with tenant_context(company):
+                monkeypatch.setattr(connection, "needs_rollback", True)
+                raise ValueError("erro_original_db")
+
+        assert mock_cursor.call_count == 1
+        assert get_current_tenant_id() is None
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_correlated_subqueries_work_fail_closed_without_active_context(
+        self,
+    ) -> None:
+        """Subqueries com OuterRef('company') não podem zerar com TENANCY_FAIL_CLOSED=True."""
+        company = cast(Company, CompanyFactory())
+        today = dt.date.today()
+        wedding = cast(
+            Wedding,
+            WeddingFactory(
+                company=company,
+                status=Wedding.StatusChoices.IN_PROGRESS,
+                date=today + dt.timedelta(days=15),
+            ),
+        )
+        budget = cast(
+            Budget,
+            BudgetFactory(
+                company=company, wedding=wedding, total_estimated=Decimal("5000.00")
+            ),
+        )
+        category = cast(
+            Any,
+            BudgetCategoryFactory(
+                company=company,
+                wedding=wedding,
+                budget=budget,
+                allocated_budget=Decimal("2000.00"),
+            ),
+        )
+        contract = cast(
+            Contract,
+            PlannerContractFactory(
+                company=company, wedding=wedding, total_amount=Decimal("1000.00")
+            ),
+        )
+        ContractAddendumFactory(
+            company=company,
+            wedding=wedding,
+            contract=contract,
+            amount=Decimal("500.00"),
+            status=ContractAddendum.StatusChoices.SIGNED,
+            signed_date=today,
+        )
+        expense = cast(
+            Any,
+            ExpenseFactory(
+                company=company,
+                wedding=wedding,
+                category=category,
+                contract=contract,
+                actual_amount=Decimal("1000.00"),
+                estimated_amount=Decimal("1000.00"),
+            ),
+        )
+        InstallmentFactory(
+            company=company,
+            wedding=wedding,
+            expense=expense,
+            installment_number=1,
+            amount=Decimal("600.00"),
+            due_date=today - dt.timedelta(days=10),
+            paid_date=today - dt.timedelta(days=10),
+            status=Installment.StatusChoices.PAID,
+        )
+        InstallmentFactory(
+            company=company,
+            wedding=wedding,
+            expense=expense,
+            installment_number=2,
+            amount=Decimal("400.00"),
+            due_date=today - dt.timedelta(days=2),
+            status=Installment.StatusChoices.OVERDUE,
+        )
+        TaskFactory(
+            company=company,
+            wedding=wedding,
+            is_completed=False,
+            due_date=today - dt.timedelta(days=1),
+        )
+
+        assert get_current_tenant_id() is None
+
+        annotated_budget: Any = (
+            Budget.objects.for_tenant(company).with_total_spent().get(pk=budget.pk)
+        )
+        assert annotated_budget._total_allocated == Decimal("2000.00")
+
+        annotated_contract = (
+            Contract.objects.for_tenant(company).with_totals().get(pk=contract.pk)
+        )
+        assert annotated_contract.addendums_total == Decimal("500.00")
+        assert annotated_contract.effective_amount == Decimal("1500.00")
+
+        annotated_reporting_contract: Any = (
+            ContractSummarySelector.annotate_financial_totals(
+                Contract.objects.for_tenant(company)
+            ).get(pk=contract.pk)
+        )
+        assert annotated_reporting_contract.expense_id == expense.uuid
+        assert annotated_reporting_contract.total_paid == Decimal("600.00")
+
+        wedding_metric: Any = WeddingSummarySelector.list_weddings_with_metrics(
+            company=company
+        ).get(pk=wedding.pk)
+        assert wedding_metric.total_budget == Decimal("5000.00")
+        assert wedding_metric.overdue_installments == 1
+        assert wedding_metric.incomplete_tasks == 1
+
+        critical_weddings = list(
+            WeddingSummarySelector.critical_weddings(company=company, today=today)
+        )
+        critical_wedding: Any = next(w for w in critical_weddings if w.pk == wedding.pk)
+        assert critical_wedding.overdue_tasks == 1
+        assert critical_wedding.overdue_installments == 1
 
 
 @pytest.mark.django_db
