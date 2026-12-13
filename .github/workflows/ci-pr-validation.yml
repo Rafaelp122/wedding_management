@@ -161,6 +161,85 @@ jobs:
           echo "::error::Production container health check timed out after 30 seconds."
           exit 1
 
+  postgres-rls-tests:
+    name: PostgreSQL RLS Tests (NOBYPASSRLS)
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres # pragma: allowlist secret
+          POSTGRES_DB: wedding_rls_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d wedding_rls_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Python & UV
+        uses: ./.github/actions/setup-python-uv
+
+      - name: Run Migrations as Schema Owner (postgres)
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+          SECRET_KEY: dummy-ci-key-for-postgres-rls-tests # pragma: allowlist secret
+          POSTGRES_RLS_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/wedding_rls_test # pragma: allowlist secret
+        run: |
+          cd backend
+          uv run python manage.py migrate --noinput
+
+      - name: Provision Application Role Without BYPASSRLS
+        env:
+          ADMIN_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/wedding_rls_test # pragma: allowlist secret
+          APP_DB_PASSWORD: wedding_app_pw # pragma: allowlist secret
+        run: |
+          cd backend
+          uv run python - <<'PY'
+          import os
+          import psycopg
+          from psycopg import sql
+
+          app_password = os.environ["APP_DB_PASSWORD"]
+          with psycopg.connect(os.environ["ADMIN_DATABASE_URL"], autocommit=True) as conn:
+              with conn.cursor() as cur:
+                  cur.execute("SELECT 1 FROM pg_roles WHERE rolname = 'wedding_app'")
+                  exists = cur.fetchone() is not None
+                  verb = "ALTER" if exists else "CREATE"
+                  cur.execute(
+                      sql.SQL(
+                          f"{verb} ROLE wedding_app WITH LOGIN PASSWORD {{}} "
+                          "NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"
+                      ).format(sql.Literal(app_password))
+                  )
+                  cur.execute("GRANT USAGE ON SCHEMA public TO wedding_app;")
+                  cur.execute(
+                      "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wedding_app;"
+                  )
+                  cur.execute(
+                      "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO wedding_app;"
+                  )
+          PY
+
+      - name: Run PostgreSQL RLS Suite as wedding_app
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+          SECRET_KEY: dummy-ci-key-for-postgres-rls-tests # pragma: allowlist secret
+          POSTGRES_RLS_TEST_DATABASE_URL: postgres://wedding_app:wedding_app_pw@127.0.0.1:5432/wedding_rls_test # pragma: allowlist secret
+        run: |
+          cd backend
+          uv run pytest apps/tenants/tests/test_postgres_rls.py -m postgres_rls --reuse-db -v
+
   frontend-tests:
     name: Frontend Vitest Unit Tests
     needs: [detect-changes]
@@ -267,6 +346,7 @@ jobs:
       - detect-changes
       - lint-and-typecheck
       - backend-tests
+      - postgres-rls-tests
       - frontend-tests
       - contract-sync
       - landing-check

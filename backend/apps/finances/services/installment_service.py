@@ -501,7 +501,8 @@ class InstallmentService:
                 return 0
             companies = {company.id: company}
         else:
-            with tenant_bypass():
+            # Garante transação ativa em Postgres para propagar app.tenant_bypass via set_config(..., true).
+            with transaction.atomic(), tenant_bypass():
                 company_ids = list(
                     Installment.unscoped.filter(
                         company__is_active=True,

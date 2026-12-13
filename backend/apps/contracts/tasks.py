@@ -28,6 +28,8 @@ def on_contract_addendum_signed_task(
     Sem efeitos colaterais: o ajuste financeiro já ocorreu de forma síncrona
     em `ContractAddendumService.sign`.
     """
+    from django.db import transaction
+
     from apps.contracts.interfaces import get_contract_for_company
     from apps.contracts.models import ContractAddendum
     from apps.core.exceptions import ObjectNotFoundError
@@ -43,7 +45,7 @@ def on_contract_addendum_signed_task(
         )
         return
 
-    with tenant_context(company):
+    with transaction.atomic(), tenant_context(company):
         try:
             contract = get_contract_for_company(
                 company=company, contract_uuid_or_id=contract_id
@@ -110,6 +112,8 @@ def evaluate_guest_count_impact_task(
     Identifica fornecedores sensíveis ao headcount (buffet, bebidas,
     mobiliário, doces) e registra orientações para conferência do cerimonial.
     """
+    from django.db import transaction
+
     from apps.contracts.interfaces import list_contracts_for_wedding
     from apps.tenants.context import tenant_context
     from apps.tenants.selectors import resolve_active_company
@@ -123,7 +127,7 @@ def evaluate_guest_count_impact_task(
         )
         return
 
-    with tenant_context(company):
+    with transaction.atomic(), tenant_context(company):
         wedding = Wedding.objects.for_tenant(company).filter(uuid=wedding_uuid).first()
         if not wedding:
             logger.warning(

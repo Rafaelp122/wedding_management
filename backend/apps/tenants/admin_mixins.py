@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, cast
 
 from django.contrib import admin
 from django.contrib.admin.exceptions import NotRegistered
-from django.db import models
+from django.db import connection, models, transaction
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.template.response import SimpleTemplateResponse
@@ -31,6 +32,17 @@ else:
     _InlineAdminTyping = object
 
 
+@contextmanager
+def _admin_tenant_bypass() -> Iterator[None]:
+    """Ativa tenant_bypass garantindo bloco transacional em Postgres fora de HTTP."""
+    if connection.vendor == "postgresql" and not connection.in_atomic_block:
+        with transaction.atomic(), tenant_bypass():
+            yield
+        return
+    with tenant_bypass():
+        yield
+
+
 def _wrap_template_response_render(response: HttpResponse) -> HttpResponse:
     """Garante que a renderização tardia do TemplateResponse ocorra sob tenant_bypass."""
     if isinstance(response, SimpleTemplateResponse) and not response.is_rendered:
@@ -38,7 +50,7 @@ def _wrap_template_response_render(response: HttpResponse) -> HttpResponse:
 
         def _render_with_bypass() -> SimpleTemplateResponse:
             # TemplateResponse só é renderizado após o retorno da view no ciclo HTTP.
-            with tenant_bypass():
+            with _admin_tenant_bypass():
                 return original_render()
 
         response.render = _render_with_bypass  # type: ignore[method-assign]
@@ -66,7 +78,7 @@ class _UnscopedAdminBaseMixin(_BaseAdminTyping):
         request: HttpRequest,
     ) -> QuerySet[Any] | None:
         """Usa o manager unscoped ao ordenar dropdowns de campos relacionados no Admin."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             related_model = db_field.remote_field.model
             try:
                 related_admin = self.admin_site.get_model_admin(related_model)
@@ -110,7 +122,7 @@ class _UnscopedAdminBaseMixin(_BaseAdminTyping):
         **kwargs: Any,
     ) -> Any:
         """Fornece queryset unscoped para seletores de ForeignKey no Admin."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             self._apply_unscoped_relation_queryset(db_field, request, kwargs)
             return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
@@ -121,7 +133,7 @@ class _UnscopedAdminBaseMixin(_BaseAdminTyping):
         **kwargs: Any,
     ) -> Any:
         """Fornece queryset unscoped para seletores ManyToMany no Admin."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             self._apply_unscoped_relation_queryset(db_field, request, kwargs)
             return super().formfield_for_manytomany(db_field, request, **kwargs)
 
@@ -133,9 +145,19 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         """Retorna todos os registros do modelo via manager unscoped."""
         return self._get_unscoped_queryset(request)
 
+    def get_object(
+        self,
+        request: HttpRequest,
+        object_id: str,
+        from_field: str | None = None,
+    ) -> Any:
+        """Recupera um objeto específico do modelo no Admin sob tenant_bypass."""
+        with _admin_tenant_bypass():
+            return super().get_object(request, object_id, from_field=from_field)
+
     def get_changelist_instance(self, request: HttpRequest) -> ChangeList:
         """Instancia a ChangeList com bypass ativo para filtros e facetas de FK."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             return super().get_changelist_instance(request)
 
     def get_search_results(
@@ -145,7 +167,7 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         search_term: str,
     ) -> tuple[QuerySet[Any], bool]:
         """Executa busca textual e autocomplete sob bypass de tenant."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             return super().get_search_results(request, queryset, search_term)
 
     def changelist_view(
@@ -154,7 +176,7 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         extra_context: dict[str, Any] | None = None,
     ) -> HttpResponse:
         """Executa a listagem do Admin sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             response = super().changelist_view(request, extra_context=extra_context)
         return _wrap_template_response_render(response)
 
@@ -166,7 +188,7 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         extra_context: dict[str, Any] | None = None,
     ) -> HttpResponse:
         """Executa visualização e submissão de formulário (com inlines) sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             response = super().changeform_view(
                 request,
                 object_id=object_id,
@@ -182,7 +204,7 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         extra_context: dict[str, Any] | None = None,
     ) -> HttpResponse:
         """Executa confirmação e remoção no Admin sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             response = super().delete_view(
                 request, object_id=object_id, extra_context=extra_context
             )
@@ -195,7 +217,7 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         extra_context: dict[str, Any] | None = None,
     ) -> HttpResponse:
         """Executa visualização de histórico no Admin sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             response = super().history_view(
                 request, object_id=object_id, extra_context=extra_context
             )
@@ -209,17 +231,17 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         change: Any,
     ) -> None:
         """Persiste o modelo no Admin sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             super().save_model(request, obj, form, change)
 
     def delete_model(self, request: HttpRequest, obj: Any) -> None:
         """Remove o modelo no Admin sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             super().delete_model(request, obj)
 
     def delete_queryset(self, request: HttpRequest, queryset: QuerySet[Any]) -> None:
         """Remove queryset em massa no Admin sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             super().delete_queryset(request, queryset)
 
     def save_formset(
@@ -230,7 +252,7 @@ class UnscopedModelAdminMixin(_UnscopedAdminBaseMixin, _ModelAdminTyping):
         change: Any,
     ) -> None:
         """Persiste inline formsets no Admin sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             super().save_formset(request, form, formset, change)
 
 
@@ -251,5 +273,5 @@ class UnscopedInlineMixin(_UnscopedAdminBaseMixin, _InlineAdminTyping):
         **kwargs: Any,
     ) -> Any:
         """Constrói o formset do inline sob tenant_bypass."""
-        with tenant_bypass():
+        with _admin_tenant_bypass():
             return super().get_formset(request, obj=obj, **kwargs)

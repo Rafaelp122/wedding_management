@@ -22,6 +22,8 @@ def on_wedding_canceled_task(company_id: int | str, wedding_uuid: str) -> None:
     - Limpeza/desativação de eventos de agenda (scheduler)
     - Despacho de notificações de cancelamento
     """
+    from django.db import transaction
+
     from apps.tenants.context import tenant_context
     from apps.tenants.selectors import resolve_active_company
     from apps.weddings.models import Wedding
@@ -34,7 +36,7 @@ def on_wedding_canceled_task(company_id: int | str, wedding_uuid: str) -> None:
         )
         return
 
-    with tenant_context(company):
+    with transaction.atomic(), tenant_context(company):
         wedding = Wedding.objects.for_tenant(company).filter(uuid=wedding_uuid).first()
         if not wedding:
             logger.warning(
@@ -61,6 +63,8 @@ def on_wedding_activated_task(
     Tarefa assíncrona executada após a ativação de um casamento (PROPOSTA -> IN_PROGRESS).
     Orquestra a geração assíncrona de itens operacionais e notificações reativas.
     """
+    from django.db import transaction
+
     from apps.scheduler.interfaces import enqueue_wedding_checklist_generation
     from apps.tenants.context import tenant_context
     from apps.tenants.selectors import resolve_active_company
@@ -74,7 +78,7 @@ def on_wedding_activated_task(
         )
         return
 
-    with tenant_context(company):
+    with transaction.atomic(), tenant_context(company):
         wedding = Wedding.objects.for_tenant(company).filter(uuid=wedding_uuid).first()
         if not wedding:
             logger.warning(

@@ -197,7 +197,8 @@ class TaskService:
         if company is not None:
             if not company.is_active:
                 return 0
-            with tenant_context(company):
+            # Abre transação em Postgres para efetivar o GUC RLS na consulta inicial.
+            with transaction.atomic(), tenant_context(company):
                 task_list = list(
                     Task.objects.for_tenant(company)
                     .filter(
@@ -209,7 +210,8 @@ class TaskService:
                     .prefetch_related("company__users")
                 )
         else:
-            with tenant_bypass():
+            # Garante transação ativa em Postgres para propagar app.tenant_bypass via set_config(..., true).
+            with transaction.atomic(), tenant_bypass():
                 task_list = list(
                     Task.unscoped.filter(
                         company__is_active=True,
@@ -247,33 +249,40 @@ class TaskService:
             else:
                 continue
 
+            # Mantém tenant_context ativo após o commit para callbacks
+            # síncronos (ImmediateBackend) rodarem sob o contexto do tenant.
             with tenant_context(task.company):
-                active_users = [u for u in task.company.users.all() if u.is_active]
-                if not active_users:
-                    continue
+                with transaction.atomic():
+                    # Reaplica após abrir a transação para propagar o GUC RLS.
+                    with tenant_context(task.company):
+                        active_users = [
+                            u for u in task.company.users.all() if u.is_active
+                        ]
+                        if not active_users:
+                            continue
 
-                wedding_id = task.wedding.uuid if task.wedding else None
-                wedding_name = task.wedding.display_name if task.wedding else ""
-                link = (
-                    f"/weddings/{task.wedding.uuid}?tab=planning&subtab=checklist"
-                    if task.wedding
-                    else ""
-                )
+                        wedding_id = task.wedding.uuid if task.wedding else None
+                        wedding_name = task.wedding.display_name if task.wedding else ""
+                        link = (
+                            f"/weddings/{task.wedding.uuid}?tab=planning&subtab=checklist"
+                            if task.wedding
+                            else ""
+                        )
 
-                for user in active_users:
-                    send_notification_async(
-                        company_id=task.company.id,
-                        user_id=user.id,
-                        title=title,
-                        message=message,
-                        notification_type=notification_type,
-                        link=link,
-                        target_type="task",
-                        target_id=task.uuid,
-                        wedding_id=wedding_id,
-                        wedding_name=wedding_name,
-                    )
+                        for user in active_users:
+                            send_notification_async(
+                                company_id=task.company.id,
+                                user_id=user.id,
+                                title=title,
+                                message=message,
+                                notification_type=notification_type,
+                                link=link,
+                                target_type="task",
+                                target_id=task.uuid,
+                                wedding_id=wedding_id,
+                                wedding_name=wedding_name,
+                            )
 
-                notified_tasks_count += 1
+                        notified_tasks_count += 1
 
         return notified_tasks_count
