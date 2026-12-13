@@ -6,6 +6,8 @@ from typing import Any
 from django.core.management.base import BaseCommand
 
 from apps.scheduler.services.tasks import TaskService
+from apps.tenants.context import tenant_context
+from apps.tenants.models import Company
 
 
 logger = logging.getLogger(__name__)
@@ -36,14 +38,11 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         days_threshold = options.get("days_threshold", 3)
         company_id = options.get("company_id")
-        company = None
+        company: Company | None = None
 
         if company_id is not None:
-            from apps.tenants.models import Company
-
-            try:
-                company = Company.objects.get(id=company_id)
-            except Company.DoesNotExist:
+            company = Company.objects.filter(id=company_id).first()
+            if company is None:
                 self.stdout.write(
                     self.style.ERROR(f"Empresa com ID {company_id} não encontrada.")
                 )
@@ -54,10 +53,17 @@ class Command(BaseCommand):
             days_threshold,
         )
 
-        total_notified = TaskService.notify_due_tasks(
-            company=company,
-            days_threshold=days_threshold,
-        )
+        if company is not None:
+            with tenant_context(company):
+                total_notified = TaskService.notify_due_tasks(
+                    company=company,
+                    days_threshold=days_threshold,
+                )
+        else:
+            total_notified = TaskService.notify_due_tasks(
+                company=None,
+                days_threshold=days_threshold,
+            )
 
         if total_notified == 0:
             self.stdout.write(

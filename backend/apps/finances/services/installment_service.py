@@ -20,6 +20,7 @@ from apps.scheduler.interfaces import (
     delete_payment_event_for_installment,
     delete_payment_events_for_expense,
 )
+from apps.tenants.context import tenant_bypass, tenant_context
 from apps.tenants.models import Company
 
 
@@ -494,69 +495,89 @@ class InstallmentService:
         if today is None:
             today = date.today()
 
+        companies: dict[int, Company]
         if company is not None:
             if not company.is_active:
                 return 0
-            company_ids = [company.id]
+            companies = {company.id: company}
         else:
-            company_ids = list(
-                Installment.unscoped.filter(
-                    company__is_active=True,
-                    status=Installment.StatusChoices.PENDING,
-                    due_date__lt=today,
+            with tenant_bypass():
+                company_ids = list(
+                    Installment.unscoped.filter(
+                        company__is_active=True,
+                        status=Installment.StatusChoices.PENDING,
+                        due_date__lt=today,
+                    )
+                    .values_list("company_id", flat=True)
+                    .distinct()
                 )
-                .values_list("company_id", flat=True)
-                .distinct()
-            )
+                companies = (
+                    {
+                        comp.id: comp
+                        for comp in Company.objects.filter(
+                            id__in=company_ids, is_active=True
+                        )
+                    }
+                    if company_ids
+                    else {}
+                )
 
-        if not company_ids:
+        if not companies:
             return 0
 
         count = 0
         from apps.notifications.interfaces import notify_installment_overdue
 
-        for target_company_id in company_ids:
-            with transaction.atomic():
-                tenant_qs = (
-                    Installment.unscoped.filter(
-                        company_id=target_company_id,
-                        status=Installment.StatusChoices.PENDING,
-                        due_date__lt=today,
-                    )
-                    .select_related("company", "expense", "expense__wedding")
-                    .prefetch_related("company__users")
-                )
-                if connection.vendor == "postgresql":
-                    tenant_qs = tenant_qs.select_for_update(
-                        of=("self",), skip_locked=True
-                    )
+        for _comp_id, target_company in companies.items():
+            # Mantém tenant_context ativo após o commit para que callbacks
+            # síncronos (ImmediateBackend) rodem sob o contexto do tenant.
+            with tenant_context(target_company):
+                with transaction.atomic():
+                    # Reaplica após abrir a transação para propagar o GUC RLS.
+                    with tenant_context(target_company):
+                        tenant_qs = (
+                            Installment.objects.for_tenant(target_company)
+                            .filter(
+                                status=Installment.StatusChoices.PENDING,
+                                due_date__lt=today,
+                            )
+                            .select_related("company", "expense", "expense__wedding")
+                            .prefetch_related("company__users")
+                        )
+                        if connection.vendor == "postgresql":
+                            tenant_qs = tenant_qs.select_for_update(
+                                of=("self",), skip_locked=True
+                            )
 
-                pending_overdue = list(tenant_qs)
-                for inst in pending_overdue:
-                    inst.mark_as_overdue(reference_date=today)
-                    inst.save(update_fields=["status", "updated_at"])
-                    count += 1
+                        pending_overdue = list(tenant_qs)
+                        for inst in pending_overdue:
+                            inst.mark_as_overdue(reference_date=today)
+                            inst.save(update_fields=["status", "updated_at"])
+                            count += 1
 
-                    users = [u for u in inst.company.users.all() if u.is_active]
-                    wedding = inst.expense.wedding if inst.expense else None
-                    wedding_name = (
-                        f"Casamento de {wedding.bride_name} e {wedding.groom_name}"
-                        if wedding
-                        else None
-                    )
+                            users = [u for u in inst.company.users.all() if u.is_active]
+                            wedding = inst.expense.wedding if inst.expense else None
+                            wedding_name = (
+                                f"Casamento de {wedding.bride_name} e "
+                                f"{wedding.groom_name}"
+                                if wedding
+                                else None
+                            )
 
-                    notify_installment_overdue(
-                        company=inst.company,
-                        installment_uuid=(
-                            inst.expense.uuid if inst.expense else inst.uuid
-                        ),
-                        expense_name=(inst.expense.name if inst.expense else "Despesa"),
-                        installment_number=inst.installment_number,
-                        amount=inst.amount,
-                        due_date=inst.due_date,
-                        wedding_uuid=wedding.uuid if wedding else None,
-                        wedding_name=wedding_name,
-                        users=users,
-                    )
+                            notify_installment_overdue(
+                                company=inst.company,
+                                installment_uuid=(
+                                    inst.expense.uuid if inst.expense else inst.uuid
+                                ),
+                                expense_name=(
+                                    inst.expense.name if inst.expense else "Despesa"
+                                ),
+                                installment_number=inst.installment_number,
+                                amount=inst.amount,
+                                due_date=inst.due_date,
+                                wedding_uuid=wedding.uuid if wedding else None,
+                                wedding_name=wedding_name,
+                                users=users,
+                            )
 
         return count

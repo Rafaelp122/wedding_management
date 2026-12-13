@@ -8,12 +8,19 @@ from datetime import date, timedelta
 
 import pytest
 from django.core.management import call_command
+from django.test import override_settings
 
 from apps.contracts.models import Contract
 from apps.finances.models import Budget, BudgetCategory, Expense, Installment
 from apps.logistics.models import Item
+from apps.notifications.models import Notification
 from apps.scheduler.models import Event, Task
 from apps.suppliers.models import Supplier
+from apps.tenants.context import (
+    get_current_tenant_id,
+    is_tenant_bypass_active,
+    tenant_context,
+)
 from apps.users.models import User
 from apps.weddings.models import Wedding
 
@@ -165,6 +172,31 @@ class TestSeedDbCommand:
         superusers = User.objects.filter(is_superuser=True)
         assert superusers.count() == 1
 
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_seed_db_works_under_fail_closed(self) -> None:
+        """Execução do seed_db propaga tenant_context por planner sob fail-closed."""
+        call_command("seed_db", planners=1, weddings=2)
+
+        assert User.objects.filter(is_superuser=True).exists()
+        planner = User.objects.get(email="planner@example.com")
+        company = planner.company
+
+        with tenant_context(company):
+            assert Wedding.objects.filter(company=company).count() == 2
+            assert Supplier.objects.filter(company=company).count() == 5
+            assert Contract.objects.filter(company=company).count() == 6
+            assert Item.objects.filter(company=company).count() == 12
+            assert Expense.objects.filter(company=company).count() == 6
+            assert Installment.objects.filter(company=company).count() == 18
+            assert Budget.objects.filter(company=company).count() == 2
+            assert BudgetCategory.objects.filter(company=company).count() == 6
+            assert Task.objects.filter(company=company).count() == 10
+            assert Event.objects.filter(company=company).count() == 8
+            assert Notification.objects.filter(company=company).count() == 8
+
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
+
 
 @pytest.mark.django_db
 class TestSeedE2ECommand:
@@ -219,3 +251,26 @@ class TestSeedE2ECommand:
         assert Installment.objects.filter(company=company).count() == 3
         assert Task.objects.filter(wedding__company=company).count() == 5
         assert Event.objects.filter(wedding__company=company).count() == 4
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_seed_e2e_is_idempotent_under_fail_closed(self) -> None:
+        """Execuções consecutivas de seed_e2e são idempotentes sob fail-closed."""
+        call_command("seed_e2e")
+        call_command("seed_e2e")
+
+        assert User.objects.filter(email="planner@example.com").count() == 1
+        planner = User.objects.get(email="planner@example.com")
+        company = planner.company
+
+        with tenant_context(company):
+            assert Wedding.objects.filter(company=company).count() == 2
+            assert Supplier.objects.filter(company=company).count() == 1
+            assert Budget.objects.filter(company=company).count() == 1
+            assert Contract.objects.filter(company=company).count() == 1
+            assert Expense.objects.filter(company=company).count() == 1
+            assert Installment.objects.filter(company=company).count() == 3
+            assert Task.objects.filter(wedding__company=company).count() == 5
+            assert Event.objects.filter(wedding__company=company).count() == 4
+
+        assert get_current_tenant_id() is None
+        assert is_tenant_bypass_active() is False
