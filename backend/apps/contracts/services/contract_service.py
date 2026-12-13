@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, cast
 from uuid import UUID
 
+import sentry_sdk
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -62,6 +63,22 @@ def _sanitize_filename(filename: str) -> str:
     return sanitized
 
 
+def _schedule_storage_delete(storage: Any, file_name: str) -> None:
+    """Agenda remoção de arquivo no storage pós-commit sem propagar falha de I/O."""
+
+    def _delete_detached_file() -> None:
+        try:
+            storage.delete(file_name)
+        except Exception as exc:
+            logger.exception(
+                "Falha ao remover arquivo órfão '%s' do storage pós-commit.",
+                file_name,
+            )
+            sentry_sdk.capture_exception(exc)
+
+    transaction.on_commit(_delete_detached_file)
+
+
 class ContractService:
     """Camada de serviço para gestão e ciclo de vida de contratos unificados."""
 
@@ -90,15 +107,43 @@ class ContractService:
             or "\x00" in key
             or "\\" in key
             or key.startswith("/")
-            or not key.startswith(expected_prefix)
             or len(parts) < 3
+            or parts[0] != "contracts"
             or any(part in {"", ".", ".."} for part in parts)
         ):
             raise BusinessRuleViolation(
                 detail="Chave de arquivo inválida para esta organização.",
                 code="invalid_storage_key",
             )
-        return key
+
+        if key.startswith(expected_prefix):
+            return key
+
+        # TODO(#497): Remover fallback de chaves R2 legadas
+        # (contracts/{wedding.uuid}/...) após migração dos anexos antigos.
+        try:
+            legacy_wedding_uuid = UUID(parts[1])
+        except ValueError:
+            legacy_wedding_uuid = None
+
+        if (
+            legacy_wedding_uuid is not None
+            and Wedding.objects.for_tenant(company)
+            .filter(uuid=legacy_wedding_uuid)
+            .exists()
+        ):
+            logger.warning(
+                "Chave R2 legada aceita para company_id=%s wedding_uuid=%s "
+                "(remover conforme #497).",
+                company.id,
+                legacy_wedding_uuid,
+            )
+            return key
+
+        raise BusinessRuleViolation(
+            detail="Chave de arquivo inválida para esta organização.",
+            code="invalid_storage_key",
+        )
 
     @classmethod
     def get_storage_client(cls) -> StorageService:
@@ -712,13 +757,7 @@ class ContractService:
         instance.detach_file()
         instance.save(update_fields=["pdf_file", "updated_at"])
         if old_storage is not None and old_name:
-            storage_ref = old_storage
-            file_name = old_name
-
-            def _delete_detached_file() -> None:
-                storage_ref.delete(file_name)
-
-            transaction.on_commit(_delete_detached_file)
+            _schedule_storage_delete(old_storage, old_name)
         return instance
 
     @staticmethod
@@ -862,11 +901,5 @@ class ContractService:
         contract.detach_file()
         contract.save(update_fields=["pdf_file", "updated_at"])
         if old_storage is not None and old_name:
-            storage_ref = old_storage
-            file_name = old_name
-
-            def _delete_detached_file() -> None:
-                storage_ref.delete(file_name)
-
-            transaction.on_commit(_delete_detached_file)
+            _schedule_storage_delete(old_storage, old_name)
         logger.info("Arquivo removido do contrato uuid=%s", uuid)

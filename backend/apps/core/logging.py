@@ -37,6 +37,8 @@ def mask_email(email: str) -> str:
     if not email or "@" not in email:
         return "***"
     name, domain = email.split("@", 1)
+    if not name:
+        return f"***@{domain}"
     if len(name) <= 2:
         masked_name = name[0] + "*"
     else:

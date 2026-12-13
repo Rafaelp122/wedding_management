@@ -431,3 +431,26 @@ class TestNotifyDueTasksCommand:
         call_command("notify_due_tasks", "--company-id=999999", stdout=out)
 
         assert "Empresa com ID 999999 não encontrada." in out.getvalue()
+
+    @patch("apps.scheduler.services.tasks.send_notification_async")
+    def test_notify_due_tasks_skips_explicit_inactive_company(
+        self, mock_send: Any, user: Any
+    ) -> None:
+        """Empresa explícita inativa retorna 0 sem disparar notificações."""
+        wedding: Any = WeddingFactory(company=user.company)
+        TaskFactory(
+            wedding=wedding,
+            company=user.company,
+            is_completed=False,
+            due_date=FIXED_TODAY - timedelta(days=1),
+        )
+        user.company.is_active = False
+        user.company.save(update_fields=["is_active", "updated_at"])
+
+        notified_count = TaskService.notify_due_tasks(
+            company=user.company,
+            today=FIXED_TODAY,
+        )
+
+        assert notified_count == 0
+        mock_send.assert_not_called()

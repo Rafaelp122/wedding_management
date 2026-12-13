@@ -1084,3 +1084,13 @@ class TestInstallmentServiceAdjust:
         assert updated_count >= 1
         assert active_inst.status == Installment.StatusChoices.OVERDUE
         assert inactive_inst.status == Installment.StatusChoices.PENDING
+
+        assert (
+            InstallmentService.mark_overdue_installments(
+                company=inactive_user.company,
+                today=date.today() + timedelta(days=30),
+            )
+            == 0
+        )
+        inactive_inst.refresh_from_db()
+        assert inactive_inst.status == Installment.StatusChoices.PENDING

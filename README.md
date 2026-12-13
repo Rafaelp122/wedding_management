@@ -68,7 +68,7 @@ Construída sob a metodologia **Diátaxis** e o modelo de **Notas Atômicas (Zet
 | **Landing Page Comercial**| Astro 7.1 · React 19 Islands · Tailwind CSS v4 | Portal institucional público de alta conversão com Static Site Generation (SSG) e SEO otimizado. |
 | **Persistência de Dados** | Neon Serverless PostgreSQL (`psycopg 3`) | Banco relacional escalável com isolamento lógico multi-tenant. |
 | **Armazenamento de PDFs** | Cloudflare R2 (S3-Compatible API) | Armazenamento de arquivos anexos com transferência direta e custo zero de egress. |
-| **Tarefas & Workers** | Huey · Redis/Valkey · GCP Cloud Scheduler | Filas assíncronas em segundo plano e cron tasks automatizadas via OIDC. |
+| **Tarefas & Cache** | Django Tasks (`ImmediateBackend`) · Redis/Valkey · Cloud Scheduler | Despacho pós-commit via `django.tasks`, cache distribuído e crons via OIDC. |
 | **Infraestrutura & IaC** | Terraform 1.10+ · GCP Cloud Run · GitHub Actions | Infraestrutura como código declarativa e esteiras automatizadas de GitOps. |
 | **Qualidade & Testes** | Pytest · Vitest · Playwright E2E · Ruff · Mypy | Pirâmide completa de testes unitários, integração e automação ponta a ponta. |
 

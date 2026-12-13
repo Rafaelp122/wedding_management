@@ -3,11 +3,13 @@ import logging
 from typing import cast
 
 from django.contrib.auth import authenticate
+from ninja_jwt.exceptions import InvalidToken, TokenError
 from ninja_jwt.schema import (
     TokenRefreshInputSchema,
     TokenRefreshOutputSchema,
     TokenVerifyInputSchema,
 )
+from ninja_jwt.settings import api_settings
 from ninja_jwt.tokens import RefreshToken
 
 from apps.core.exceptions import AccountLockedError, AuthenticationFailedError
@@ -161,9 +163,39 @@ class TokenService:
         Raises:
             HttpError: Se o refresh token for inválido, estiver expirado ou
                 constar na blacklist.
+            AuthenticationFailedError: Se o usuário ou a empresa estiverem inativos.
         """
         token_fp = hashlib.sha256(refresh_token.encode()).hexdigest()[:12]
         logger.info(f"Tentativa de refresh de token (fp={token_fp})")
+
+        try:
+            parsed_refresh = RefreshToken(refresh_token)
+        except TokenError as exc:
+            raise InvalidToken(str(exc)) from exc
+
+        from apps.users.models import User
+
+        user_id = parsed_refresh.get(api_settings.USER_ID_CLAIM)
+        user = (
+            User.objects.select_related("company")
+            .filter(**{api_settings.USER_ID_FIELD: user_id})
+            .first()
+        )
+        company = getattr(user, "company", None) if user is not None else None
+        if (
+            user is None
+            or not user.is_active
+            or company is None
+            or not company.is_active
+        ):
+            logger.warning(
+                f"Tentativa de refresh bloqueada para usuário/empresa inativa (fp={token_fp})"
+            )
+            raise AuthenticationFailedError(
+                "Credenciais inválidas ou conta desativada.",
+                code="invalid_credentials",
+            )
+
         schema = TokenRefreshInputSchema(refresh=refresh_token)
         result = schema.to_response_schema()  # type: ignore[no-untyped-call]
         logger.info(f"Token refresh bem-sucedido (fp={token_fp})")

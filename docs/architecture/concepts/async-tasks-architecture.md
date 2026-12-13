@@ -67,11 +67,11 @@ sequenceDiagram
 
 ## 3. Matriz Multi-Ambiente de Execução
 
-| Ambiente | Backend de Execução (`TASKS["default"]`) | Fila de Mensagens / Broker | Mecanismo de Worker |
+| Ambiente | Backend de Execução (`TASKS["default"]`) | Cache / Broker | Mecanismo de Execução |
 | :--- | :--- | :--- | :--- |
-| **Desenvolvimento Local** | `HueyTasksBackend` | Valkey 8 / Redis (`db=0`) | Container dedicado (`python manage.py run_huey`) |
+| **Desenvolvimento Local** | `ImmediateBackend` | Valkey 8 / Redis (`db=1` cache) | Execução síncrona pós-commit no processo Django |
 | **Testes (Pytest)** | `ImmediateBackend` | Memória local do processo | Execução síncrona imediata no mesmo thread |
-| **Produção (Cloud Run)** | `CloudTasksBackend` / `DatabaseBackend` | On-Demand HTTP / Cloud Tasks | Disparo via GCP Cloud Scheduler com OIDC |
+| **Produção (Cloud Run)** | `ImmediateBackend` (evolutivo para `CloudTasksBackend` / `DatabaseBackend`) | On-Demand HTTP / Cloud Tasks | Disparo via `transaction.on_commit` + GCP Cloud Scheduler com OIDC |
 
 ---
 

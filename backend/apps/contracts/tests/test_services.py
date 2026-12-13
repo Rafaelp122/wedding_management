@@ -503,3 +503,56 @@ class TestContractStorageSecurity:
         ):
             ContractService.delete_file(company=user.company, uuid=contract.uuid)
         mock_delete.assert_called_once_with(second_key)
+
+    def test_storage_key_accepts_legacy_own_wedding_prefix_and_rejects_other_tenant(
+        self,
+        user: Any,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Fallback legado #497 aceita contracts/{own_wedding_uuid}/... e barra outro tenant."""
+        own_wedding = cast(Wedding, WeddingFactory(company=user.company))
+        other_wedding = cast(Wedding, WeddingFactory())
+
+        legacy_key = f"contracts/{own_wedding.uuid}/legacy-id/doc.pdf"
+        with caplog.at_level("WARNING"):
+            assert ContractService.validate_storage_key(user.company, legacy_key) == (
+                legacy_key
+            )
+        assert "Chave R2 legada aceita" in caplog.text
+
+        other_legacy_key = f"contracts/{other_wedding.uuid}/legacy-id/doc.pdf"
+        with pytest.raises(BusinessRuleViolation) as exc_info:
+            ContractService.validate_storage_key(user.company, other_legacy_key)
+        assert exc_info.value.code == "invalid_storage_key"
+
+    def test_on_commit_storage_delete_failure_is_captured_without_raising(
+        self,
+        user: Any,
+        django_capture_on_commit_callbacks: Any,
+    ) -> None:
+        """Falha transitória do storage pós-commit deve ser logada sem quebrar o commit."""
+        wedding = cast(Wedding, WeddingFactory(company=user.company))
+        valid_key = f"contracts/{user.company.uuid}/{wedding.uuid}/doc-err.pdf"
+        contract = ContractFactory(company=user.company, wedding=wedding)
+        ContractService.upload_file(
+            company=user.company, instance=contract, pdf_file_key=valid_key
+        )
+        contract.refresh_from_db()
+
+        with (
+            patch.object(
+                contract.pdf_file.storage,
+                "delete",
+                side_effect=RuntimeError("R2 unavailable"),
+            ) as mock_delete,
+            patch(
+                "apps.contracts.services.contract_service.sentry_sdk.capture_exception"
+            ) as mock_sentry,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            ContractService.detach_file(company=user.company, instance=contract)
+
+        mock_delete.assert_called_once_with(valid_key)
+        mock_sentry.assert_called_once()
+        contract.refresh_from_db()
+        assert not contract.pdf_file

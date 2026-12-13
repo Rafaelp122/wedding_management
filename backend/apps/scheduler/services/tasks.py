@@ -240,6 +240,8 @@ class TaskService:
         threshold_date = today + timedelta(days=days_threshold)
         tasks: QuerySet[Task]
         if company is not None:
+            if not company.is_active:
+                return 0
             tasks = Task.objects.for_tenant(company).filter(
                 is_completed=False,
                 due_date__isnull=False,

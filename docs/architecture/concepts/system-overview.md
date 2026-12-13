@@ -55,6 +55,6 @@ graph TD
 | **Landing Page** | Astro + React Islands | `Astro ^7.1.1`, `@astrojs/react ^6.0.2` | Vitrine comercial estática com carregamento instantâneo e SEO otimizado. |
 | **Contratos e API Client**| Orval + TanStack Query | `Orval ^8.24.0`, `Query ^5.101.4` | Geração automática de hooks TypeScript e tipos a partir do OpenAPI 3.1. |
 | **Formulários** | `react-hook-form` + `zod` | `RHF ^7.85.0`, `Zod ^4.4.3` | Validação de schemas no cliente alinhada com as mensagens da API. |
-| **Tarefas & Workers** | Huey + Redis/Valkey | `huey >=2.5.0`, `redis >=5.0.0` | Filas assíncronas e agendamento de tarefas em background. |
+| **Tarefas & Cache** | Django Tasks (`ImmediateBackend`) + Redis/Valkey | `Django >=6.0.8`, `redis >=5.0.0` | Tarefas desacopladas pós-commit via `django.tasks` e cache distribuído com Valkey/Redis. |
 | **Armazenamento de Arquivos**| Cloudflare R2 (S3 API) | `django-storages >=1.14.6`, `boto3 >=1.43` | Armazenamento de contratos PDF com custo zero de egresso (ADR-003, ADR-004). |
 | **Infraestrutura Serverless**| Google Cloud Run + Terraform | Terraform `>=1.10`, Cloud Run | Hospedagem serverless com escala a zero e infraestrutura como código declarativa. |

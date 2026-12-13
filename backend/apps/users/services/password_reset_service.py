@@ -58,7 +58,9 @@ class PasswordResetService:
         email_normalized = email.strip().lower()
         masked = mask_email(email_normalized)
         user = User.objects.filter(
-            email__iexact=email_normalized, is_active=True
+            email__iexact=email_normalized,
+            is_active=True,
+            company__is_active=True,
         ).first()
 
         if not user:
@@ -94,12 +96,19 @@ class PasswordResetService:
 
         try:
             uid_decoded = urlsafe_base64_decode(uid).decode("utf-8")
-            user = User.objects.get(uuid=uid_decoded)
+            user = User.objects.select_related("company").get(uuid=uid_decoded)
         except (ValueError, TypeError, User.DoesNotExist, UnicodeDecodeError) as err:
             raise ApplicationError(
                 detail="Link de redefinição de senha inválido ou expirado.",
                 code="invalid_token",
             ) from err
+
+        company = getattr(user, "company", None)
+        if not user.is_active or company is None or not company.is_active:
+            raise ApplicationError(
+                detail="Link de redefinição de senha inválido ou expirado.",
+                code="invalid_token",
+            )
 
         if not default_token_generator.check_token(user, token):
             raise ApplicationError(

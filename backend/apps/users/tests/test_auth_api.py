@@ -14,11 +14,14 @@ Cobre:
 from typing import Any, cast
 
 import pytest
+from ninja_jwt.exceptions import AuthenticationFailed, InvalidToken
+from ninja_jwt.settings import api_settings
 
 from apps.core.exceptions import AuthenticationFailedError
 from apps.core.services.social_auth.base import OAuthUserInfo
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory
+from apps.users.auth import TenantJWTAuth
 from apps.users.models import User
 from apps.users.services.google_auth_service import GoogleAuthService
 from apps.users.services.token_service import TokenService
@@ -190,3 +193,55 @@ def test_inactive_company_rejected_by_jwt_token_and_google_auth(client: Any) -> 
             "fake-google-token", provider=provider
         )
     assert google_exc.value.code == "invalid_credentials"
+
+    refresh_resp = client.post(
+        "/api/v1/auth/refresh/",
+        {"refresh": tokens.refresh},
+        content_type="application/json",
+    )
+    assert refresh_resp.status_code == 401
+    assert refresh_resp.json()["code"] == "invalid_credentials"
+
+
+def test_refresh_rejects_inactive_user(client: Any) -> None:
+    """Refresh deve bloquear emissão de novos tokens quando user.is_active=False."""
+    user = cast(
+        User,
+        UserFactory(
+            email="inactive.refresh@example.com",
+            is_active=True,
+            is_email_verified=True,
+        ),
+    )
+    tokens = TokenService.obtain(user.email, "password123")
+    user.is_active = False
+    user.save(update_fields=["is_active", "updated_at"])
+
+    response = client.post(
+        "/api/v1/auth/refresh/",
+        {"refresh": tokens.refresh},
+        content_type="application/json",
+    )
+    assert response.status_code == 401
+    assert response.json()["code"] == "invalid_credentials"
+
+
+def test_tenant_jwt_auth_get_user_error_branches() -> None:
+    """Cobre validações de claim ausente, usuário inexistente e usuário inativo."""
+    auth = TenantJWTAuth()
+
+    with pytest.raises(InvalidToken):
+        auth.get_user({})
+
+    with pytest.raises(AuthenticationFailed):
+        auth.get_user({api_settings.USER_ID_CLAIM: 999999999})
+
+    inactive_user = cast(User, UserFactory(is_active=False))
+    with pytest.raises(AuthenticationFailed):
+        auth.get_user(
+            {
+                api_settings.USER_ID_CLAIM: getattr(
+                    inactive_user, api_settings.USER_ID_FIELD
+                )
+            }
+        )

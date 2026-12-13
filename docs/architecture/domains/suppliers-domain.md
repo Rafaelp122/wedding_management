@@ -75,17 +75,17 @@ erDiagram
 
 O módulo segue o padrão **Rich Domain Model & Service Layer (ADR-030)**:
 
-### Backend (`backend/apps/contracts/`)
+### Backend (`backend/apps/suppliers/`)
 - **Modelos de Domínio:**
   - `Supplier`: Encapsula atributos cadastrais, sanitização em `clean_fields()` e validação via `RegexValidator` no modelo.
-- **Service Layer (`services/supplier_service.py`):**
+- **Service Layer (`services.py`):**
   - `SupplierService.create(company, payload)`: Orquestra persistência atômica e higienização.
   - `SupplierService.update(company, supplier, payload)`: Atualização parcial segura respeitando multi-tenancy.
   - `SupplierService.delete(company, supplier)`: Exclusão com proteção referencial.
-- **Seletores CQRS (`selectors/supplier_selectors.py`):**
+- **Seletores CQRS (`selectors.py`):**
   - `supplier_list_selector(company, active_only=False)`: Retorna queryset lazy filtrado por empresa.
   - `supplier_get_selector(company, uuid)`: Recupera fornecedor por UUID público garantindo tenant ownership.
-- **Schemas Pydantic (`schemas/supplier.py`):**
+- **Schemas Pydantic (`schemas.py`):**
   - `SupplierIn`, `SupplierPatchIn`, `SupplierOut` com `str_strip_whitespace=True` e validadores de campo para regex de CNPJ e URL de website.
 
 ### Frontend (`frontend/src/features/logistics/components/suppliers/`)
@@ -99,7 +99,7 @@ O módulo segue o padrão **Rich Domain Model & Service Layer (ADR-030)**:
 
 O módulo de fornecedores expõe serviços e seletores para outros contextos:
 
-- `apps.contracts.selectors.supplier_get_selector`: Utilizado pelo módulo de contratos para associar parceiros homologados a minutas jurídicas.
+- `apps.suppliers.selectors.supplier_get_selector`: Utilizado diretamente ou via interfaces de domínio pelo módulo de contratos para associar parceiros homologados a minutas jurídicas.
 - `apps.logistics`: Vinculação de `SupplyItem` no estágio de cotação/negociação (`EM_NEGOCIACAO`).
 
 ---

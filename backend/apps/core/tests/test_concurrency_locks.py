@@ -14,12 +14,15 @@ from django.db import connection
 from django.db.models import QuerySet
 from django.test.utils import CaptureQueriesContext
 
+from apps.core.exceptions import BusinessRuleViolation
 from apps.finances.models import Budget, BudgetCategory, Installment
 from apps.finances.schemas import (
     BudgetCategoryIn,
     BudgetCategoryPatchIn,
     BudgetPatchIn,
     ExpenseIn,
+    InstallmentAdjustIn,
+    InstallmentPatchIn,
 )
 from apps.finances.services.budget_category_service import BudgetCategoryService
 from apps.finances.services.budget_service import BudgetService
@@ -209,3 +212,78 @@ class TestConcurrencyLocks:
 
         assert paid_installment.status == Installment.StatusChoices.PAID
         assert paid_installment.paid_date is not None
+
+    def test_installment_mark_and_unmark_invoke_select_for_update(
+        self, mocker: Any
+    ) -> None:
+        """mark_as_paid e unmark_as_paid devem adquirir select_for_update na Expense."""
+        company = cast(Company, CompanyFactory())
+        wedding = cast(Wedding, WeddingFactory(company=company))
+        category = cast(
+            BudgetCategory,
+            BudgetCategoryFactory(company=company, wedding=wedding),
+        )
+        expense = ExpenseService.create(
+            company=company,
+            payload=ExpenseIn(
+                category=category.uuid,
+                name="Decoracao",
+                actual_amount=Decimal("1000.00"),
+                estimated_amount=Decimal("1000.00"),
+                num_installments=1,
+            ),
+        )
+        installment = expense.installments.first()
+        assert installment is not None
+
+        spy = mocker.spy(QuerySet, "select_for_update")
+        InstallmentService.mark_as_paid(company=company, instance=installment)
+        assert spy.called
+
+        spy.reset_mock()
+        InstallmentService.unmark_as_paid(company=company, instance=installment)
+        assert spy.called
+
+    def test_installment_adjust_and_update_reject_stale_paid_instance(self) -> None:
+        """Leitura stale em memória não pode violar imutabilidade após lock."""
+        company = cast(Company, CompanyFactory())
+        wedding = cast(Wedding, WeddingFactory(company=company))
+        category = cast(
+            BudgetCategory,
+            BudgetCategoryFactory(company=company, wedding=wedding),
+        )
+        expense = ExpenseService.create(
+            company=company,
+            payload=ExpenseIn(
+                category=category.uuid,
+                name="Fotografia",
+                actual_amount=Decimal("1000.00"),
+                estimated_amount=Decimal("1000.00"),
+                num_installments=1,
+            ),
+        )
+        stale_inst = expense.installments.first()
+        assert stale_inst is not None
+        assert stale_inst.status == Installment.StatusChoices.PENDING
+
+        # Simula transação concorrente que quitou a parcela antes deste lock
+        Installment.objects.filter(pk=stale_inst.pk).update(
+            status=Installment.StatusChoices.PAID
+        )
+
+        with pytest.raises(BusinessRuleViolation) as exc_adjust:
+            InstallmentService.adjust(
+                company=company,
+                instance=stale_inst,
+                payload=InstallmentAdjustIn(amount=Decimal("900.00")),
+            )
+        assert exc_adjust.value.code == "adjustment_on_paid_installment"
+
+        stale_inst.status = Installment.StatusChoices.PENDING
+        with pytest.raises(BusinessRuleViolation) as exc_update:
+            InstallmentService.update(
+                company=company,
+                instance=stale_inst,
+                payload=InstallmentPatchIn(amount=Decimal("900.00")),
+            )
+        assert exc_update.value.code == "paid_installment_immutable"

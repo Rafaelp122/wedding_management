@@ -9,6 +9,7 @@ from django.db import connection, transaction
 from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
+    ObjectNotFoundError,
 )
 from apps.core.shortcuts import resolve_tenant_resource
 from apps.core.tenant import validate_tenant_ownership
@@ -23,6 +24,26 @@ from apps.tenants.models import Company
 
 
 logger = logging.getLogger(__name__)
+
+
+def _lock_expense_and_refresh_installment(
+    company: Company, instance: Installment
+) -> Expense:
+    """Adquire trava pessimista na despesa pai e recarrega parcela e despesa."""
+    locked_expense = (
+        Expense.objects.for_tenant(company)
+        .select_for_update()
+        .get(pk=instance.expense_id)
+    )
+    try:
+        instance.refresh_from_db()
+    except Installment.DoesNotExist as exc:
+        raise ObjectNotFoundError(
+            detail="Parcela não encontrada ou acesso negado.",
+            code="installment_not_found_or_denied",
+        ) from exc
+    instance.expense = locked_expense
+    return locked_expense
 
 
 class InstallmentService:
@@ -147,9 +168,11 @@ class InstallmentService:
             detail="Despesa não encontrada ou acesso negado.",
             code="expense_not_found_or_denied",
         )
-        Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
+        locked_expense = (
+            Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
+        )
 
-        if expense.has_paid_installments:
+        if locked_expense.has_paid_installments:
             raise BusinessRuleViolation(
                 detail=(
                     "Não é possível alterar o número de parcelas — existem "
@@ -199,6 +222,7 @@ class InstallmentService:
             code="expense_not_found_or_denied",
         )
         Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
+        expense.refresh_from_db()
 
         # 2. Injeção de Contexto e Instanciação
         installment = Installment(
@@ -258,9 +282,7 @@ class InstallmentService:
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        Expense.objects.for_tenant(company).select_for_update().get(
-            pk=instance.expense_id
-        )
+        _lock_expense_and_refresh_installment(company, instance)
         logger.info(
             f"Atualizando Parcela uuid={instance.uuid} por company_id={company.id}"
         )
@@ -335,6 +357,7 @@ class InstallmentService:
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
+        _lock_expense_and_refresh_installment(company, instance)
         instance.mark_as_paid(paid_date=date.today())
         instance.save(update_fields=["status", "paid_date", "updated_at"])
 
@@ -379,6 +402,7 @@ class InstallmentService:
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
+        _lock_expense_and_refresh_installment(company, instance)
         instance.unmark_as_paid()
         instance.save(update_fields=["status", "paid_date", "updated_at"])
 
@@ -426,9 +450,7 @@ class InstallmentService:
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        Expense.objects.for_tenant(company).select_for_update().get(
-            pk=instance.expense_id
-        )
+        _lock_expense_and_refresh_installment(company, instance)
         if instance.status == Installment.StatusChoices.PAID:
             raise BusinessRuleViolation(
                 detail="Não é possível ajustar uma parcela já marcada como paga. "
@@ -488,9 +510,7 @@ class InstallmentService:
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        Expense.objects.for_tenant(company).select_for_update().get(
-            pk=instance.expense_id
-        )
+        _lock_expense_and_refresh_installment(company, instance)
         logger.info(
             f"Tentativa de deleção da Parcela uuid={instance.uuid} "
             f"por company_id={company.id}"
@@ -542,6 +562,8 @@ class InstallmentService:
             today = date.today()
 
         if company is not None:
+            if not company.is_active:
+                return 0
             company_ids = [company.id]
         else:
             company_ids = list(

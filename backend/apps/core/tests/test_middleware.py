@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 from django.http import HttpRequest, HttpResponse
 
-from apps.core.logging import get_request_id
+from apps.core.logging import get_request_id, mask_email
 from apps.core.middleware import RequestIDMiddleware
 
 
@@ -97,3 +97,16 @@ class TestRequestIDMiddleware:
             middleware(request)
 
         assert get_request_id() == "system"
+
+    @pytest.mark.parametrize(
+        ("raw_email", "expected"),
+        [
+            ("@dominio.com", "***@dominio.com"),
+            ("", "***"),
+            ("sem-arroba", "***"),
+            ("ab@dominio.com", "a*@dominio.com"),
+            ("rafael@dominio.com", "r****l@dominio.com"),
+        ],
+    )
+    def test_mask_email_edge_cases(self, raw_email: str, expected: str) -> None:
+        assert mask_email(raw_email) == expected

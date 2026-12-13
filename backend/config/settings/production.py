@@ -3,6 +3,7 @@ Production settings: DEBUG=False, security hardening, JSON logging.
 """
 
 import logging
+from urllib.parse import urlsplit, urlunsplit
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
@@ -154,13 +155,22 @@ STORAGES = {
     },
 }
 
+
 # --- Cache Configuration (Redis for production) ---
+def _build_redis_cache_location(redis_url: str, default_db: int = 1) -> str:
+    parsed = urlsplit(redis_url)
+    path = parsed.path if parsed.path not in {"", "/"} else f"/{default_db}"
+    return urlunsplit(
+        (parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment)
+    )
+
+
 _prod_redis_url = env("REDIS_URL", default="")
 if _prod_redis_url:
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
-            "LOCATION": f"{_prod_redis_url.rstrip('/')}/1",
+            "LOCATION": _build_redis_cache_location(_prod_redis_url),
         }
     }
 elif env("REDIS_HOST", default=""):
