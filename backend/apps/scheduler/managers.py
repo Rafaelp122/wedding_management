@@ -6,38 +6,18 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import TYPE_CHECKING
-from uuid import UUID
 
 from django.db import models
 
-from apps.tenants.managers import TenantQuerySet
+from apps.tenants.managers import TenantManager, WeddingOwnedQuerySet
 
 
 if TYPE_CHECKING:
     from apps.scheduler.models import Event, Task  # noqa: F401
-    from apps.weddings.models import Wedding
 
 
-class TaskQuerySet(TenantQuerySet["Task"]):
+class TaskQuerySet(WeddingOwnedQuerySet["Task"]):
     """QuerySet customizado para Task com métodos encadeáveis."""
-
-    def for_wedding(
-        self, wedding_id_or_instance: Wedding | UUID | str | int
-    ) -> TaskQuerySet:
-        """
-        Filtra tarefas pertencentes a um casamento específico.
-
-        Args:
-            wedding_id_or_instance: Instância de Wedding, UUID, string ou id numérico.
-
-        Returns:
-            TaskQuerySet filtrado pelo casamento.
-        """
-        if hasattr(wedding_id_or_instance, "_meta"):
-            return self.filter(wedding=wedding_id_or_instance)  # type: ignore[misc]
-        if isinstance(wedding_id_or_instance, int):
-            return self.filter(wedding_id=wedding_id_or_instance)
-        return self.filter(wedding__uuid=wedding_id_or_instance)
 
     def completed(self) -> TaskQuerySet:
         """
@@ -94,26 +74,8 @@ class TaskQuerySet(TenantQuerySet["Task"]):
 ChecklistItemQuerySet = TaskQuerySet
 
 
-class EventQuerySet(TenantQuerySet["Event"]):
+class EventQuerySet(WeddingOwnedQuerySet["Event"]):
     """QuerySet customizado para Event com métodos encadeáveis."""
-
-    def for_wedding(
-        self, wedding_id_or_instance: Wedding | UUID | str | int
-    ) -> EventQuerySet:
-        """
-        Filtra eventos pertencentes a um casamento específico.
-
-        Args:
-            wedding_id_or_instance: Instância de Wedding, UUID, string ou id numérico.
-
-        Returns:
-            EventQuerySet filtrado pelo casamento.
-        """
-        if hasattr(wedding_id_or_instance, "_meta"):
-            return self.filter(wedding=wedding_id_or_instance)  # type: ignore[misc]
-        if isinstance(wedding_id_or_instance, int):
-            return self.filter(wedding_id=wedding_id_or_instance)
-        return self.filter(wedding__uuid=wedding_id_or_instance)
 
     def chronological(self) -> EventQuerySet:
         """
@@ -163,3 +125,7 @@ class EventQuerySet(TenantQuerySet["Event"]):
             EventQuerySet filtrado pelo tipo.
         """
         return self.filter(event_type=event_type)
+
+
+TaskManager = TenantManager.from_queryset(TaskQuerySet)
+EventManager = TenantManager.from_queryset(EventQuerySet)

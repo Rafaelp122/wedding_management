@@ -26,6 +26,7 @@ STORAGE_PROVIDER = env("STORAGE_PROVIDER", default="R2")
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 
 ENABLE_DJANGO_ADMIN = env.bool("ENABLE_DJANGO_ADMIN", default=False)
+TENANCY_FAIL_CLOSED = env.bool("TENANCY_FAIL_CLOSED", default=False)
 
 INSTALLED_APPS = [
     *(
@@ -65,6 +66,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "apps.core.middleware.RequestIDMiddleware",
+    "apps.tenants.middleware.TenantContextCleanupMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

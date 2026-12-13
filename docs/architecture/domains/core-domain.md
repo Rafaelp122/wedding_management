@@ -27,7 +27,6 @@ classDiagram
         +DateTimeField created_at
         +DateTimeField updated_at
         +save(skip_clean=False)
-        +get_by_uuid(uuid_value)
     }
 
     class TenantModel {

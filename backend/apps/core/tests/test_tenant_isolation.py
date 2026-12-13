@@ -16,8 +16,10 @@ import factory
 import pytest
 from django.db import models
 
-from apps.contracts.models import Contract
-from apps.contracts.tests.factories import SupplierFactory
+from apps.clients.models import Client
+from apps.clients.tests.factories import ClientFactory
+from apps.contracts.models import Contract, ContractAddendum
+from apps.contracts.tests.factories import ContractAddendumFactory, SupplierFactory
 from apps.core.tests.base import BaseTenantIsolationTest
 from apps.finances.models import Budget, BudgetCategory, Expense, Installment
 from apps.finances.tests.factories import (
@@ -31,11 +33,13 @@ from apps.logistics.tests.factories import (
     ContractFactory,
     ItemFactory,
 )
+from apps.notifications.models import Notification
+from apps.notifications.tests.factories import NotificationFactory
 from apps.scheduler.models import Event, Task
 from apps.scheduler.tests.factories import EventFactory, TaskFactory
 from apps.suppliers.models import Supplier
-from apps.weddings.models import Wedding
-from apps.weddings.tests.factories import WeddingFactory
+from apps.weddings.models import Wedding, WeddingClient
+from apps.weddings.tests.factories import WeddingClientFactory, WeddingFactory
 
 
 @pytest.mark.django_db
@@ -43,23 +47,27 @@ class TestTenantIsolation(BaseTenantIsolationTest):
     """
     Testes concretos e parametrizados de isolamento multi-tenant.
 
-    Aplica as asserções reutilizáveis da BaseTenantIsolationTest sobre os modelos
-    das quatro áreas funcionais do sistema.
+    Aplica as asserções reutilizáveis da BaseTenantIsolationTest sobre todos os
+    modelos concretos vinculados a TenantModel no sistema.
     """
 
     @pytest.mark.parametrize(
         "model_cls,factory_cls",
         [
+            (Client, ClientFactory),
             (Wedding, WeddingFactory),
+            (WeddingClient, WeddingClientFactory),
             (Budget, BudgetFactory),
             (BudgetCategory, BudgetCategoryFactory),
             (Expense, ExpenseFactory),
             (Installment, InstallmentFactory),
             (Supplier, SupplierFactory),
             (Contract, ContractFactory),
+            (ContractAddendum, ContractAddendumFactory),
             (LogisticsItem, ItemFactory),
             (Event, EventFactory),
             (Task, TaskFactory),
+            (Notification, NotificationFactory),
         ],
     )
     def test_model_tenant_isolation(

@@ -81,14 +81,14 @@ class ContractSummarySelector:
 
         return qs.annotate(
             expense_id=Subquery(
-                Expense.objects.filter(
+                Expense.unscoped.filter(
                     company=OuterRef("company"),
                     contract=OuterRef("pk"),
                 ).values("uuid")[:1]
             ),
             total_paid=Coalesce(
                 Subquery(
-                    Installment.objects.filter(
+                    Installment.unscoped.filter(
                         company=OuterRef("company"),
                         expense__contract=OuterRef("pk"),
                         status=Installment.StatusChoices.PAID,

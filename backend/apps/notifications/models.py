@@ -5,9 +5,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.models import BaseModel
-from apps.notifications.managers import NotificationQuerySet
-from apps.tenants.models import Company
+from apps.notifications.managers import NotificationManager
+from apps.tenants.models import TenantModel
 
 
 class NotificationType(models.TextChoices):
@@ -29,15 +28,9 @@ class NotificationTargetType(models.TextChoices):
     GENERAL = "general", _("Geral")
 
 
-class Notification(BaseModel):
+class Notification(TenantModel):
     """Modelo de Notificação In-App vinculada ao tenant e usuário."""
 
-    company = models.ForeignKey(
-        Company,
-        on_delete=models.CASCADE,
-        related_name="notifications",
-        verbose_name=_("Empresa"),
-    )
     user = models.ForeignKey(
         "users.User",
         on_delete=models.CASCADE,
@@ -70,14 +63,16 @@ class Notification(BaseModel):
     link = models.CharField(_("Link"), max_length=500, blank=True, default="")
     read_at = models.DateTimeField(_("Lida em"), null=True, blank=True)
 
-    objects = NotificationQuerySet.as_manager()
+    objects = NotificationManager()  # type: ignore[misc]
 
     class Meta:
+        base_manager_name = "unscoped"
         verbose_name = _("Notificação")
         verbose_name_plural = _("Notificações")
         ordering = ["-created_at"]
         db_table = "notifications"
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "user", "is_read"]),
         ]
 

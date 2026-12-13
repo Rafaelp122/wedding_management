@@ -60,11 +60,13 @@ class Budget(TenantModel, WeddingOwnedMixin):
     notes = models.TextField(blank=True, verbose_name="Observações Gerais")
 
     class Meta:
+        base_manager_name = "unscoped"
         app_label = "finances"
         verbose_name = "Orçamento"
         verbose_name_plural = "Orçamentos"
         ordering = ["-created_at"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "wedding"]),
         ]
 

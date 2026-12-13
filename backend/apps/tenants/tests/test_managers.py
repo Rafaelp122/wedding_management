@@ -86,7 +86,8 @@ class TestTenantManager:
         NOTA: Ao adicionar novos modelos TenantModel, inclua-os nesta lista
         para manter o guard de regressão ativo.
         """
-        from apps.contracts.models import Contract
+        from apps.clients.models import Client
+        from apps.contracts.models import Contract, ContractAddendum
         from apps.finances.models import (
             Budget,
             BudgetCategory,
@@ -97,15 +98,18 @@ class TestTenantManager:
         from apps.notifications.models import Notification
         from apps.scheduler.models import Event, Task
         from apps.suppliers.models import Supplier
-        from apps.weddings.models import Wedding
+        from apps.weddings.models import Wedding, WeddingClient
 
         models_with_tenant = [
+            Client,
             Wedding,
+            WeddingClient,
             Budget,
             BudgetCategory,
             Expense,
             Installment,
             Contract,
+            ContractAddendum,
             Item,
             Supplier,
             Event,

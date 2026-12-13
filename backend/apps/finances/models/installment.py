@@ -53,11 +53,13 @@ class Installment(TenantModel, WeddingOwnedMixin):
     notes = models.TextField(blank=True)
 
     class Meta:
+        base_manager_name = "unscoped"
         app_label = "finances"
         # Garante que não existam duas parcelas com o mesmo número para a mesma despesa
         unique_together = [["expense", "installment_number"]]
         ordering = ["due_date"]
         indexes = [
+            *TenantModel.Meta.indexes,
             models.Index(fields=["company", "wedding"]),
             models.Index(fields=["status", "due_date"]),
         ]
@@ -222,13 +224,13 @@ class Installment(TenantModel, WeddingOwnedMixin):
         """Altera status para atrasado caso a data de vencimento tenha passado.
 
         Args:
-            reference_date: Data de referência opcional (padrão: data atual).
+            reference_date: Data de referência opcional para validação de vencimento.
 
         Raises:
             BusinessRuleViolation: Se a data de vencimento ainda não tiver passado.
         """
-        ref_date = reference_date or date.today()
-        if self.due_date >= ref_date:
+        effective_today = reference_date or date.today()
+        if self.due_date >= effective_today:
             raise BusinessRuleViolation(
                 detail=(
                     "Apenas parcelas vencidas podem ter status alterado para atrasado."
