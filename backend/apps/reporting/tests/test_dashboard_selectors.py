@@ -31,6 +31,7 @@ from apps.reporting.selectors import (
     wedding_overview_selector,
 )
 from apps.scheduler.tests.factories import TaskFactory
+from apps.tenants.context import tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.weddings.models import Wedding
@@ -93,7 +94,8 @@ class TestDashboardSelectors:
             total_amount=5000.00,
         )
 
-        summary = dashboard_summary_selector(company=user.company)
+        with tenant_context(user.company):
+            summary = dashboard_summary_selector()
 
         assert summary["overdue_installments_count"] == 1
         assert summary["overdue_installments_amount"] == "1000.00"
@@ -112,7 +114,8 @@ class TestDashboardSelectors:
         assert summary["pending_contracts"][0]["supplier_name"] == supplier.name
 
     def test_dashboard_summary_selector_empty_company(self, user: Any) -> None:
-        summary = dashboard_summary_selector(company=user.company)
+        with tenant_context(user.company):
+            summary = dashboard_summary_selector()
 
         assert summary["pending_installments_7d"] == "0.00"
         assert summary["urgent_tasks_count"] == 0
@@ -140,15 +143,41 @@ class TestDashboardSelectors:
             due_date=today - timedelta(days=1),
         )
 
-        summary = dashboard_summary_selector(company=user.company)
+        with tenant_context(user.company):
+            summary = dashboard_summary_selector()
         assert summary["urgent_tasks_count"] == 0
         assert summary["critical_weddings"] == []
 
+    def test_dashboard_summary_selector_fail_closed_without_context(
+        self, user: Any
+    ) -> None:
+        """Fora de tenant_context, dashboard_summary_selector retorna indicadores zerados."""
+        today = date.today()
+        wedding = WeddingFactory(
+            company=user.company,
+            date=today + timedelta(days=10),
+            status=Wedding.StatusChoices.IN_PROGRESS,
+        )
+        TaskFactory(
+            wedding=wedding,
+            company=user.company,
+            is_completed=False,
+            due_date=today - timedelta(days=1),
+        )
+
+        summary = dashboard_summary_selector()
+        assert summary["pending_installments_7d"] == "0.00"
+        assert summary["urgent_tasks_count"] == 0
+        assert summary["overdue_installments_count"] == 0
+        assert summary["pending_contracts_count"] == 0
+        assert summary["critical_weddings"] == []
+
     def test_dashboard_summary_selector_logs(self, user: Any) -> None:
-        with patch(
-            "apps.reporting.selectors.dashboard_selectors.logger"
-        ) as mock_logger:
-            dashboard_summary_selector(company=user.company)
+        with (
+            patch("apps.reporting.selectors.dashboard_selectors.logger") as mock_logger,
+            tenant_context(user.company),
+        ):
+            dashboard_summary_selector()
 
         mock_logger.info.assert_any_call(
             f"Computando resumo do dashboard para company_id={user.company.id}"
@@ -226,9 +255,8 @@ class TestDashboardSelectors:
             company=user.company,
         )
 
-        overview = wedding_overview_selector(
-            company=user.company, wedding_uuid=wedding.uuid
-        )
+        with tenant_context(user.company):
+            overview = wedding_overview_selector(wedding_uuid=wedding.uuid)
 
         assert overview["days_until_wedding"] == 60
         assert overview["budget_percentage_used"] == 10.0
@@ -249,17 +277,28 @@ class TestDashboardSelectors:
         other_company = CompanyFactory()
         other_wedding = WeddingFactory(company=other_company)
 
+        with (
+            tenant_context(user.company),
+            pytest.raises(ObjectNotFoundError),
+        ):
+            wedding_overview_selector(wedding_uuid=other_wedding.uuid)
+
+    def test_wedding_overview_selector_fail_closed_without_context(
+        self, user: Any
+    ) -> None:
+        """Fora de tenant_context, wedding_overview_selector falha fechado com 404."""
+        wedding = WeddingFactory(company=user.company)
+
         with pytest.raises(ObjectNotFoundError):
-            wedding_overview_selector(
-                company=user.company, wedding_uuid=other_wedding.uuid
-            )
+            wedding_overview_selector(wedding_uuid=wedding.uuid)
 
     def test_wedding_overview_selector_logs(self, user: Any) -> None:
         wedding = WeddingFactory(company=user.company)
-        with patch(
-            "apps.reporting.selectors.dashboard_selectors.logger"
-        ) as mock_logger:
-            wedding_overview_selector(company=user.company, wedding_uuid=wedding.uuid)
+        with (
+            patch("apps.reporting.selectors.dashboard_selectors.logger") as mock_logger,
+            tenant_context(user.company),
+        ):
+            wedding_overview_selector(wedding_uuid=wedding.uuid)
 
         assert any(
             f"uuid={wedding.uuid}" in call[0][0]
@@ -309,9 +348,10 @@ class TestDashboardSelectors:
             company=user.company,
         )
 
-        qs = Contract.objects.for_tenant(user.company).filter(pk=contract.pk)
-        annotated_qs = ContractSummarySelector.annotate_financial_totals(qs)
-        item = cast(Any, annotated_qs.first())
+        with tenant_context(user.company):
+            qs = Contract.objects.filter(pk=contract.pk)
+            annotated_qs = ContractSummarySelector.annotate_financial_totals(qs)
+            item = cast(Any, annotated_qs.first())
 
         assert item is not None
         assert item.expense_id == expense.uuid
@@ -365,7 +405,8 @@ class TestDashboardSelectors:
             company=user.company,
         )
 
-        flow = cash_flow_by_month(company=user.company, year=2026)
+        with tenant_context(user.company):
+            flow = cash_flow_by_month(year=2026)
 
         assert len(flow) == 12
         assert flow[0] == {"month": 1, "paid": "1200.00", "pending": "800.00"}
@@ -392,7 +433,8 @@ class TestDashboardSelectors:
             company=other_company,
         )
 
-        flow = cash_flow_by_month(company=user.company, year=2026)
+        with tenant_context(user.company):
+            flow = cash_flow_by_month(year=2026)
         assert len(flow) == 12
         assert flow[2] == {"month": 3, "paid": "0.00", "pending": "0.00"}
 
@@ -454,9 +496,10 @@ class TestDashboardSelectors:
             company=other_company,
         )
 
-        upcoming = upcoming_installments_detail(
-            company=user.company, today=today, limit=10
-        )
+        with tenant_context(user.company):
+            upcoming = upcoming_installments_detail(today=today, limit=10)
+            overdue = overdue_installments_detail(today=today, limit=10)
+
         assert len(upcoming) == 1
         assert upcoming[0]["uuid"] == inst_upcoming.uuid
         assert upcoming[0]["wedding_name"] == "Juliana e Rodrigo"
@@ -464,9 +507,6 @@ class TestDashboardSelectors:
         assert upcoming[0]["installment_number"] == 1
         assert upcoming[0]["status"] == "PENDING"
 
-        overdue = overdue_installments_detail(
-            company=user.company, today=today, limit=10
-        )
         assert len(overdue) == 1
         assert overdue[0]["uuid"] == inst_overdue.uuid
         assert overdue[0]["wedding_name"] == "Juliana e Rodrigo"
@@ -507,7 +547,8 @@ class TestDashboardSelectors:
         other_w = WeddingFactory(company=other_company)
         TaskFactory(wedding=other_w, company=other_company, is_completed=True)
 
-        progress = tasks_progress_by_wedding(company=user.company)
+        with tenant_context(user.company):
+            progress = tasks_progress_by_wedding()
         assert len(progress) == 2
         # Ordenado por volume total decrescente: wedding1 (4 tarefas) primeiro
         assert progress[0]["wedding_uuid"] == wedding1.uuid
@@ -539,7 +580,8 @@ class TestDashboardSelectors:
         TaskFactory(wedding=wedding_2027, company=user.company, is_completed=True)
         TaskFactory(wedding=wedding_2028, company=user.company, is_completed=True)
 
-        progress_2027 = tasks_progress_by_wedding(company=user.company, year=2027)
+        with tenant_context(user.company):
+            progress_2027 = tasks_progress_by_wedding(year=2027)
         assert len(progress_2027) == 1
         assert progress_2027[0]["wedding_uuid"] == wedding_2027.uuid
 
@@ -570,7 +612,8 @@ class TestDashboardSelectors:
             is_completed=True,
         )
 
-        tasks = urgent_tasks_detail(company=user.company, today=today, limit=10)
+        with tenant_context(user.company):
+            tasks = urgent_tasks_detail(today=today, limit=10)
         assert len(tasks) == 1
         assert tasks[0]["uuid"] == task_urgent.uuid
         assert tasks[0]["wedding_name"] == "Sofia e Gabriel"
@@ -608,7 +651,8 @@ class TestDashboardSelectors:
             signed_date=date.today(),
         )
 
-        contracts = pending_contracts_detail(company=user.company, limit=10)
+        with tenant_context(user.company):
+            contracts = pending_contracts_detail(limit=10)
         assert len(contracts) == 1
         assert contracts[0]["uuid"] == contract.uuid
         assert contracts[0]["wedding_name"] == "Paula e Marcos"
@@ -645,7 +689,8 @@ class TestDashboardSelectors:
             is_completed=False,
         )
 
-        operations = dashboard_operations_selector(company=user.company)
+        with tenant_context(user.company):
+            operations = dashboard_operations_selector()
         assert "upcoming_weddings" in operations
         assert "urgent_tasks" in operations
         assert "pending_contracts" in operations

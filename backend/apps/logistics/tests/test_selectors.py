@@ -9,6 +9,7 @@ from typing import Any, cast
 from uuid import uuid4
 
 import pytest
+from django.test import override_settings
 
 from apps.contracts.tests.factories import ContractFactory as _ContractFactory
 from apps.core.exceptions import ObjectNotFoundError
@@ -20,6 +21,7 @@ from apps.logistics.selectors import (
 from apps.logistics.tests.factories import (
     ItemFactory as _ItemFactory,
 )
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -58,9 +60,10 @@ class TestItemQuerySet:
         item_a = ItemFactory(wedding=wedding_a, company=user.company)
         ItemFactory(wedding=wedding_b, company=user.company)
 
-        qs = SupplyItem.objects.for_tenant(user.company).for_wedding(wedding_a)
-        assert qs.count() == 1
-        assert qs.first() == item_a
+        with tenant_context(user.company):
+            qs = SupplyItem.objects.for_wedding(wedding_a)
+            assert qs.count() == 1
+            assert qs.first() == item_a
 
     def test_for_contract_filter(self, user: User) -> None:
         """for_contract filtra itens associados a um contrato."""
@@ -69,9 +72,10 @@ class TestItemQuerySet:
         item_c = ItemFactory(wedding=wedding, contract=contract, company=user.company)
         ItemFactory(wedding=wedding, contract=None, company=user.company)
 
-        qs = SupplyItem.objects.for_tenant(user.company).for_contract(contract)
-        assert qs.count() == 1
-        assert qs.first() == item_c
+        with tenant_context(user.company):
+            qs = SupplyItem.objects.for_contract(contract)
+            assert qs.count() == 1
+            assert qs.first() == item_c
 
     def test_search_filter(self, user: User) -> None:
         """search filtra itens por nome."""
@@ -87,11 +91,12 @@ class TestItemQuerySet:
             name="Guardanapos",
         )
 
-        qs = SupplyItem.objects.for_tenant(user.company).search("Cristal")
-        assert qs.count() == 1
-        item = qs.first()
-        assert item is not None
-        assert item.name == "Taças de Cristal"
+        with tenant_context(user.company):
+            qs = SupplyItem.objects.search("Cristal")
+            assert qs.count() == 1
+            item = qs.first()
+            assert item is not None
+            assert item.name == "Taças de Cristal"
 
 
 # ==============================================================================
@@ -112,15 +117,17 @@ class TestItemSelectors:
         ItemFactory(wedding=wedding_a, company=user_a.company, name="Item A")
         ItemFactory(wedding=wedding_b, company=user_b.company, name="Item B")
 
-        qs_a = item_list_selector(user_a.company)
-        assert qs_a.count() == 1
-        item_a = qs_a.first()
-        assert item_a is not None and item_a.name == "Item A"
+        with tenant_context(user_a.company):
+            qs_a = item_list_selector()
+            assert qs_a.count() == 1
+            item_a = qs_a.first()
+            assert item_a is not None and item_a.name == "Item A"
 
-        qs_b = item_list_selector(user_b.company)
-        assert qs_b.count() == 1
-        item_b = qs_b.first()
-        assert item_b is not None and item_b.name == "Item B"
+        with tenant_context(user_b.company):
+            qs_b = item_list_selector()
+            assert qs_b.count() == 1
+            item_b = qs_b.first()
+            assert item_b is not None and item_b.name == "Item B"
 
     def test_item_list_selector_filters(self, user: User) -> None:
         """item_list_selector filtra por casamento, busca e contrato."""
@@ -139,9 +146,10 @@ class TestItemSelectors:
             name="Pratos Rasos",
         )
 
-        assert item_list_selector(user.company, wedding_id=wedding.uuid).count() == 2
-        assert item_list_selector(user.company, search="Taças").count() == 1
-        assert item_list_selector(user.company, contract_id=contract.uuid).count() == 1
+        with tenant_context(user.company):
+            assert item_list_selector(wedding_id=wedding.uuid).count() == 2
+            assert item_list_selector(search="Taças").count() == 1
+            assert item_list_selector(contract_id=contract.uuid).count() == 1
 
     def test_item_get_selector_success(self, user: User) -> None:
         """item_get_selector recupera item corretamente."""
@@ -150,7 +158,8 @@ class TestItemSelectors:
             wedding=wedding, company=user.company, name="Microfone sem Fio"
         )
 
-        res = item_get_selector(user.company, item.uuid)
+        with tenant_context(user.company):
+            res = item_get_selector(item.uuid)
         assert res.uuid == item.uuid
         assert res.name == "Microfone sem Fio"
 
@@ -161,8 +170,19 @@ class TestItemSelectors:
         wedding_b = WeddingFactory(user_context=user_b)
         item_b = ItemFactory(wedding=wedding_b, company=user_b.company)
 
-        with pytest.raises(ObjectNotFoundError):
-            item_get_selector(user_a.company, uuid4())
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                item_get_selector(uuid4())
 
+            with pytest.raises(ObjectNotFoundError):
+                item_get_selector(item_b.uuid)
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_item_selectors_fail_closed_outside_context(self, user: User) -> None:
+        """Fora de tenant_context, selectors falham fechados."""
+        wedding = WeddingFactory(user_context=user)
+        item = ItemFactory(wedding=wedding, company=user.company)
+
+        assert item_list_selector().count() == 0
         with pytest.raises(ObjectNotFoundError):
-            item_get_selector(user_a.company, item_b.uuid)
+            item_get_selector(item.uuid)

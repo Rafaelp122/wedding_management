@@ -1,18 +1,30 @@
+from __future__ import annotations
+
 import logging
 from datetime import date, timedelta
+from typing import TYPE_CHECKING
 
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core.shortcuts import resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
 from apps.notifications.interfaces import send_notification_async
 from apps.scheduler.models import Task
 from apps.scheduler.schemas import TaskIn, TaskPatchIn
-from apps.tenants.context import tenant_bypass, tenant_context
-from apps.tenants.models import Company
+from apps.tenants.context import (
+    get_current_tenant_id,
+    require_current_tenant_id,
+    tenant_bypass,
+    tenant_context,
+)
+from apps.tenants.shortcuts import (
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 from apps.weddings.models import Wedding
 
+
+if TYPE_CHECKING:
+    from apps.tenants.models import Company
 
 logger = logging.getLogger(__name__)
 
@@ -31,27 +43,29 @@ class TaskService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: TaskIn) -> Task:
-        """Cria uma nova tarefa para o tenant especificado.
+    def create(payload: TaskIn) -> Task:
+        """Cria uma nova tarefa para o tenant ativo no contexto.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             ObjectNotFoundError: Se o casamento associado não for encontrado ou
                 pertencer a outro tenant.
         """
-        logger.info(f"Iniciando criação de Tarefa para company_id={company.id}")
+        tenant_id = require_current_tenant_id()
+        logger.info(f"Iniciando criação de Tarefa para company_id={tenant_id}")
 
         data = payload.model_dump(exclude_unset=True)
         wedding_input = data.pop("wedding", None)
+        data.pop("company", None)
 
         wedding = resolve_tenant_resource(
             Wedding,
-            company,
             wedding_input,
             code="wedding_not_found_or_denied",
             detail="Acesso negado ao casamento.",
         )
 
-        task = Task(company=company, wedding=wedding, **data)
+        task = Task(wedding=wedding, **data)
         task.save()
 
         logger.info(
@@ -62,20 +76,21 @@ class TaskService:
 
     @staticmethod
     @transaction.atomic
-    def update(company: Company, instance: Task, payload: TaskPatchIn) -> Task:
+    def update(instance: Task, payload: TaskPatchIn) -> Task:
         """Atualiza as informações de uma tarefa existente.
 
         Raises:
-            ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
+            ObjectNotFoundError: Se a tarefa pertencer a outro tenant ou não houver
+                contexto de tenant ativo.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Tarefa não encontrada ou acesso negado.",
             code="task_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Atualizando Tarefa uuid={instance.uuid} por company_id={company.id}"
+            f"Atualizando Tarefa uuid={instance.uuid} por company_id={tenant_id}"
         )
 
         data = payload.model_dump(exclude_unset=True)
@@ -114,14 +129,14 @@ class TaskService:
 
     @staticmethod
     @transaction.atomic
-    def complete(company: Company, instance: Task) -> Task:
-        """Marca a tarefa como concluída no contexto do tenant.
+    def complete(instance: Task) -> Task:
+        """Marca a tarefa como concluída no contexto do tenant ativo.
 
         Raises:
-            ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
+            ObjectNotFoundError: Se a tarefa pertencer a outro tenant ou não houver
+                contexto de tenant ativo.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Tarefa não encontrada ou acesso negado.",
             code="task_not_found_or_denied",
@@ -133,14 +148,14 @@ class TaskService:
 
     @staticmethod
     @transaction.atomic
-    def reopen(company: Company, instance: Task) -> Task:
-        """Reabre uma tarefa concluída no contexto do tenant.
+    def reopen(instance: Task) -> Task:
+        """Reabre uma tarefa concluída no contexto do tenant ativo.
 
         Raises:
-            ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
+            ObjectNotFoundError: Se a tarefa pertencer a outro tenant ou não houver
+                contexto de tenant ativo.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Tarefa não encontrada ou acesso negado.",
             code="task_not_found_or_denied",
@@ -152,26 +167,27 @@ class TaskService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Task) -> None:
+    def delete(instance: Task) -> None:
         """Exclui uma tarefa existente.
 
         Raises:
-            ObjectNotFoundError: Se a tarefa pertencer a outro tenant.
+            ObjectNotFoundError: Se a tarefa pertencer a outro tenant ou não houver
+                contexto de tenant ativo.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Tarefa não encontrada ou acesso negado.",
             code="task_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             f"Tentativa de deleção da Tarefa uuid={instance.uuid} por "
-            f"company_id={company.id}"
+            f"company_id={tenant_id}"
         )
 
         instance.delete()
         logger.warning(
-            f"Tarefa uuid={instance.uuid} DESTRUÍDO por company_id={company.id}"
+            f"Tarefa uuid={instance.uuid} DESTRUÍDO por company_id={tenant_id}"
         )
 
     @staticmethod
@@ -200,8 +216,7 @@ class TaskService:
             # Abre transação em Postgres para efetivar o GUC RLS na consulta inicial.
             with transaction.atomic(), tenant_context(company):
                 task_list = list(
-                    Task.objects.for_tenant(company)
-                    .filter(
+                    Task.objects.filter(
                         is_completed=False,
                         due_date__isnull=False,
                         due_date__lte=threshold_date,

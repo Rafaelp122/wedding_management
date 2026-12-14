@@ -19,6 +19,7 @@ from apps.finances.tests.factories import (
 )
 from apps.reporting.selectors.summaries import WeddingSummarySelector
 from apps.scheduler.tests.factories import TaskFactory
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -65,8 +66,9 @@ class TestWeddingSummarySelector:
             is_completed=False,
         )
 
-        qs = WeddingSummarySelector.list_weddings_with_metrics(company=user.company)
-        result = qs.first()
+        with tenant_context(user.company):
+            qs = WeddingSummarySelector.list_weddings_with_metrics()
+            result = qs.first()
 
         assert result is not None
         annotated = cast(Any, result)
@@ -78,14 +80,23 @@ class TestWeddingSummarySelector:
         """total_budget é None quando não há orçamento associado."""
         WeddingFactory(company=user.company)
 
-        qs = WeddingSummarySelector.list_weddings_with_metrics(company=user.company)
-        result = qs.first()
+        with tenant_context(user.company):
+            qs = WeddingSummarySelector.list_weddings_with_metrics()
+            result = qs.first()
 
         assert result is not None
         annotated = cast(Any, result)
         assert annotated.total_budget is None
         assert annotated.overdue_installments == 0
         assert annotated.incomplete_tasks == 0
+
+    def test_list_weddings_with_metrics_fail_closed_without_context(
+        self, user: Any
+    ) -> None:
+        """Fora de tenant_context, retorna queryset vazio."""
+        WeddingFactory(company=user.company)
+
+        assert list(WeddingSummarySelector.list_weddings_with_metrics()) == []
 
     def test_critical_weddings(self, user: Any) -> None:
         """Anota métricas críticas para casamentos nos próximos 90 dias."""
@@ -148,10 +159,9 @@ class TestWeddingSummarySelector:
             status=Wedding.StatusChoices.CANCELED,
         )
 
-        qs = WeddingSummarySelector.critical_weddings(
-            company=user.company, today=today, limit=5
-        )
-        result = qs.first()
+        with tenant_context(user.company):
+            qs = WeddingSummarySelector.critical_weddings(today=today, limit=5)
+            result = qs.first()
 
         assert result is not None
         assert result.uuid == wedding.uuid
@@ -160,3 +170,14 @@ class TestWeddingSummarySelector:
         assert annotated.pending_installments == 1
         assert annotated.overdue_tasks == 1
         assert annotated.overdue_installments == 1
+
+    def test_critical_weddings_fail_closed_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, critical_weddings retorna vazio."""
+        today = timezone.localdate()
+        WeddingFactory(
+            company=user.company,
+            date=today + timedelta(days=10),
+            status=Wedding.StatusChoices.IN_PROGRESS,
+        )
+
+        assert list(WeddingSummarySelector.critical_weddings(today=today)) == []

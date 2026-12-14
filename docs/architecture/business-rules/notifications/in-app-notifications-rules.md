@@ -25,12 +25,12 @@ tests:
 O subsistema de **Notificações In-App** fornece avisos e alertas operacionais em tempo real e em segundo plano para assessores e noivos, assegurando que prazos contratuais, parcelas financeiras e tarefas críticas não sejam perdidos.
 
 ### Invariantes Fundamentais (RN-NOTIF):
-1. **Isolamento Estrito por Tenant e Destinatário (RN-NOTIF-01):** Toda notificação é criada vinculada obrigatoriamente a uma empresa (`Company`) e a um usuário (`User`). Consultas de contagem e listagem aplicam estritamente `.for_tenant(company).filter(user=user)`.
-2. **Resolução Flexível de Identificadores (RN-NOTIF-02):** O serviço aceita parâmetros como instâncias de modelo (`Company`, `User`), inteiros (`pk`) ou strings/UUIDs, resolvendo a entidade de forma segura.
-3. **Disparo Assíncrono sem Bloqueio de Requisição (RN-NOTIF-03):** Rotinas em lote (ex.: cron de parcelas vencidas `mark_overdue_installments`) utilizam `create_async_notification`, enfileirando tarefas via `django.tasks` sem degradar a latência das rotinas síncronas.
+1. **Isolamento Estrito por Tenant e Destinatário (RN-NOTIF-01):** Toda notificação é criada vinculada obrigatoriamente a uma empresa (`Company`) e a um usuário (`User`). Consultas de contagem e listagem operam sob `tenant_context` implícito aplicando `Notification.objects.for_user(user)`.
+2. **Resolução Flexível de Identificadores (RN-NOTIF-02):** O serviço aceita parâmetros como instâncias de modelo (`User`), inteiros (`pk`) ou strings/UUIDs, resolvendo a entidade dentro do tenant ativo no contexto (`require_current_tenant_id()`).
+3. **Disparo Assíncrono sem Bloqueio de Requisição (RN-NOTIF-03):** Rotinas em lote (ex.: cron de parcelas vencidas `mark_overdue_installments`) utilizam `create_async_notification` / `send_notification_async`, enfileirando tarefas via `django.tasks` com `company_id` sem degradar a latência das rotinas síncronas.
 4. **Ancoragem Polimórfica a Recursos ERP (RN-NOTIF-04):** Notificações suportam metadados de destino (`target_type`, `target_id`, `wedding_id`, `link`), permitindo que a interface frontend redirecione o usuário diretamente para o recurso afetado.
 5. **Máquina de Estados de Leitura e Auditoria (RN-NOTIF-05):** Notificações iniciam com `is_read = False` e `read_at = None`. A marcação de leitura define `is_read = True` e carimba `read_at = timezone.now()`. A operação é idempotente.
-6. **Operações em Lote e Exclusão Total Segura (RN-NOTIF-06 & RN-NOTIF-07):** Suporta marcação em lote (`bulk_mark_as_read`), exclusão em lote (`bulk_delete`) e limpeza completa (`clear_all`), sempre com filtro estrito de tenant e usuário.
+6. **Operações em Lote e Exclusão Total Segura (RN-NOTIF-06 & RN-NOTIF-07):** Suporta marcação em lote (`bulk_mark_as_read`), exclusão em lote (`bulk_delete`) e limpeza completa (`clear_all`), sempre com filtro estrito do tenant ativo e usuário.
 
 ---
 
@@ -46,23 +46,23 @@ sequenceDiagram
     participant DB as Banco de Dados
     participant UI as Interface In-App (Frontend)
 
-    Cron->>NS: create_async_notification(company, user, title, msg, target)
+    Cron->>NS: create_async_notification(user, title, msg, target)
     activate NS
-    NS->>Queue: dispatch_async_notification_task.enqueue(...)
+    NS->>Queue: dispatch_async_notification_task.enqueue(company_id=..., ...)
     NS-->>Cron: Retorno Imediato (Non-blocking)
     deactivate NS
 
-    Queue->>Worker: Executar dispatch_async_notification_task
+    Queue->>Worker: Executar dispatch_async_notification_task (with tenant_context(company_id))
     activate Worker
-    Worker->>NS: create_notification(company_id, user_id, ...)
+    Worker->>NS: create_notification(user=user_id, ...)
     NS->>DB: Notification.save(is_read=False)
     Worker-->>Queue: Tarefa Concluída
     deactivate Worker
 
-    UI->>DB: notification_unread_count_selector(company, user)
+    UI->>DB: notification_unread_count_selector(user)
     DB-->>UI: Retorna contagem de pendências (badge atualizado)
 
-    UI->>NS: mark_as_read(company, user, notification_id)
+    UI->>NS: mark_as_read(user, notification_id)
     activate NS
     NS->>DB: UPDATE notifications SET is_read=True, read_at=NOW()
     NS-->>UI: Notificação Atualizada
@@ -75,11 +75,11 @@ sequenceDiagram
 
 | Código | Regra de Negócio | Gatilho / Condição | Exceção Lançada | Ação do Sistema |
 | :--- | :--- | :--- | :--- | :--- |
-| **RN-NOTIF-01** | **Validação de Tenant e Usuário** | `user.company_id != company.id`. | `BusinessRuleViolation` | Bloqueia envio de notificação para usuário de outra empresa. |
+| **RN-NOTIF-01** | **Validação de Tenant e Usuário** | `user.company_id != active_id`. | `BusinessRuleViolation` | Bloqueia envio de notificação para usuário de outra empresa. |
 | **RN-NOTIF-02** | **Leitura Cross-Tenant/User** | Usuário tenta marcar/ler notificação de outro usuário. | `ObjectNotFoundError` | Impede vazamento ou alteração de notificações de terceiros. |
 | **RN-NOTIF-03** | **Idempotência de Leitura** | Notificação já lida submetida a `mark_as_read()`. | Nenhuma | Mantém `is_read = True` e preserva o `read_at` original. |
 | **RN-NOTIF-04** | **Enfileiramento Assíncrono** | Chamada de `create_async_notification`. | Nenhuma | Despacha para `django.tasks` garantindo resposta rápida da API. |
-| **RN-NOTIF-05** | **Limpeza Total Segura** | Execução de `clear_all(company, user)`. | Nenhuma | Deleta atomicamente apenas as notificações pertencentes ao usuário logado. |
+| **RN-NOTIF-05** | **Limpeza Total Segura** | Execução de `clear_all(user)`. | Nenhuma | Deleta atomicamente apenas as notificações pertencentes ao usuário logado no tenant ativo. |
 
 ---
 

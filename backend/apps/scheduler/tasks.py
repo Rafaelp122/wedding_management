@@ -100,7 +100,7 @@ def generate_checklist_from_template_task(
         return
 
     with transaction.atomic(), tenant_context(company):
-        wedding = Wedding.objects.for_tenant(company).filter(uuid=wedding_uuid).first()
+        wedding = Wedding.objects.filter(uuid=wedding_uuid).first()
         if not wedding:
             logger.warning(
                 "Casamento %s não encontrado para empresa %s na geração de checklist.",
@@ -110,7 +110,7 @@ def generate_checklist_from_template_task(
             return
 
         # Se já existirem itens de checklist, evita duplicidade
-        if ChecklistItem.objects.for_tenant(company).for_wedding(wedding).exists():
+        if ChecklistItem.objects.for_wedding(wedding).exists():
             logger.info(
                 "Casamento %s já possui itens de checklist cadastrados. Pulando geração.",
                 wedding.uuid,
@@ -131,7 +131,6 @@ def generate_checklist_from_template_task(
 
             items_to_create.append(
                 ChecklistItem(
-                    company=company,
                     wedding=wedding,
                     title=str(item_data["title"]),
                     description=str(item_data["description"]),

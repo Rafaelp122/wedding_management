@@ -368,7 +368,8 @@ class Wedding(TenantModel):
             return None
         from apps.contracts.interfaces import get_planner_contract_for_wedding
 
-        contract = get_planner_contract_for_wedding(company=self.company, wedding=self)
+        with self._instance_tenant_scope():
+            contract = get_planner_contract_for_wedding(wedding=self)
         self.__dict__["_planner_contract_cache"] = contract
         return contract
 

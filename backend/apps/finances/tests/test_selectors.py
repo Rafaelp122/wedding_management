@@ -8,6 +8,7 @@ from typing import Any, cast
 from uuid import uuid4
 
 import pytest
+from django.test import override_settings
 
 from apps.core.exceptions import ObjectNotFoundError
 from apps.finances.models import Budget, BudgetCategory, Expense, Installment
@@ -34,6 +35,7 @@ from apps.finances.tests.factories import (
 from apps.finances.tests.factories import (
     InstallmentFactory as _InstallmentFactory,
 )
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -78,15 +80,28 @@ class TestBudgetSelectors:
         budget_a = BudgetFactory(wedding=wedding_a)
         budget_b = BudgetFactory(wedding=wedding_b)
 
-        qs_a = budget_list_selector(company=user_a.company)
-        assert qs_a.count() == 1
-        first_a = qs_a.first()
-        assert first_a is not None and first_a.uuid == budget_a.uuid
+        with tenant_context(user_a.company):
+            qs_a = budget_list_selector()
+            assert qs_a.count() == 1
+            first_a = qs_a.first()
+            assert first_a is not None and first_a.uuid == budget_a.uuid
 
-        qs_b = budget_list_selector(company=user_b.company)
-        assert qs_b.count() == 1
-        first_b = qs_b.first()
-        assert first_b is not None and first_b.uuid == budget_b.uuid
+        with tenant_context(user_b.company):
+            qs_b = budget_list_selector()
+            assert qs_b.count() == 1
+            first_b = qs_b.first()
+            assert first_b is not None and first_b.uuid == budget_b.uuid
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_budget_selectors_fail_closed_without_context(self, user: Any) -> None:
+        wedding = WeddingFactory(user_context=user)
+        budget = BudgetFactory(wedding=wedding)
+
+        assert list(budget_list_selector()) == []
+        with pytest.raises(ObjectNotFoundError):
+            budget_get_selector(uuid=budget.uuid)
+        with pytest.raises(ObjectNotFoundError):
+            budget_get_for_wedding_selector(wedding_uuid=wedding.uuid)
 
     def test_budget_list_selector_filter_by_wedding(self, user: Any) -> None:
         wedding1 = WeddingFactory(user_context=user)
@@ -95,24 +110,28 @@ class TestBudgetSelectors:
         b1 = BudgetFactory(wedding=wedding1)
         BudgetFactory(wedding=wedding2)
 
-        qs = budget_list_selector(company=user.company, wedding_id=wedding1.uuid)
-        assert list(qs) == [b1]
+        with tenant_context(user.company):
+            qs = budget_list_selector(wedding_id=wedding1.uuid)
+            assert list(qs) == [b1]
 
     def test_budget_get_selector_success(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         budget = BudgetFactory(wedding=wedding)
 
-        result = budget_get_selector(company=user.company, uuid=budget.uuid)
-        assert result.uuid == budget.uuid
-        assert result.wedding == wedding
+        with tenant_context(user.company):
+            result = budget_get_selector(uuid=budget.uuid)
+            assert result.uuid == budget.uuid
+            assert result.wedding == wedding
 
     def test_budget_get_selector_not_found(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            budget_get_selector(company=user.company, uuid=uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                budget_get_selector(uuid=uuid4())
 
     def test_budget_get_selector_invalid_uuid(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            budget_get_selector(company=user.company, uuid="invalid-uuid")
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                budget_get_selector(uuid="invalid-uuid")
 
     def test_budget_get_selector_multitenancy_isolation(self) -> None:
         user_a = UserFactory()
@@ -121,22 +140,23 @@ class TestBudgetSelectors:
         wedding_b = WeddingFactory(user_context=user_b)
         budget_b = BudgetFactory(wedding=wedding_b)
 
-        with pytest.raises(ObjectNotFoundError):
-            budget_get_selector(company=user_a.company, uuid=budget_b.uuid)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                budget_get_selector(uuid=budget_b.uuid)
 
     def test_budget_get_for_wedding_selector_success(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         budget = BudgetFactory(wedding=wedding)
 
-        result = budget_get_for_wedding_selector(
-            company=user.company, wedding_uuid=wedding.uuid
-        )
-        assert result.uuid == budget.uuid
-        assert result.wedding == wedding
+        with tenant_context(user.company):
+            result = budget_get_for_wedding_selector(wedding_uuid=wedding.uuid)
+            assert result.uuid == budget.uuid
+            assert result.wedding == wedding
 
     def test_budget_get_for_wedding_selector_not_found(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            budget_get_for_wedding_selector(company=user.company, wedding_uuid=uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                budget_get_for_wedding_selector(wedding_uuid=uuid4())
 
     def test_budget_get_for_wedding_selector_multitenancy(self) -> None:
         user_a = UserFactory()
@@ -145,10 +165,9 @@ class TestBudgetSelectors:
         wedding_b = WeddingFactory(user_context=user_b)
         BudgetFactory(wedding=wedding_b)
 
-        with pytest.raises(ObjectNotFoundError):
-            budget_get_for_wedding_selector(
-                company=user_a.company, wedding_uuid=wedding_b.uuid
-            )
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                budget_get_for_wedding_selector(wedding_uuid=wedding_b.uuid)
 
     def test_budget_get_selectors_tenant_average_and_comparison_metrics(
         self, user: Any
@@ -168,24 +187,24 @@ class TestBudgetSelectors:
         other_wedding = WeddingFactory(user_context=other_user)
         BudgetFactory(wedding=other_wedding, total_estimated=Decimal("500000.00"))
 
-        # Consulta via budget_get_for_wedding_selector
-        res1 = budget_get_for_wedding_selector(
-            company=user.company, wedding_uuid=wedding1.uuid
-        )
-        assert res1._tenant_average_budget == Decimal("20000.00")  # type: ignore[attr-defined]
-        assert res1._comparison_percentage == 50.0  # type: ignore[attr-defined]
+        with tenant_context(user.company):
+            # Consulta via budget_get_for_wedding_selector
+            res1 = budget_get_for_wedding_selector(wedding_uuid=wedding1.uuid)
+            assert res1._tenant_average_budget == Decimal("20000.00")  # type: ignore[attr-defined]
+            assert res1._comparison_percentage == 50.0  # type: ignore[attr-defined]
 
-        # Consulta via budget_get_selector
-        res2 = budget_get_selector(company=user.company, uuid=b2.uuid)
-        assert res2._tenant_average_budget == Decimal("20000.00")  # type: ignore[attr-defined]
-        assert res2._comparison_percentage == -50.0  # type: ignore[attr-defined]
+            # Consulta via budget_get_selector
+            res2 = budget_get_selector(uuid=b2.uuid)
+            assert res2._tenant_average_budget == Decimal("20000.00")  # type: ignore[attr-defined]
+            assert res2._comparison_percentage == -50.0  # type: ignore[attr-defined]
 
     def test_budget_get_selector_metrics_single_budget(self, user: Any) -> None:
         """Com apenas 1 orçamento, o percentual de comparação deve ser 0.0."""
         wedding = WeddingFactory(user_context=user)
         budget = BudgetFactory(wedding=wedding, total_estimated=Decimal("40000.00"))
 
-        res = budget_get_selector(company=user.company, uuid=budget.uuid)
+        with tenant_context(user.company):
+            res = budget_get_selector(uuid=budget.uuid)
         assert res._tenant_average_budget == Decimal("40000.00")  # type: ignore[attr-defined]
         assert res._comparison_percentage == 0.0  # type: ignore[attr-defined]
 
@@ -206,11 +225,13 @@ class TestBudgetCategorySelectors:
         budget_b = BudgetFactory(wedding=wedding_b)
         cat_b = BudgetCategoryFactory(budget=budget_b, wedding=wedding_b, name="Cat B")
 
-        qs_a = budget_category_list_selector(company=user_a.company)
-        assert list(qs_a) == [cat_a]
+        with tenant_context(user_a.company):
+            qs_a = budget_category_list_selector()
+            assert list(qs_a) == [cat_a]
 
-        qs_b = budget_category_list_selector(company=user_b.company)
-        assert list(qs_b) == [cat_b]
+        with tenant_context(user_b.company):
+            qs_b = budget_category_list_selector()
+            assert list(qs_b) == [cat_b]
 
     def test_budget_category_list_selector_filters(self, user: Any) -> None:
         wedding1 = WeddingFactory(user_context=user)
@@ -221,30 +242,29 @@ class TestBudgetCategorySelectors:
         budget2 = BudgetFactory(wedding=wedding2)
         BudgetCategoryFactory(budget=budget2, wedding=wedding2, name="Cat 2")
 
-        # Filtro por budget
-        qs_budget = budget_category_list_selector(
-            company=user.company, budget_id=budget1.uuid
-        )
-        assert list(qs_budget) == [cat1]
+        with tenant_context(user.company):
+            # Filtro por budget
+            qs_budget = budget_category_list_selector(budget_id=budget1.uuid)
+            assert list(qs_budget) == [cat1]
 
-        # Filtro por wedding
-        qs_wedding = budget_category_list_selector(
-            company=user.company, wedding_id=wedding1.uuid
-        )
-        assert list(qs_wedding) == [cat1]
+            # Filtro por wedding
+            qs_wedding = budget_category_list_selector(wedding_id=wedding1.uuid)
+            assert list(qs_wedding) == [cat1]
 
     def test_budget_category_get_selector_success(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         budget = BudgetFactory(wedding=wedding)
         cat = BudgetCategoryFactory(budget=budget, wedding=wedding, name="Buffet")
 
-        result = budget_category_get_selector(company=user.company, uuid=cat.uuid)
+        with tenant_context(user.company):
+            result = budget_category_get_selector(uuid=cat.uuid)
         assert result.uuid == cat.uuid
         assert result.name == "Buffet"
 
     def test_budget_category_get_selector_not_found(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            budget_category_get_selector(company=user.company, uuid=uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                budget_category_get_selector(uuid=uuid4())
 
     def test_budget_category_get_selector_multitenancy_isolation(self) -> None:
         user_a = UserFactory()
@@ -254,8 +274,9 @@ class TestBudgetCategorySelectors:
         budget_b = BudgetFactory(wedding=wedding_b)
         cat_b = BudgetCategoryFactory(budget=budget_b, wedding=wedding_b)
 
-        with pytest.raises(ObjectNotFoundError):
-            budget_category_get_selector(company=user_a.company, uuid=cat_b.uuid)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                budget_category_get_selector(uuid=cat_b.uuid)
 
 
 @pytest.mark.django_db
@@ -276,8 +297,9 @@ class TestExpenseSelectors:
         c_b = BudgetCategoryFactory(budget=b_b, wedding=w_b)
         ExpenseFactory(wedding=w_b, category=c_b, contract=None)
 
-        qs_a = expense_list_selector(company=user_a.company)
-        assert list(qs_a) == [exp_a]
+        with tenant_context(user_a.company):
+            qs_a = expense_list_selector()
+            assert list(qs_a) == [exp_a]
 
     def test_expense_list_selector_filters(self, user: Any) -> None:
         w1 = WeddingFactory(user_context=user)
@@ -292,13 +314,14 @@ class TestExpenseSelectors:
         c3 = BudgetCategoryFactory(budget=b2, wedding=w2)
         ExpenseFactory(wedding=w2, category=c3, contract=None)
 
-        # Filtro por wedding
-        qs_w = expense_list_selector(company=user.company, wedding_id=w1.uuid)
-        assert set(qs_w) == {exp1, exp2}
+        with tenant_context(user.company):
+            # Filtro por wedding
+            qs_w = expense_list_selector(wedding_id=w1.uuid)
+            assert set(qs_w) == {exp1, exp2}
 
-        # Filtro por categoria
-        qs_cat = expense_list_selector(company=user.company, category_id=c1.uuid)
-        assert list(qs_cat) == [exp1]
+            # Filtro por categoria
+            qs_cat = expense_list_selector(category_id=c1.uuid)
+            assert list(qs_cat) == [exp1]
 
     def test_expense_get_selector_success(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -306,13 +329,15 @@ class TestExpenseSelectors:
         c = BudgetCategoryFactory(budget=b, wedding=w)
         exp = ExpenseFactory(wedding=w, category=c, contract=None)
 
-        result = expense_get_selector(company=user.company, uuid=exp.uuid)
+        with tenant_context(user.company):
+            result = expense_get_selector(uuid=exp.uuid)
         assert result.uuid == exp.uuid
         assert result.category == c
 
     def test_expense_get_selector_not_found(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            expense_get_selector(company=user.company, uuid=uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                expense_get_selector(uuid=uuid4())
 
     def test_expense_get_selector_multitenancy_isolation(self) -> None:
         user_a = UserFactory()
@@ -323,8 +348,9 @@ class TestExpenseSelectors:
         c_b = BudgetCategoryFactory(budget=b_b, wedding=w_b)
         exp_b = ExpenseFactory(wedding=w_b, category=c_b, contract=None)
 
-        with pytest.raises(ObjectNotFoundError):
-            expense_get_selector(company=user_a.company, uuid=exp_b.uuid)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                expense_get_selector(uuid=exp_b.uuid)
 
     def test_expense_get_selector_by_installment_uuid_fallback(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -335,7 +361,8 @@ class TestExpenseSelectors:
             expense=exp, wedding=w, company=user.company, amount=Decimal("100.00")
         )
 
-        result = expense_get_selector(company=user.company, uuid=inst.uuid)
+        with tenant_context(user.company):
+            result = expense_get_selector(uuid=inst.uuid)
         assert result.uuid == exp.uuid
 
 
@@ -359,8 +386,9 @@ class TestInstallmentSelectors:
         exp_b = ExpenseFactory(wedding=w_b, category=c_b, contract=None)
         InstallmentFactory(expense=exp_b, wedding=w_b, company=user_b.company)
 
-        qs_a = installment_list_selector(company=user_a.company)
-        assert list(qs_a) == [inst_a]
+        with tenant_context(user_a.company):
+            qs_a = installment_list_selector()
+            assert list(qs_a) == [inst_a]
 
     def test_installment_list_selector_filters(self, user: Any) -> None:
         w1 = WeddingFactory(user_context=user)
@@ -392,37 +420,35 @@ class TestInstallmentSelectors:
             due_date=date(2026, 8, 20),
         )
 
-        # Filtro por expense_id
-        qs_exp = installment_list_selector(company=user.company, expense_id=exp1.uuid)
-        assert set(qs_exp) == {inst1, inst2}
+        with tenant_context(user.company):
+            # Filtro por expense_id
+            qs_exp = installment_list_selector(expense_id=exp1.uuid)
+            assert set(qs_exp) == {inst1, inst2}
 
-        # Filtro por wedding_id
-        qs_w = installment_list_selector(company=user.company, wedding_id=w1.uuid)
-        assert set(qs_w) == {inst1, inst2, inst3}
+            # Filtro por wedding_id
+            qs_w = installment_list_selector(wedding_id=w1.uuid)
+            assert set(qs_w) == {inst1, inst2, inst3}
 
-        # Filtro por status
-        qs_pending = installment_list_selector(
-            company=user.company, status=Installment.StatusChoices.PENDING
-        )
-        assert list(qs_pending) == [inst1]
+            # Filtro por status
+            qs_pending = installment_list_selector(
+                status=Installment.StatusChoices.PENDING
+            )
+            assert list(qs_pending) == [inst1]
 
-        qs_paid = installment_list_selector(
-            company=user.company, status=Installment.StatusChoices.PAID
-        )
-        assert list(qs_paid) == [inst2]
+            qs_paid = installment_list_selector(status=Installment.StatusChoices.PAID)
+            assert list(qs_paid) == [inst2]
 
-        qs_overdue = installment_list_selector(
-            company=user.company, status=Installment.StatusChoices.OVERDUE
-        )
-        assert list(qs_overdue) == [inst3]
+            qs_overdue = installment_list_selector(
+                status=Installment.StatusChoices.OVERDUE
+            )
+            assert list(qs_overdue) == [inst3]
 
-        # Filtro por período
-        qs_range = installment_list_selector(
-            company=user.company,
-            due_date_gte=date(2026, 8, 12),
-            due_date_lte=date(2026, 8, 18),
-        )
-        assert list(qs_range) == [inst2]
+            # Filtro por período
+            qs_range = installment_list_selector(
+                due_date_gte=date(2026, 8, 12),
+                due_date_lte=date(2026, 8, 18),
+            )
+            assert list(qs_range) == [inst2]
 
     def test_installment_get_selector_success(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -431,13 +457,15 @@ class TestInstallmentSelectors:
         exp = ExpenseFactory(wedding=w, category=c, contract=None)
         inst = InstallmentFactory(expense=exp, wedding=w, company=user.company)
 
-        result = installment_get_selector(company=user.company, uuid=inst.uuid)
+        with tenant_context(user.company):
+            result = installment_get_selector(uuid=inst.uuid)
         assert result.uuid == inst.uuid
         assert result.expense == exp
 
     def test_installment_get_selector_not_found(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            installment_get_selector(company=user.company, uuid=uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                installment_get_selector(uuid=uuid4())
 
     def test_installment_get_selector_multitenancy_isolation(self) -> None:
         user_a = UserFactory()
@@ -449,5 +477,6 @@ class TestInstallmentSelectors:
         exp_b = ExpenseFactory(wedding=w_b, category=c_b, contract=None)
         inst_b = InstallmentFactory(expense=exp_b, wedding=w_b, company=user_b.company)
 
-        with pytest.raises(ObjectNotFoundError):
-            installment_get_selector(company=user_a.company, uuid=inst_b.uuid)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                installment_get_selector(uuid=inst_b.uuid)

@@ -16,6 +16,7 @@ from apps.finances.tests.factories import (
     InstallmentFactory,
 )
 from apps.reporting.selectors.summaries.financial import FinancialSummarySelector
+from apps.tenants.context import tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory
 from apps.weddings.models import Wedding
@@ -78,79 +79,74 @@ class TestFinancialOptimizations:
 
     def test_budget_total_overall_spent_annotated(self) -> None:
         """Tests that the property uses the annotated value if available."""
-        budget = (
-            Budget.objects.for_tenant(self.company)
-            .with_total_spent()
-            .get(uuid=self.budget.uuid)
-        )
-        assert hasattr(budget, "_total_overall_spent")
+        with tenant_context(self.company):
+            budget = Budget.objects.with_total_spent().get(uuid=self.budget.uuid)
+            assert hasattr(budget, "_total_overall_spent")
 
-        with CaptureQueriesContext(connection) as ctx:
-            spent = budget.total_overall_spent
-            assert spent == Decimal("200.00")
-            assert len(ctx) == 0
+            with CaptureQueriesContext(connection) as ctx:
+                spent = budget.total_overall_spent
+                assert spent == Decimal("200.00")
+                assert len(ctx) == 0
 
     def test_budget_total_overall_spent_fallback(self) -> None:
         """Tests fallback query when annotated attribute is absent."""
-        budget = Budget.objects.for_tenant(self.company).get(uuid=self.budget.uuid)
-        assert not hasattr(budget, "_total_overall_spent")
+        with tenant_context(self.company):
+            budget = Budget.objects.get(uuid=self.budget.uuid)
+            assert not hasattr(budget, "_total_overall_spent")
 
-        with CaptureQueriesContext(connection) as ctx:
-            spent = budget.total_overall_spent
-            assert spent == Decimal("200.00")
-            assert len(ctx) == 1
+            with CaptureQueriesContext(connection) as ctx:
+                spent = budget.total_overall_spent
+                assert spent == Decimal("200.00")
+                assert len(ctx) == 1
 
     def test_budget_category_total_spent_annotated(self) -> None:
         """Tests that category property uses annotated value if available."""
-        category = (
-            BudgetCategory.objects.for_tenant(self.company)
-            .with_total_spent()
-            .get(uuid=self.category.uuid)
-        )
-        assert hasattr(category, "_total_spent")
+        with tenant_context(self.company):
+            category = BudgetCategory.objects.with_total_spent().get(
+                uuid=self.category.uuid
+            )
+            assert hasattr(category, "_total_spent")
 
-        with CaptureQueriesContext(connection) as ctx:
-            spent = category.total_spent
-            assert spent == Decimal("200.00")
-            assert len(ctx) == 0
+            with CaptureQueriesContext(connection) as ctx:
+                spent = category.total_spent
+                assert spent == Decimal("200.00")
+                assert len(ctx) == 0
 
     def test_budget_category_total_spent_fallback(self) -> None:
         """Tests fallback query for category when annotated attribute is absent."""
-        category = BudgetCategory.objects.for_tenant(self.company).get(
-            uuid=self.category.uuid
-        )
-        assert not hasattr(category, "_total_spent")
+        with tenant_context(self.company):
+            category = BudgetCategory.objects.get(uuid=self.category.uuid)
+            assert not hasattr(category, "_total_spent")
 
-        with CaptureQueriesContext(connection) as ctx:
-            spent = category.total_spent
-            assert spent == Decimal("200.00")
-            assert len(ctx) == 1
+            with CaptureQueriesContext(connection) as ctx:
+                spent = category.total_spent
+                assert spent == Decimal("200.00")
+                assert len(ctx) == 1
 
     def test_budget_percentage_used_performance(self) -> None:
         """Tests that budget_percentage_used only performs 1 query."""
-        with CaptureQueriesContext(connection) as ctx:
-            pct = FinancialSummarySelector.budget_percentage_used(
-                company=self.company, wedding=self.wedding
-            )
-            assert pct == 20.0
-            assert len(ctx) == 1
+        with tenant_context(self.company):
+            with CaptureQueriesContext(connection) as ctx:
+                pct = FinancialSummarySelector.budget_percentage_used(
+                    wedding=self.wedding
+                )
+                assert pct == 20.0
+                assert len(ctx) == 1
 
     def test_budget_percentage_used_without_budget(self) -> None:
         """Tests budget_percentage_used returns 0.0 when wedding has no budget."""
         other_wedding = cast(Wedding, WeddingFactory(company=self.company))
-        pct = FinancialSummarySelector.budget_percentage_used(
-            company=self.company, wedding=other_wedding
-        )
+        with tenant_context(self.company):
+            pct = FinancialSummarySelector.budget_percentage_used(wedding=other_wedding)
         assert pct == 0.0
 
     def test_expense_with_details_annotation(self) -> None:
         """Tests that ExpenseQuerySet.with_details annotates required fields."""
-        expense = cast(
-            Any,
-            Expense.objects.for_tenant(self.company)
-            .with_details()
-            .get(uuid=self.expense.uuid),
-        )
+        with tenant_context(self.company):
+            expense = cast(
+                Any,
+                Expense.objects.with_details().get(uuid=self.expense.uuid),
+            )
         assert hasattr(expense, "installments_count")
         assert hasattr(expense, "paid_installments_count")
         assert hasattr(expense, "total_paid")
@@ -183,15 +179,15 @@ class TestFinancialOptimizations:
             due_date=today + timedelta(days=10),
         )
 
-        total = FinancialSummarySelector.pending_installments_7d(
-            company=self.company, today=today
-        )
+        with tenant_context(self.company):
+            total = FinancialSummarySelector.pending_installments_7d(today=today)
         assert total == Decimal("150.00")
 
     def test_pending_installments_7d_empty(self) -> None:
         """Tests pending installments returns Decimal 0.00 when empty."""
         other_company = cast(Company, CompanyFactory())
-        total = FinancialSummarySelector.pending_installments_7d(company=other_company)
+        with tenant_context(other_company):
+            total = FinancialSummarySelector.pending_installments_7d()
         assert total == Decimal("0.00")
 
     def test_overdue_installments(self) -> None:
@@ -215,18 +211,16 @@ class TestFinancialOptimizations:
             due_date=today - timedelta(days=1),
         )
 
-        amount, count = FinancialSummarySelector.overdue_installments(
-            company=self.company, today=today
-        )
+        with tenant_context(self.company):
+            amount, count = FinancialSummarySelector.overdue_installments(today=today)
         assert amount == Decimal("120.00")
         assert count == 2
 
     def test_overdue_installments_empty(self) -> None:
         """Tests overdue installments returns (0.00, 0) when empty."""
         other_company = cast(Company, CompanyFactory())
-        amount, count = FinancialSummarySelector.overdue_installments(
-            company=other_company
-        )
+        with tenant_context(other_company):
+            amount, count = FinancialSummarySelector.overdue_installments()
         assert amount == Decimal("0.00")
         assert count == 0
 
@@ -242,25 +236,26 @@ class TestFinancialOptimizations:
             due_date=today + timedelta(days=1),
         )
 
-        results = FinancialSummarySelector.upcoming_installments(
-            company=self.company, wedding=self.wedding, today=today
-        )
+        with tenant_context(self.company):
+            results = FinancialSummarySelector.upcoming_installments(
+                wedding=self.wedding, today=today
+            )
         assert len(results) >= 1
         assert any(r["amount"] == "10.00" for r in results)
 
     def test_upcoming_installments_empty(self) -> None:
         """Tests upcoming_installments returns empty list when empty."""
         other_wedding = cast(Wedding, WeddingFactory(company=self.company))
-        results = FinancialSummarySelector.upcoming_installments(
-            company=self.company, wedding=other_wedding
-        )
+        with tenant_context(self.company):
+            results = FinancialSummarySelector.upcoming_installments(
+                wedding=other_wedding
+            )
         assert results == []
 
     def test_categories_summary(self) -> None:
         """Tests the categories summary for a wedding."""
-        summary = FinancialSummarySelector.categories_summary(
-            company=self.company, wedding=self.wedding
-        )
+        with tenant_context(self.company):
+            summary = FinancialSummarySelector.categories_summary(wedding=self.wedding)
         assert len(summary) >= 1
         assert summary[0]["name"] == self.category.name
         assert float(summary[0]["spent"]) == 200.0
@@ -268,9 +263,8 @@ class TestFinancialOptimizations:
     def test_categories_summary_empty(self) -> None:
         """Tests categories_summary returns empty list when empty."""
         other_wedding = cast(Wedding, WeddingFactory(company=self.company))
-        summary = FinancialSummarySelector.categories_summary(
-            company=self.company, wedding=other_wedding
-        )
+        with tenant_context(self.company):
+            summary = FinancialSummarySelector.categories_summary(wedding=other_wedding)
         assert summary == []
 
     def test_budget_category_clean_validation(self) -> None:

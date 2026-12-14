@@ -63,7 +63,7 @@ backend/apps/reporting/
 
 ### 3.2 Padrão CQRS e Leitura Cross-Domain
 
-- Os `selectors/` em `apps/reporting` consultam os modelos dos domínios (`Wedding`, `Budget`, `Installment`, `Task`, `Contract`) estritamente via `.objects.for_tenant(company)`.
+- Os `selectors/` em `apps/reporting` consultam os modelos dos domínios (`Wedding`, `Budget`, `Installment`, `Task`, `Contract`) sob `tenant_context` implícito (e `Model.unscoped` apenas dentro da allowlist em subqueries correlacionadas).
 - O controller (`api.py`) delega 100% das leituras aos selectors.
 - A camada de `services.py` do `reporting` fica reservada para operações complexas de mutação/geração pesada de arquivos binários (PDF / Excel).
 

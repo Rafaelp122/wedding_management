@@ -39,9 +39,7 @@ def list_installments(
     Lista parcelas com filtros opcionais por casamento, despesa,
     status e período de vencimento.
     """
-    user = request.user
     return installment_list_selector(
-        company=user.company,
         wedding_id=wedding_id,
         expense_id=expense_id,
         status=status,
@@ -60,8 +58,7 @@ def get_installment(request: AuthRequest, uuid: UUID4) -> Installment:
     """
     Retorna os detalhes de uma parcela específica.
     """
-    user = request.user
-    return installment_get_selector(company=user.company, uuid=uuid)
+    return installment_get_selector(uuid=uuid)
 
 
 @installments_router.post(
@@ -74,10 +71,9 @@ def mark_as_paid_installment(request: AuthRequest, uuid: UUID4) -> Installment:
     Marca uma parcela como paga (data de hoje).
     Bloqueia se já estiver paga (BR-F06).
     """
-    user = request.user
-    instance = installment_get_selector(company=user.company, uuid=uuid)
-    InstallmentService.mark_as_paid(user.company, instance)
-    return installment_get_selector(company=user.company, uuid=instance.uuid)
+    instance = installment_get_selector(uuid=uuid)
+    InstallmentService.mark_as_paid(instance)
+    return installment_get_selector(uuid=instance.uuid)
 
 
 @installments_router.post(
@@ -89,10 +85,9 @@ def unmark_as_paid_installment(request: AuthRequest, uuid: UUID4) -> Installment
     """
     Desmarca uma parcela paga, revertendo para PENDING ou OVERDUE.
     """
-    user = request.user
-    instance = installment_get_selector(company=user.company, uuid=uuid)
-    InstallmentService.unmark_as_paid(user.company, instance)
-    return installment_get_selector(company=user.company, uuid=instance.uuid)
+    instance = installment_get_selector(uuid=uuid)
+    InstallmentService.unmark_as_paid(instance)
+    return installment_get_selector(uuid=instance.uuid)
 
 
 @installments_router.patch(
@@ -107,7 +102,6 @@ def adjust_installment(
     Ajusta data/valor de uma parcela futura não paga.
     Valida que due_date não pode ser anterior à parcela anterior.
     """
-    user = request.user
-    instance = installment_get_selector(company=user.company, uuid=uuid)
-    InstallmentService.adjust(user.company, instance, payload)
-    return installment_get_selector(company=user.company, uuid=instance.uuid)
+    instance = installment_get_selector(uuid=uuid)
+    InstallmentService.adjust(instance, payload)
+    return installment_get_selector(uuid=instance.uuid)

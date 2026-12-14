@@ -11,6 +11,7 @@ from apps.finances.tests.factories import (
 from apps.finances.tests.factories import BudgetFactory as _BudgetFactory
 from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.finances.tests.factories import InstallmentFactory as _InstallmentFactory
+from apps.tenants.context import tenant_context
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
@@ -65,9 +66,8 @@ class TestBudgetCategoryModelMetadata:
         BudgetCategoryFactory(budget=budget, wedding=wedding, name="Alfa")
         BudgetCategoryFactory(budget=budget, wedding=wedding, name="Beta")
 
-        categories = list(
-            BudgetCategory.objects.for_tenant(user.company).filter(budget=budget)
-        )
+        with tenant_context(user.company):
+            categories = list(BudgetCategory.objects.filter(budget=budget))
         assert categories[0].name == "Alfa"
         assert categories[1].name == "Beta"
         assert categories[2].name == "Zeta"

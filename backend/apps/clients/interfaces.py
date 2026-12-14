@@ -7,35 +7,41 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from apps.core.shortcuts import get_object_or_404_for_tenant
+from apps.tenants.context import require_current_tenant_id
+from apps.tenants.shortcuts import get_object_or_404_scoped
 
 
 if TYPE_CHECKING:
     from apps.clients.models import Client
-    from apps.tenants.models import Company
 
 
-def get_client_for_tenant(company: Company, client_id: UUID | str) -> Client:
+def get_client_for_tenant(client_id: UUID | str) -> Client:
     """
-    Recupera um cliente validando o isolamento do tenant para outros contextos.
+    Recupera um cliente validando o isolamento do tenant ativo para outros contextos.
 
     Raises:
-        ObjectNotFoundError: Se o cliente não existir ou pertencer a outra empresa.
+        ObjectNotFoundError: Se o cliente não existir, pertencer a outra empresa
+            ou não houver contexto de tenant ativo.
     """
     from apps.clients.models import Client
 
-    return get_object_or_404_for_tenant(Client, company, uuid=client_id)
+    return get_object_or_404_scoped(Client, client_id)
 
 
 def get_or_create_client_for_proposal(
-    company: Company,
     name: str,
     cpf: str = "",
     email: str = "",
     phone: str = "",
 ) -> Client:
-    """Obtém um cliente existente por CPF, e-mail ou nome para o tenant, ou cria um novo cliente."""
+    """Obtém um cliente existente por CPF, e-mail ou nome no tenant ativo, ou cria um novo cliente.
+
+    Raises:
+        TenantContextMissingError: Se não houver contexto de tenant ativo.
+    """
     from apps.clients.models import Client
+
+    require_current_tenant_id()
 
     clean_name = name.strip() if name else ""
     clean_cpf = cpf.strip() if cpf else ""
@@ -43,7 +49,7 @@ def get_or_create_client_for_proposal(
     clean_phone = phone.strip() if phone else ""
 
     client = None
-    qs = Client.objects.for_tenant(company)
+    qs = Client.objects.all()
     if clean_cpf:
         client = qs.filter(cpf=clean_cpf).first()
     if not client and clean_email:
@@ -53,7 +59,6 @@ def get_or_create_client_for_proposal(
 
     if not client:
         client = Client(
-            company=company,
             name=clean_name,
             cpf=clean_cpf,
             email=clean_email,

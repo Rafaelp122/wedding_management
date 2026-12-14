@@ -73,7 +73,7 @@ As decisões abaixo cumpriram papel fundamental nas fases iniciais da plataforma
 | **[ADR-009: Multitenancy Base](009-multitenancy.md)** | 🟡 Superada | **[ADR-016](016-pragmatic-multi-tenancy.md)** | O isolamento original tratava casamentos (`WeddingOwnedMixin`) como unidade de tenant. Evoluiu para tenant corporativo (`Company` / `TenantModel`). |
 | **[ADR-011: BaseModel full_clean](011-basemodel-save-full-clean.md)** | 🟢 Consolidada | **[ADR-030](030-rich-domain-model-service-layer.md)** | Incorporada formalmente como o Nível 2 (Invariantes de Domínio) na arquitetura Rich Domain Model. |
 | **[ADR-015: (Proposta Legada)](README.md)** | ⚪ Descontinuada | *Nenhum* | Proposta preliminar descartada na fase inicial do projeto. Numeração preservada por integridade. |
-| **[ADR-019: Tenant Validation](019-tenant-validation-service-layer.md)** | 🟡 Consolidada | **[ADR-016](016-pragmatic-multi-tenancy.md)** | O helper `validate_tenant_ownership` foi incorporado como o Pilar 4 do modelo pragmático da ADR-016. |
+| **[ADR-019: Tenant Validation](019-tenant-validation-service-layer.md)** | 🟡 Consolidada | **[ADR-016](016-pragmatic-multi-tenancy.md)** | O helper original `validate_tenant_ownership` foi incorporado como Pilar 4 da ADR-016 e evoluiu para `validate_current_tenant_ownership` em `apps.tenants.shortcuts`. |
 | **[ADR-028: Diátaxis & Notas Atômicas](028-diataxis-atomic-notes.md)** | 🟡 Emendada | **[ADR-030](030-rich-domain-model-service-layer.md)** / Emenda 2 | Emenda 1: eliminação de code-drift em transclusões. Emenda 2: transição para MkDocs-First, abolição de MOCs intermediários e consolidação em Hubs de Domínio Ricos. |
 
 ---

@@ -12,6 +12,7 @@ from apps.notifications.models import (
 from apps.notifications.tests.factories import (
     NotificationFactory as _NotificationFactory,
 )
+from apps.tenants.context import tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.users.models import User
@@ -48,11 +49,12 @@ class TestNotificationModelMetadata:
         n1 = NotificationFactory(user=user, title="Primeira")
         n2 = NotificationFactory(user=user, title="Segunda")
 
-        notifications = list(
-            Notification.objects.for_tenant(user.company)
-            .filter(id__in=[n1.id, n2.id])
-            .order_by("-created_at")
-        )
+        with tenant_context(user.company):
+            notifications = list(
+                Notification.objects.filter(id__in=[n1.id, n2.id]).order_by(
+                    "-created_at"
+                )
+            )
         assert notifications[0] == n2
         assert notifications[1] == n1
 
@@ -180,9 +182,8 @@ class TestNotificationQuerySetMarkAsRead:
         n2 = NotificationFactory(user=user, is_read=False)
         n3 = NotificationFactory(user=user, is_read=True)
 
-        updated_count = (
-            Notification.objects.for_tenant(user.company).for_user(user).mark_as_read()
-        )
+        with tenant_context(user.company):
+            updated_count = Notification.objects.for_user(user).mark_as_read()
         assert updated_count == 2
 
         n1.refresh_from_db()

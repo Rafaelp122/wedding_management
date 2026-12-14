@@ -7,6 +7,7 @@ from typing import Any, cast
 from uuid import uuid4
 
 import pytest
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.core.exceptions import ObjectNotFoundError
@@ -15,6 +16,7 @@ from apps.scheduler.models import Event, Task
 from apps.scheduler.selectors import (
     event_get_selector,
     event_list_selector,
+    get_wedding_timeline_compression_selector,
     scheduler_summary_selector,
     task_get_selector,
     task_list_selector,
@@ -22,6 +24,7 @@ from apps.scheduler.selectors import (
 )
 from apps.scheduler.tests.factories import EventFactory as _EventFactory
 from apps.scheduler.tests.factories import TaskFactory as _TaskFactory
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -54,33 +57,36 @@ class TestTaskQuerySet:
         t1 = TaskFactory(wedding=wedding1, title="Tarefa W1")
         TaskFactory(wedding=wedding2, title="Tarefa W2")
 
-        qs = Task.objects.for_tenant(user.company).for_wedding(wedding1)
-        assert isinstance(qs, TaskQuerySet)
-        assert list(qs) == [t1]
+        with tenant_context(user.company):
+            qs = Task.objects.for_wedding(wedding1)
+            assert isinstance(qs, TaskQuerySet)
+            assert list(qs) == [t1]
 
     def test_for_wedding_with_uuid_and_str_and_int(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         t = TaskFactory(wedding=wedding)
 
-        qs_uuid = Task.objects.for_tenant(user.company).for_wedding(wedding.uuid)
-        assert list(qs_uuid) == [t]
+        with tenant_context(user.company):
+            qs_uuid = Task.objects.for_wedding(wedding.uuid)
+            assert list(qs_uuid) == [t]
 
-        qs_str = Task.objects.for_tenant(user.company).for_wedding(str(wedding.uuid))
-        assert list(qs_str) == [t]
+            qs_str = Task.objects.for_wedding(str(wedding.uuid))
+            assert list(qs_str) == [t]
 
-        qs_int = Task.objects.for_tenant(user.company).for_wedding(wedding.id)
-        assert list(qs_int) == [t]
+            qs_int = Task.objects.for_wedding(wedding.id)
+            assert list(qs_int) == [t]
 
     def test_completed_and_pending(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         t_done = TaskFactory(wedding=wedding, is_completed=True, title="Feita")
         t_pending = TaskFactory(wedding=wedding, is_completed=False, title="Pendente")
 
-        completed_qs = Task.objects.for_tenant(user.company).completed()
-        pending_qs = Task.objects.for_tenant(user.company).pending()
+        with tenant_context(user.company):
+            completed_qs = Task.objects.completed()
+            pending_qs = Task.objects.pending()
 
-        assert list(completed_qs) == [t_done]
-        assert list(pending_qs) == [t_pending]
+            assert list(completed_qs) == [t_done]
+            assert list(pending_qs) == [t_pending]
 
     def test_urgent(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
@@ -113,8 +119,9 @@ class TestTaskQuerySet:
             title="Futura",
         )
 
-        urgent_qs = Task.objects.for_tenant(user.company).urgent(today)
-        assert set(urgent_qs) == {t_overdue, t_today}
+        with tenant_context(user.company):
+            urgent_qs = Task.objects.urgent(today)
+            assert set(urgent_qs) == {t_overdue, t_today}
 
     def test_due_in_range(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
@@ -125,8 +132,9 @@ class TestTaskQuerySet:
         t_mid = TaskFactory(wedding=wedding, due_date=date(2026, 8, 15))
         TaskFactory(wedding=wedding, due_date=date(2026, 8, 25))
 
-        qs = Task.objects.for_tenant(user.company).due_in_range(d1, d2)
-        assert list(qs) == [t_mid]
+        with tenant_context(user.company):
+            qs = Task.objects.due_in_range(d1, d2)
+            assert list(qs) == [t_mid]
 
 
 @pytest.mark.django_db
@@ -137,11 +145,12 @@ class TestEventQuerySet:
         wedding = WeddingFactory(user_context=user)
         e = EventFactory(wedding=wedding)
 
-        qs = Event.objects.for_tenant(user.company)
-        assert list(qs.for_wedding(wedding)) == [e]
-        assert list(qs.for_wedding(wedding.uuid)) == [e]
-        assert list(qs.for_wedding(str(wedding.uuid))) == [e]
-        assert list(qs.for_wedding(wedding.id)) == [e]
+        with tenant_context(user.company):
+            qs = Event.objects.all()
+            assert list(qs.for_wedding(wedding)) == [e]
+            assert list(qs.for_wedding(wedding.uuid)) == [e]
+            assert list(qs.for_wedding(str(wedding.uuid))) == [e]
+            assert list(qs.for_wedding(wedding.id)) == [e]
 
     def test_chronological(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
@@ -150,8 +159,9 @@ class TestEventQuerySet:
         e1 = EventFactory(wedding=wedding, start_time=now + timedelta(days=1))
         e2 = EventFactory(wedding=wedding, start_time=now + timedelta(days=2))
 
-        qs = Event.objects.for_tenant(user.company).chronological()
-        assert list(qs) == [e1, e2, e3]
+        with tenant_context(user.company):
+            qs = Event.objects.chronological()
+            assert list(qs) == [e1, e2, e3]
 
     def test_in_period(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
@@ -164,16 +174,18 @@ class TestEventQuerySet:
         start_dt = now
         end_dt = now + timedelta(days=5)
 
-        qs = Event.objects.for_tenant(user.company).in_period(start_dt, end_dt)
-        assert list(qs) == [e_in]
+        with tenant_context(user.company):
+            qs = Event.objects.in_period(start_dt, end_dt)
+            assert list(qs) == [e_in]
 
     def test_by_type(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         e_meeting = EventFactory(wedding=wedding, event_type=Event.TypeChoices.MEETING)
         EventFactory(wedding=wedding, event_type=Event.TypeChoices.TASTING)
 
-        qs = Event.objects.for_tenant(user.company).by_type(Event.TypeChoices.MEETING)
-        assert list(qs) == [e_meeting]
+        with tenant_context(user.company):
+            qs = Event.objects.by_type(Event.TypeChoices.MEETING)
+            assert list(qs) == [e_meeting]
 
 
 @pytest.mark.django_db
@@ -189,15 +201,17 @@ class TestTaskSelectors:
         TaskFactory(wedding=wedding_a, title="Tarefa A")
         TaskFactory(wedding=wedding_b, title="Tarefa B")
 
-        qs_a = task_list_selector(company=user_a.company)
-        assert qs_a.count() == 1
-        t_a = qs_a.first()
-        assert t_a is not None and t_a.title == "Tarefa A"
+        with tenant_context(user_a.company):
+            qs_a = task_list_selector()
+            assert qs_a.count() == 1
+            t_a = qs_a.first()
+            assert t_a is not None and t_a.title == "Tarefa A"
 
-        qs_b = task_list_selector(company=user_b.company)
-        assert qs_b.count() == 1
-        t_b = qs_b.first()
-        assert t_b is not None and t_b.title == "Tarefa B"
+        with tenant_context(user_b.company):
+            qs_b = task_list_selector()
+            assert qs_b.count() == 1
+            t_b = qs_b.first()
+            assert t_b is not None and t_b.title == "Tarefa B"
 
     def test_task_list_selector_filters(self, user: Any) -> None:
         wedding1 = WeddingFactory(user_context=user)
@@ -207,22 +221,23 @@ class TestTaskSelectors:
         TaskFactory(wedding=wedding1, is_completed=False, title="T2")
         TaskFactory(wedding=wedding2, is_completed=True, title="T3")
 
-        qs = task_list_selector(
-            company=user.company, wedding_id=wedding1.uuid, is_completed=True
-        )
-        assert list(qs) == [t1]
+        with tenant_context(user.company):
+            qs = task_list_selector(wedding_id=wedding1.uuid, is_completed=True)
+            assert list(qs) == [t1]
 
     def test_task_get_selector_success(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding, title="Revisar Contratos")
 
-        result = task_get_selector(company=user.company, uuid=task.uuid)
+        with tenant_context(user.company):
+            result = task_get_selector(uuid=task.uuid)
         assert result.uuid == task.uuid
         assert result.title == "Revisar Contratos"
 
     def test_task_get_selector_not_found(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            task_get_selector(company=user.company, uuid=uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                task_get_selector(uuid=uuid4())
 
     def test_task_get_selector_multitenancy_isolation(self) -> None:
         user_a = UserFactory()
@@ -230,8 +245,9 @@ class TestTaskSelectors:
         wedding_b = WeddingFactory(user_context=user_b)
         task_b = TaskFactory(wedding=wedding_b)
 
-        with pytest.raises(ObjectNotFoundError):
-            task_get_selector(company=user_a.company, uuid=task_b.uuid)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                task_get_selector(uuid=task_b.uuid)
 
     def test_task_urgent_list_selector(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
@@ -253,8 +269,26 @@ class TestTaskSelectors:
             is_completed=True,
         )
 
-        qs = task_urgent_list_selector(company=user.company, today=today)
-        assert list(qs) == [t_urgent]
+        with tenant_context(user.company):
+            qs = task_urgent_list_selector(today=today)
+            assert list(qs) == [t_urgent]
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_task_selectors_fail_closed_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, task selectors falham fechados."""
+        wedding = WeddingFactory(user_context=user)
+        task = TaskFactory(
+            wedding=wedding,
+            due_date=date(2026, 8, 15),
+            is_completed=False,
+        )
+
+        assert task_list_selector().count() == 0
+        assert task_urgent_list_selector(today=date(2026, 8, 16)).count() == 0
+        with pytest.raises(ObjectNotFoundError):
+            task_get_selector(uuid=task.uuid)
+        with pytest.raises(ObjectNotFoundError):
+            get_wedding_timeline_compression_selector(wedding_uuid=wedding.uuid)
 
 
 @pytest.mark.django_db
@@ -270,15 +304,17 @@ class TestEventSelectors:
         EventFactory(wedding=wedding_a, title="Evento A")
         EventFactory(wedding=wedding_b, title="Evento B")
 
-        qs_a = event_list_selector(company=user_a.company)
-        assert qs_a.count() == 1
-        ev_a = qs_a.first()
-        assert ev_a is not None and ev_a.title == "Evento A"
+        with tenant_context(user_a.company):
+            qs_a = event_list_selector()
+            assert qs_a.count() == 1
+            ev_a = qs_a.first()
+            assert ev_a is not None and ev_a.title == "Evento A"
 
-        qs_b = event_list_selector(company=user_b.company)
-        assert qs_b.count() == 1
-        ev_b = qs_b.first()
-        assert ev_b is not None and ev_b.title == "Evento B"
+        with tenant_context(user_b.company):
+            qs_b = event_list_selector()
+            assert qs_b.count() == 1
+            ev_b = qs_b.first()
+            assert ev_b is not None and ev_b.title == "Evento B"
 
     def test_event_list_selector_filter_by_wedding_and_dates(self, user: Any) -> None:
         wedding1 = WeddingFactory(user_context=user)
@@ -304,25 +340,27 @@ class TestEventSelectors:
         start_d = (now + timedelta(days=1)).date()
         end_d = (now + timedelta(days=5)).date()
 
-        qs = event_list_selector(
-            company=user.company,
-            wedding_id=wedding1.uuid,
-            start_date=start_d,
-            end_date=end_d,
-        )
-        assert list(qs) == [e1]
+        with tenant_context(user.company):
+            qs = event_list_selector(
+                wedding_id=wedding1.uuid,
+                start_date=start_d,
+                end_date=end_d,
+            )
+            assert list(qs) == [e1]
 
     def test_event_get_selector_success(self, user: Any) -> None:
         wedding = WeddingFactory(user_context=user)
         event = EventFactory(wedding=wedding, title="Degustação")
 
-        result = event_get_selector(company=user.company, uuid=event.uuid)
+        with tenant_context(user.company):
+            result = event_get_selector(uuid=event.uuid)
         assert result.uuid == event.uuid
         assert result.title == "Degustação"
 
     def test_event_get_selector_not_found(self, user: Any) -> None:
-        with pytest.raises(ObjectNotFoundError):
-            event_get_selector(company=user.company, uuid=uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                event_get_selector(uuid=uuid4())
 
     def test_event_get_selector_multitenancy_isolation(self) -> None:
         user_a = UserFactory()
@@ -330,8 +368,19 @@ class TestEventSelectors:
         wedding_b = WeddingFactory(user_context=user_b)
         event_b = EventFactory(wedding=wedding_b)
 
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError):
+                event_get_selector(uuid=event_b.uuid)
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_event_selectors_fail_closed_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, event selectors falham fechados."""
+        wedding = WeddingFactory(user_context=user)
+        event = EventFactory(wedding=wedding)
+
+        assert event_list_selector().count() == 0
         with pytest.raises(ObjectNotFoundError):
-            event_get_selector(company=user_a.company, uuid=event_b.uuid)
+            event_get_selector(uuid=event.uuid)
 
 
 @pytest.mark.django_db
@@ -376,14 +425,30 @@ class TestSchedulerSummarySelector:
             reminder_enabled=True,
         )
 
-        summary = scheduler_summary_selector(company=user.company)
+        with tenant_context(user.company):
+            summary = scheduler_summary_selector()
         assert summary["total"] == 4
         assert summary["upcoming_7_days"] == 3
         assert summary["with_reminder"] == 3
 
     def test_scheduler_summary_selector_empty(self, user: Any) -> None:
-        summary = scheduler_summary_selector(company=user.company)
+        with tenant_context(user.company):
+            summary = scheduler_summary_selector()
         assert summary == {
+            "total": 0,
+            "upcoming_7_days": 0,
+            "with_reminder": 0,
+        }
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_scheduler_summary_selector_fail_closed_without_context(
+        self, user: Any
+    ) -> None:
+        """Fora de tenant_context, resumo retorna contagens zeradas (fail-closed)."""
+        wedding = WeddingFactory(user_context=user)
+        EventFactory(wedding=wedding, reminder_enabled=True)
+
+        assert scheduler_summary_selector() == {
             "total": 0,
             "upcoming_7_days": 0,
             "with_reminder": 0,

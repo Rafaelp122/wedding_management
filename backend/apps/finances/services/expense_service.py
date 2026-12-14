@@ -11,12 +11,14 @@ from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
 )
-from apps.core.shortcuts import resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
 from apps.finances.models import BudgetCategory, Expense, Installment
 from apps.finances.schemas import ExpenseIn, ExpensePatchIn
 from apps.finances.services.installment_service import InstallmentService
-from apps.tenants.models import Company
+from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
+from apps.tenants.shortcuts import (
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -46,7 +48,7 @@ class ExpenseService:
             )
 
     @staticmethod
-    def from_document(company: Company, contract_uuid: UUID | str) -> dict[str, Any]:
+    def from_document(contract_uuid: UUID | str) -> dict[str, Any]:
         """Prepara dados para criar despesa a partir de um contrato.
 
         Garante o preenchimento de campos obrigatórios com base nos valores
@@ -56,7 +58,6 @@ class ExpenseService:
             ObjectNotFoundError: Se o contrato não for encontrado.
         """
         contract = get_contract_for_company(
-            company=company,
             contract_uuid_or_id=contract_uuid,
             select_related=["supplier"],
         )
@@ -81,7 +82,7 @@ class ExpenseService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: ExpenseIn) -> Expense:
+    def create(payload: ExpenseIn) -> Expense:
         """Cria uma nova despesa e gera suas parcelas correspondentes.
 
         Valida se o valor total da despesa é idêntico ao total do contrato
@@ -95,10 +96,12 @@ class ExpenseService:
             ADR-030 (docs/architecture/adr/030-rich-domain-model-service-layer.md)
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             BusinessRuleViolation: Se infringir a regra BR-F02 ou as parcelas
                 forem inválidas.
         """
-        logger.info(f"Iniciando criação de Despesa para company_id={company.id}")
+        tenant_id = require_current_tenant_id()
+        logger.info(f"Iniciando criação de Despesa para company_id={tenant_id}")
 
         data = payload.model_dump(exclude_unset=True)
 
@@ -106,7 +109,6 @@ class ExpenseService:
 
         category = resolve_tenant_resource(
             BudgetCategory,
-            company,
             category_input,
             detail="Categoria de orçamento não encontrada ou acesso negado.",
             code="budget_category_not_found_or_denied",
@@ -118,7 +120,6 @@ class ExpenseService:
 
         if contract_input:
             contract = get_contract_for_company(
-                company=company,
                 contract_uuid_or_id=contract_input,
             )
 
@@ -147,9 +148,8 @@ class ExpenseService:
                 code="br_f02_violation",
             )
 
-        # 3. Injeção de Contexto (ADR-009) e Instanciação
+        # 3. Instanciação (company_id preenchido automaticamente pelo TenantModel)
         expense = Expense(
-            company=company,
             wedding=category.wedding,
             category=category,
             contract=contract,
@@ -161,7 +161,7 @@ class ExpenseService:
             expense.save()
         except DjangoValidationError as e:
             logger.warning(
-                f"Falha de validação ao criar despesa para company_id={company.id}: {e}"
+                f"Falha de validação ao criar despesa para company_id={tenant_id}: {e}"
             )
             detail = "; ".join(e.messages) if e.messages else str(e)
             raise BusinessRuleViolation(
@@ -171,7 +171,6 @@ class ExpenseService:
 
         # 5. Geração automática de parcelas (mínimo 1)
         InstallmentService.auto_generate_installments(
-            company=company,
             expense=expense,
             num_installments=num_installments,
             first_due_date=first_due_date,
@@ -207,9 +206,7 @@ class ExpenseService:
                 )
 
     @staticmethod
-    def _resolve_contract(
-        company: Company, instance: Expense, contract_input: Any
-    ) -> None:
+    def _resolve_contract(instance: Expense, contract_input: Any) -> None:
         """Resolve e vincula um contrato a uma despesa no update.
 
         Raises:
@@ -218,7 +215,6 @@ class ExpenseService:
         resolved_contract = None
         if contract_input:
             resolved_contract = get_contract_for_company(
-                company=company,
                 contract_uuid_or_id=contract_input,
             )
 
@@ -237,7 +233,7 @@ class ExpenseService:
 
     @staticmethod
     @transaction.atomic
-    def update(company: Company, instance: Expense, payload: ExpensePatchIn) -> Expense:
+    def update(instance: Expense, payload: ExpensePatchIn) -> Expense:
         """Atualiza os dados de uma despesa existente.
 
         Trata a re-distribuição de parcelas caso o valor total ou a quantidade de
@@ -247,14 +243,14 @@ class ExpenseService:
             BusinessRuleViolation: Se a alteração de valor for bloqueada por parcelas
                 já pagas ou se violar a consistência do model.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Despesa não encontrada ou acesso negado.",
             code="expense_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Atualizando Despesa uuid={instance.uuid} por company_id={company.id}"
+            f"Atualizando Despesa uuid={instance.uuid} por company_id={tenant_id}"
         )
 
         updated_fields: set[str] = set()
@@ -262,7 +258,7 @@ class ExpenseService:
 
         contract_changed = "contract" in data
         if contract_changed:
-            ExpenseService._resolve_contract(company, instance, data.pop("contract"))
+            ExpenseService._resolve_contract(instance, data.pop("contract"))
             updated_fields.add("contract")
 
         amount_changed = (
@@ -290,11 +286,8 @@ class ExpenseService:
                     code="amount_change_blocked_by_paid",
                 )
             InstallmentService.redistribute(
-                company=company,
                 expense=instance,
-                num_installments=Installment.objects.for_tenant(company)
-                .filter(expense=instance)
-                .count(),
+                num_installments=Installment.objects.filter(expense=instance).count(),
                 first_due_date=(instance.first_due_date or date.today()),
             )
 
@@ -305,7 +298,7 @@ class ExpenseService:
             except DjangoValidationError as e:
                 logger.warning(
                     f"Falha de validação ao atualizar despesa uuid={instance.uuid} "
-                    f"por company_id={company.id}: {e}"
+                    f"por company_id={tenant_id}: {e}"
                 )
                 detail = "; ".join(e.messages) if e.messages else str(e)
                 raise BusinessRuleViolation(
@@ -318,32 +311,31 @@ class ExpenseService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Expense) -> None:
+    def delete(instance: Expense) -> None:
         """Exclui uma despesa existente.
 
-        Previamente valida a propriedade pelo tenant. Exclui a despesa e remove
-        todas as parcelas vinculadas em cascata.
+        Previamente valida a propriedade pelo tenant ativo. Exclui a despesa e
+        remove todas as parcelas vinculadas em cascata.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Despesa não encontrada ou acesso negado.",
             code="expense_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             f"Tentativa de deleção da Despesa uuid={instance.uuid} "
-            f"por company_id={company.id}"
+            f"por company_id={tenant_id}"
         )
 
         instance.delete()
         logger.warning(
-            f"Despesa uuid={instance.uuid} DESTRUÍDA por company_id={company.id}"
+            f"Despesa uuid={instance.uuid} DESTRUÍDA por company_id={tenant_id}"
         )
 
     @staticmethod
     @transaction.atomic
     def renegotiate_installments(
-        company: Company,
         expense: Expense,
         num_installments: int,
         first_due_date: date | None = None,
@@ -357,7 +349,11 @@ class ExpenseService:
             BusinessRuleViolation: Se o número de parcelas for menor que 1 ou
                 se houver parcelas já pagas.
         """
-        validate_tenant_ownership(company, expense)
+        validate_current_tenant_ownership(
+            expense,
+            detail="Despesa não encontrada ou acesso negado.",
+            code="expense_not_found_or_denied",
+        )
 
         if num_installments < 1:
             raise BusinessRuleViolation(
@@ -368,7 +364,6 @@ class ExpenseService:
         first_due = first_due_date or expense.first_due_date or date.today()
 
         InstallmentService.redistribute(
-            company=company,
             expense=expense,
             num_installments=num_installments,
             first_due_date=first_due,

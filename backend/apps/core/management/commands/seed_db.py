@@ -222,7 +222,6 @@ class Command(BaseCommand):
                                 status=Installment.StatusChoices.OVERDUE,
                             )
                             NotificationService.create_notification(
-                                company=planner.company,
                                 user=planner,
                                 title="Parcela Vencida",
                                 message=(
@@ -247,7 +246,6 @@ class Command(BaseCommand):
                                 status=Installment.StatusChoices.PENDING,
                             )
                             NotificationService.create_notification(
-                                company=planner.company,
                                 user=planner,
                                 title="Parcela Próxima do Vencimento",
                                 message=(
@@ -282,7 +280,6 @@ class Command(BaseCommand):
                         due_date=date.today() - timedelta(days=2),
                     )
                     NotificationService.create_notification(
-                        company=planner.company,
                         user=planner,
                         title="Prazo de Tarefa Expirado",
                         message=(

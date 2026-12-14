@@ -41,8 +41,7 @@ router = Router(tags=["Weddings"])
 @router.get("/lookup/", response=list[WeddingLookupOut], operation_id="weddings_lookup")
 def list_weddings_lookup(request: AuthRequest) -> QuerySet[Wedding]:
     """Retorna lista simplificada de casamentos para comboboxes."""
-    user = request.user
-    return wedding_lookup_selector(company=user.company)
+    return wedding_lookup_selector()
 
 
 @router.get("/", response=list[WeddingOut], operation_id="weddings_list")
@@ -52,9 +51,8 @@ def list_weddings(
     search: str = "",
     status: str = "",
 ) -> QuerySet[Wedding]:
-    user = request.user
     return WeddingSummarySelector.list_weddings_with_metrics(
-        company=user.company, search=search, status=status
+        search=search, status=status
     )
 
 
@@ -68,8 +66,7 @@ def list_weddings_by_month(
     year: int,
 ) -> Sequence[dict[str, int]]:
     """Retorna a quantidade de casamentos por mês no ano informado."""
-    user = request.user
-    return wedding_count_by_month_selector(company=user.company, year=year)
+    return wedding_count_by_month_selector(year=year)
 
 
 @router.post(
@@ -82,9 +79,8 @@ def create_wedding_proposal(
     payload: WeddingProposalIn,
 ) -> tuple[int, Wedding]:
     """Cria uma proposta de casamento com status inicial PROPOSAL."""
-    user = request.user
-    wedding = WeddingService.create_proposal(company=user.company, payload=payload)
-    return 201, wedding_get_selector(company=user.company, uuid=wedding.uuid)
+    wedding = WeddingService.create_proposal(payload=payload)
+    return 201, wedding_get_selector(uuid=wedding.uuid)
 
 
 @router.get(
@@ -93,8 +89,7 @@ def create_wedding_proposal(
     operation_id="weddings_read",
 )
 def retrieve_wedding(request: AuthRequest, uuid: UUID4) -> Wedding:
-    user = request.user
-    return wedding_get_selector(company=user.company, uuid=uuid)
+    return wedding_get_selector(uuid=uuid)
 
 
 @router.post(
@@ -103,9 +98,8 @@ def retrieve_wedding(request: AuthRequest, uuid: UUID4) -> Wedding:
     operation_id="weddings_create",
 )
 def create_wedding(request: AuthRequest, payload: WeddingIn) -> tuple[int, Wedding]:
-    user = request.user
-    wedding = WeddingService.create(company=user.company, payload=payload)
-    return 201, wedding_get_selector(company=user.company, uuid=wedding.uuid)
+    wedding = WeddingService.create(payload=payload)
+    return 201, wedding_get_selector(uuid=wedding.uuid)
 
 
 @router.patch(
@@ -118,10 +112,9 @@ def update_wedding(
     uuid: UUID4,
     payload: WeddingPatchIn,
 ) -> Wedding:
-    user = request.user
-    instance = wedding_get_selector(company=user.company, uuid=uuid)
-    WeddingService.update(company=user.company, instance=instance, payload=payload)
-    return wedding_get_selector(company=user.company, uuid=uuid)
+    instance = wedding_get_selector(uuid=uuid)
+    WeddingService.update(instance=instance, payload=payload)
+    return wedding_get_selector(uuid=uuid)
 
 
 @router.delete(
@@ -130,9 +123,8 @@ def update_wedding(
     operation_id="weddings_delete",
 )
 def delete_wedding(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
-    user = request.user
-    instance = wedding_get_selector(company=user.company, uuid=uuid)
-    WeddingService.delete(company=user.company, instance=instance)
+    instance = wedding_get_selector(uuid=uuid)
+    WeddingService.delete(instance=instance)
     return 204, None
 
 
@@ -143,10 +135,9 @@ def delete_wedding(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
 )
 def complete_wedding(request: AuthRequest, uuid: UUID4) -> Wedding:
     """Caso de uso: Conclui um casamento existente garantindo data válida."""
-    user = request.user
-    instance = wedding_get_selector(company=user.company, uuid=uuid)
-    WeddingService.complete(company=user.company, instance=instance)
-    return wedding_get_selector(company=user.company, uuid=uuid)
+    instance = wedding_get_selector(uuid=uuid)
+    WeddingService.complete(instance=instance)
+    return wedding_get_selector(uuid=uuid)
 
 
 @router.post(
@@ -156,10 +147,9 @@ def complete_wedding(request: AuthRequest, uuid: UUID4) -> Wedding:
 )
 def cancel_wedding(request: AuthRequest, uuid: UUID4) -> Wedding:
     """Caso de uso: Cancela um casamento em andamento."""
-    user = request.user
-    instance = wedding_get_selector(company=user.company, uuid=uuid)
-    WeddingService.cancel(company=user.company, instance=instance)
-    return wedding_get_selector(company=user.company, uuid=uuid)
+    instance = wedding_get_selector(uuid=uuid)
+    WeddingService.cancel(instance=instance)
+    return wedding_get_selector(uuid=uuid)
 
 
 @router.post(
@@ -171,10 +161,9 @@ def reopen_wedding(request: AuthRequest, uuid: UUID4) -> Wedding:
     """
     Caso de uso: Reabre um casamento cancelado voltando para em andamento.
     """
-    user = request.user
-    instance = wedding_get_selector(company=user.company, uuid=uuid)
-    WeddingService.reopen(company=user.company, instance=instance)
-    return wedding_get_selector(company=user.company, uuid=uuid)
+    instance = wedding_get_selector(uuid=uuid)
+    WeddingService.reopen(instance=instance)
+    return wedding_get_selector(uuid=uuid)
 
 
 @router.post(
@@ -192,10 +181,9 @@ def save_planner_contract_endpoint(
     payload: PlannerContractIn,
 ) -> tuple[int, Any]:
     """Cria ou atualiza o contrato de honorários da assessoria para o casamento."""
-    user = request.user
-    wedding = wedding_get_selector(company=user.company, uuid=uuid)
+    wedding = wedding_get_selector(uuid=uuid)
     contract, created = WeddingService.save_planner_contract(
-        company=user.company, wedding=wedding, payload=payload
+        wedding=wedding, payload=payload
     )
     status_code = 201 if created else 200
     return status_code, contract
@@ -212,14 +200,12 @@ def convert_to_planning_endpoint(
     payload: ConvertToPlanningIn | None = None,
 ) -> Wedding:
     """Converte uma proposta em planejamento ativo gerando as despesas de honorários."""
-    user = request.user
     category_id = payload.category_id if payload else None
     WeddingService.convert_wedding_to_planning(
-        company=user.company,
         wedding_id=uuid,
         category_id=category_id,
     )
-    return wedding_get_selector(company=user.company, uuid=uuid)
+    return wedding_get_selector(uuid=uuid)
 
 
 @router.post(
@@ -233,9 +219,7 @@ def add_wedding_participant_endpoint(
     payload: WeddingParticipantIn,
 ) -> tuple[int, WeddingClient]:
     """Adiciona um cliente como participante vinculado a um casamento."""
-    user = request.user
     participant = add_wedding_participant(
-        company=user.company,
         wedding_id=uuid,
         client_id=payload.client_id,
         role=payload.role,
@@ -256,9 +240,7 @@ def remove_wedding_participant_endpoint(
     participant_uuid: UUID4,
 ) -> tuple[int, None]:
     """Remove um participante vinculado a um casamento."""
-    user = request.user
     remove_wedding_participant(
-        company=user.company,
         wedding_id=uuid,
         participant_id=participant_uuid,
     )

@@ -2,6 +2,7 @@
 Configuração Global de Testes (Pytest).
 """
 
+from collections.abc import Iterator
 from typing import Any, cast
 
 import factory
@@ -11,6 +12,8 @@ from django.test import Client
 from ninja_jwt.tokens import RefreshToken
 from pytest_factoryboy import register
 
+from apps.tenants.context import tenant_context
+from apps.tenants.models import Company
 from apps.users.models import User
 from apps.users.tests.factories import AdminFactory, UserFactory
 
@@ -64,3 +67,10 @@ def auth_client(user: User) -> JWTClient:
     c = JWTClient(user=user)
     c.user = user
     return c
+
+
+@pytest.fixture
+def tenant_ctx(user: User) -> Iterator[Company]:
+    """Ativa o contexto implícito do tenant do usuário para o teste."""
+    with tenant_context(user.company):
+        yield user.company

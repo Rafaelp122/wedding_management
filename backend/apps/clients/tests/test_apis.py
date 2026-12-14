@@ -8,6 +8,7 @@ import pytest
 
 from apps.clients.models import Client
 from apps.clients.tests.factories import ClientFactory as _ClientFactory
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.weddings.models import Wedding, WeddingClient
 from apps.weddings.tests.factories import WeddingClientFactory as _WeddingClientFactory
@@ -146,9 +147,17 @@ class TestClientNinjaAPI:
         response = auth_client.delete(f"/api/v1/clients/{client.uuid}/")
         assert response.status_code == 204
 
-        from apps.clients.models import Client
+        with tenant_context(user.company):
+            assert not Client.objects.filter(pk=client.pk).exists()
 
-        assert not Client.objects.for_tenant(user.company).filter(pk=client.pk).exists()
+    def test_delete_client_other_tenant_returns_404(
+        self, auth_client: Any, user: User
+    ) -> None:
+        """Rejeita exclusão de cliente de outro tenant com 404."""
+        other_client = ClientFactory(name="Intocável")
+
+        response = auth_client.delete(f"/api/v1/clients/{other_client.uuid}/")
+        assert response.status_code == 404
 
     def test_delete_client_protected_returns_error(
         self, auth_client: Any, user: User

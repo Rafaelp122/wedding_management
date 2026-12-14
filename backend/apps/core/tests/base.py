@@ -3,8 +3,8 @@ Classe base para testes de arquitetura e isolamento multi-tenant.
 
 Este módulo define a classe BaseTenantIsolationTest com utilitários e asserções
 para garantir que modelos do sistema respeitam o isolamento por empresa (company)
-tanto na camada de ORM (for_tenant) quanto nos atalhos de consulta
-(get_object_or_404_for_tenant).
+via contexto implícito (`tenant_context`), modo fail-closed (`TENANCY_FAIL_CLOSED`)
+e atalhos scoped (`get_object_or_404_scoped`, `resolve_tenant_resource`).
 """
 
 from typing import Any, ClassVar, cast
@@ -12,10 +12,15 @@ from typing import Any, ClassVar, cast
 import factory
 import pytest
 from django.db import models
+from django.test import override_settings
 
 from apps.core.exceptions import ObjectNotFoundError
-from apps.core.shortcuts import get_object_or_404_for_tenant, resolve_tenant_resource
+from apps.tenants.context import tenant_context
 from apps.tenants.models import Company
+from apps.tenants.shortcuts import (
+    get_object_or_404_scoped,
+    resolve_tenant_resource,
+)
 from apps.tenants.tests.factories import CompanyFactory
 from apps.weddings.tests.factories import WeddingFactory
 
@@ -114,20 +119,25 @@ class BaseTenantIsolationTest:
         params.update(kwargs)
         return cast(models.Model, factory_cls(**params))
 
-    def assert_for_tenant_isolation(
+    def assert_tenant_isolation(
+        self,
+        model_cls: type[models.Model],
+        factory_cls: type[factory.django.DjangoModelFactory[Any]],
+    ) -> None:
+        """Executa a suíte de testes de isolamento multi-tenant implícito para um modelo."""
+        self.assert_scoped_tenant_isolation(model_cls, factory_cls)
+
+    def assert_scoped_tenant_isolation(
         self,
         model_cls: type[models.Model],
         factory_cls: type[factory.django.DjangoModelFactory[Any]],
     ) -> None:
         """
-        Valida que Model.objects.for_tenant(company) filtra rigorosamente por tenant.
+        Valida o isolamento multi-tenant implícito via ContextVar e atalhos scoped.
 
-        Cria objetos para duas empresas diferentes (Company A e Company B) e garante
-        que a consulta for_tenant de uma empresa nunca retorna objetos da outra.
-
-        Args:
-            model_cls: Classe do modelo Django a ser testado.
-            factory_cls: Classe da fábrica para o modelo.
+        Verifica falha fechada fora de contexto (TENANCY_FAIL_CLOSED=True),
+        filtragem automática de Model.objects.*, get_object_or_404_scoped e
+        resolve_tenant_resource sem passagem explícita de company.
         """
         company_a = self.create_company()
         company_b = self.create_company()
@@ -135,100 +145,37 @@ class BaseTenantIsolationTest:
         obj_a = self.create_factory_instance(factory_cls, company_a)
         obj_b = self.create_factory_instance(factory_cls, company_b)
 
-        qs_a = model_cls.objects.for_tenant(company_a)  # type: ignore[attr-defined]
-        qs_b = model_cls.objects.for_tenant(company_b)  # type: ignore[attr-defined]
+        with override_settings(TENANCY_FAIL_CLOSED=True):
+            assert list(model_cls.objects.all()) == []  # type: ignore[attr-defined]
+            with pytest.raises(ObjectNotFoundError):
+                get_object_or_404_scoped(model_cls, obj_a.uuid)  # type: ignore[attr-defined]
+            with pytest.raises(ObjectNotFoundError):
+                resolve_tenant_resource(model_cls, obj_a.uuid)  # type: ignore[attr-defined]
+            with pytest.raises(ObjectNotFoundError):
+                resolve_tenant_resource(model_cls, obj_a)
 
-        assert obj_a in qs_a, (
-            f"Objeto {obj_a} deveria estar presente nas consultas da Empresa A."
-        )
-        assert obj_b not in qs_a, (
-            f"Vazamento de dados: Objeto {obj_b} da Empresa B retornado na Empresa A."
-        )
+            with tenant_context(company_a):
+                qs_a = model_cls.objects.all()  # type: ignore[attr-defined]
+                assert obj_a in qs_a
+                assert obj_b not in qs_a
 
-        assert obj_b in qs_b, (
-            f"Objeto {obj_b} deveria estar presente nas consultas da Empresa B."
-        )
-        assert obj_a not in qs_b, (
-            f"Vazamento de dados: Objeto {obj_a} da Empresa A retornado na Empresa B."
-        )
+                assert get_object_or_404_scoped(model_cls, obj_a.uuid) == obj_a  # type: ignore[attr-defined]
+                assert (
+                    resolve_tenant_resource(model_cls, obj_a.uuid) == obj_a  # type: ignore[attr-defined]
+                )
+                assert resolve_tenant_resource(model_cls, obj_a) == obj_a
 
-    def assert_get_object_or_404_for_tenant_isolation(
-        self,
-        model_cls: type[models.Model],
-        factory_cls: type[factory.django.DjangoModelFactory[Any]],
-    ) -> None:
-        """
-        Valida que get_object_or_404_for_tenant nega acesso cross-tenant com 404.
+                with pytest.raises(ObjectNotFoundError) as exc_info:
+                    get_object_or_404_scoped(model_cls, obj_b.uuid)  # type: ignore[attr-defined]
+                assert exc_info.value.code == "not_found_or_denied"
 
-        Garante que tentar recuperar um objeto de Company A usando Company B
-        lança a exceção ObjectNotFoundError (que é traduzida para HTTP 404).
+                with pytest.raises(ObjectNotFoundError):
+                    resolve_tenant_resource(model_cls, obj_b.uuid)  # type: ignore[attr-defined]
+                with pytest.raises(ObjectNotFoundError):
+                    resolve_tenant_resource(model_cls, obj_b)
 
-        Args:
-            model_cls: Classe do modelo Django a ser testado.
-            factory_cls: Classe da fábrica para o modelo.
-        """
-        company_a = self.create_company()
-        company_b = self.create_company()
-
-        obj_a = self.create_factory_instance(factory_cls, company_a)
-
-        # Acesso válido pela empresa proprietária
-        resolved = get_object_or_404_for_tenant(model_cls, company_a, obj_a.uuid)  # type: ignore[attr-defined]
-        assert resolved == obj_a
-
-        # Tentativa de acesso indevido por outra empresa
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            get_object_or_404_for_tenant(model_cls, company_b, obj_a.uuid)  # type: ignore[attr-defined]
-
-        assert exc_info.value.code == "not_found_or_denied"
-
-    def assert_resolve_tenant_resource_isolation(
-        self,
-        model_cls: type[models.Model],
-        factory_cls: type[factory.django.DjangoModelFactory[Any]],
-    ) -> None:
-        """
-        Valida que resolve_tenant_resource bloqueia acessos cross-tenant.
-
-        Testa tanto a resolução por UUID quanto por referência direta de instância.
-
-        Args:
-            model_cls: Classe do modelo Django a ser testado.
-            factory_cls: Classe da fábrica para o modelo.
-        """
-        company_a = self.create_company()
-        company_b = self.create_company()
-
-        obj_a = self.create_factory_instance(factory_cls, company_a)
-
-        # Resolução por UUID válida
-        res_uuid = resolve_tenant_resource(model_cls, company_a, obj_a.uuid)  # type: ignore[attr-defined]
-        assert res_uuid == obj_a
-
-        # Resolução por instância válida
-        res_inst = resolve_tenant_resource(model_cls, company_a, obj_a)
-        assert res_inst == obj_a
-
-        # Negação por UUID na empresa errada
-        with pytest.raises(ObjectNotFoundError):
-            resolve_tenant_resource(model_cls, company_b, obj_a.uuid)  # type: ignore[attr-defined]
-
-        # Negação por instância na empresa errada
-        with pytest.raises(ObjectNotFoundError):
-            resolve_tenant_resource(model_cls, company_b, obj_a)
-
-    def assert_tenant_isolation(
-        self,
-        model_cls: type[models.Model],
-        factory_cls: type[factory.django.DjangoModelFactory[Any]],
-    ) -> None:
-        """
-        Executa a suíte completa de testes de isolamento multi-tenant para um modelo.
-
-        Args:
-            model_cls: Classe do modelo Django a ser validado.
-            factory_cls: Fábrica (FactoryBoy) do modelo.
-        """
-        self.assert_for_tenant_isolation(model_cls, factory_cls)
-        self.assert_get_object_or_404_for_tenant_isolation(model_cls, factory_cls)
-        self.assert_resolve_tenant_resource_isolation(model_cls, factory_cls)
+            with tenant_context(company_b):
+                qs_b = model_cls.objects.all()  # type: ignore[attr-defined]
+                assert obj_b in qs_b
+                assert obj_a not in qs_b
+                assert get_object_or_404_scoped(model_cls, obj_b.uuid) == obj_b  # type: ignore[attr-defined]

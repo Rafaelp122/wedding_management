@@ -38,9 +38,7 @@ def list_items(
     Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
     Permite filtrar por casamento, status de aquisição, busca textual, contrato, escopo e entrega.
     """
-    user = request.user
     return item_list_selector(
-        company=user.company,
         wedding_id=wedding_id,
         status=status,
         search=search,
@@ -59,8 +57,7 @@ def retrieve_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Mostra os detalhes nominais de um item logístico específico.
     """
-    user = request.user
-    return item_get_selector(company=user.company, uuid=uuid)
+    return item_get_selector(uuid=uuid)
 
 
 @items_router.post(
@@ -73,8 +70,7 @@ def create_item(request: AuthRequest, payload: ItemIn) -> tuple[int, Item]:
     Adiciona um recurso físico no painel de acompanhamento.
     Parte do planejamento logístico de um evento.
     """
-    user = request.user
-    item = ItemService.create(company=user.company, payload=payload)
+    item = ItemService.create(payload=payload)
     return 201, item
 
 
@@ -87,9 +83,8 @@ def update_item(request: AuthRequest, uuid: UUID4, payload: ItemPatchIn) -> Item
     """
     Atualiza quantidades ou informações de apoio do lote do item em questão.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.update(company=user.company, instance=item, payload=payload)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.update(instance=item, payload=payload)
 
 
 @items_router.delete(
@@ -102,9 +97,8 @@ def delete_item(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
     Exclui permanentemente o indicativo do item.
     Remove das listas logísticas rastreadas pelo Planner.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    ItemService.delete(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    ItemService.delete(instance=item)
     return 204, None
 
 
@@ -119,10 +113,8 @@ def transition_item_status(
     """
     Transita o status de aquisição de um item logístico (PENDING → IN_PROGRESS → DONE).
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
+    item = item_get_selector(uuid=uuid)
     return ItemService.transition_status(
-        company=user.company,
         instance=item,
         new_status=payload.acquisition_status,
     )
@@ -137,9 +129,8 @@ def start_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Inicia a aquisição do item logístico, transitando para EM ANDAMENTO.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.start(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.start(instance=item)
 
 
 @items_router.post(
@@ -151,9 +142,8 @@ def complete_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Conclui a aquisição do item logístico, transitando para CONCLUÍDO.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.complete(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.complete(instance=item)
 
 
 @items_router.post(
@@ -165,9 +155,8 @@ def reopen_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Reabre um item logístico concluído, transitando de volta para EM ANDAMENTO.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.reopen(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.reopen(instance=item)
 
 
 @items_router.post(
@@ -179,9 +168,8 @@ def revert_item_to_pending(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Reverte o item logístico de volta para PENDENTE.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.revert_to_pending(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.revert_to_pending(instance=item)
 
 
 @items_router.post(
@@ -193,10 +181,8 @@ def discard_item(request: AuthRequest, uuid: UUID4, payload: ItemDiscardIn) -> I
     """
     Descarta um item do escopo registrando compulsoriamente a justificativa (RF-15).
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
+    item = item_get_selector(uuid=uuid)
     return ItemService.discard(
-        company=user.company,
         instance=item,
         reason=payload.rejection_reason,
     )
@@ -211,9 +197,8 @@ def include_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Reintegra um item previamente descartado de volta ao escopo aprovado do evento.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.include(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.include(instance=item)
 
 
 @items_router.post(
@@ -225,9 +210,8 @@ def deliver_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Registra a conferência física e entrega do material no local do evento (RF-15).
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.deliver(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.deliver(instance=item)
 
 
 @items_router.post(
@@ -239,6 +223,5 @@ def return_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     Registra a devolução física do material após o término do evento.
     """
-    user = request.user
-    item = item_get_selector(company=user.company, uuid=uuid)
-    return ItemService.mark_returned(company=user.company, instance=item)
+    item = item_get_selector(uuid=uuid)
+    return ItemService.mark_returned(instance=item)

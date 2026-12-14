@@ -13,7 +13,11 @@ from django.utils import timezone
 from apps.notifications.models import Notification, NotificationType
 from apps.scheduler.services.tasks import TaskService
 from apps.scheduler.tests.factories import TaskFactory
-from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
+from apps.tenants.context import (
+    get_current_tenant_id,
+    is_tenant_bypass_active,
+    tenant_context,
+)
 from apps.tenants.tests.factories import CompanyFactory
 from apps.users.tests.factories import UserFactory
 from apps.weddings.tests.factories import WeddingFactory
@@ -504,15 +508,18 @@ class TestNotifyDueTasksFailClosed:
         notified_count = TaskService.notify_due_tasks(company=None, today=FIXED_TODAY)
 
         assert notified_count == 2
-        notif_a = Notification.objects.for_tenant(company_a).get()
+        with tenant_context(company_a):
+            notif_a = Notification.objects.get()
         assert notif_a.user_id == user_a.id
         assert notif_a.type == NotificationType.CHECKLIST_ITEM_OVERDUE
 
-        notif_b = Notification.objects.for_tenant(company_b).get()
+        with tenant_context(company_b):
+            notif_b = Notification.objects.get()
         assert notif_b.user_id == user_b.id
         assert notif_b.type == NotificationType.TASK_DEADLINE
 
-        assert Notification.objects.for_tenant(inactive_company).count() == 0
+        with tenant_context(inactive_company):
+            assert Notification.objects.count() == 0
         assert get_current_tenant_id() is None
         assert is_tenant_bypass_active() is False
 
@@ -546,10 +553,10 @@ class TestNotifyDueTasksFailClosed:
         )
 
         assert notified_count == 1
-        assert (
-            Notification.objects.for_tenant(company_a).filter(user=user_a).count() == 1
-        )
-        assert Notification.objects.for_tenant(company_b).count() == 0
+        with tenant_context(company_a):
+            assert Notification.objects.filter(user=user_a).count() == 1
+        with tenant_context(company_b):
+            assert Notification.objects.count() == 0
         assert get_current_tenant_id() is None
         assert is_tenant_bypass_active() is False
 
@@ -582,17 +589,16 @@ class TestNotifyDueTasksFailClosed:
             "notify_due_tasks", f"--company-id={company_a.id}", stdout=out_scoped
         )
         assert "1 tarefa(s) geraram notificações com sucesso." in out_scoped.getvalue()
-        assert (
-            Notification.objects.for_tenant(company_a).filter(user=user_a).count() == 1
-        )
-        assert Notification.objects.for_tenant(company_b).count() == 0
+        with tenant_context(company_a):
+            assert Notification.objects.filter(user=user_a).count() == 1
+        with tenant_context(company_b):
+            assert Notification.objects.count() == 0
 
         out_global = io.StringIO()
         call_command("notify_due_tasks", stdout=out_global)
         assert "2 tarefa(s) geraram notificações com sucesso." in out_global.getvalue()
-        assert (
-            Notification.objects.for_tenant(company_b).filter(user=user_b).count() == 1
-        )
+        with tenant_context(company_b):
+            assert Notification.objects.filter(user=user_b).count() == 1
 
         out_invalid = io.StringIO()
         call_command("notify_due_tasks", "--company-id=999999", stdout=out_invalid)

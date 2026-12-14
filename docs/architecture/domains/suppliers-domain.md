@@ -67,7 +67,7 @@ erDiagram
 | **`BR-SUP-01`** | **Compartilhamento Multi-Casamento** | Fornecedores são entidades corporativas do tenant, reutilizáveis em múltiplos casamentos e contratos da mesma assessoria. | `Supplier`, `Company` | [cnpj-validation-rules.md](../business-rules/logistics/cnpj-validation-rules.md) |
 | **`BR-SUP-02`** | **Validação Algorítmica de CNPJ (Módulo 11)** | Validação dos dois dígitos verificadores via algoritmo Módulo 11 e rejeição de sequências homogêneas (`00.000.000/0000-00`, etc.). | `Supplier` | [cnpj-validation-rules.md](../business-rules/logistics/cnpj-validation-rules.md) |
 | **`BR-SUP-03`** | **Preservação de Histórico de Inativação** | A desativação (`is_active=False`) bloqueia seleção em novos contratos, mas mantém intactos contratos e despesas passadas. | `Supplier`, `Contract` | [cnpj-validation-rules.md](../business-rules/logistics/cnpj-validation-rules.md) |
-| **`BR-SUP-04`** | **Isolamento de Tenant no Catálogo** | Consultas e mutações exigem escopo de `company` via `SupplierQuerySet.for_tenant(company)`. | `Supplier`, `Company` | [Estratégia Multi-Tenancy](../concepts/multi-tenancy-strategy.md) |
+| **`BR-SUP-04`** | **Isolamento de Tenant no Catálogo** | Consultas e mutações executam sob `tenant_context` implícito e `TenantManager` fail-closed (`Supplier.objects.*` / `apps.tenants.shortcuts`). | `Supplier`, `Company` | [Estratégia Multi-Tenancy](../concepts/multi-tenancy-strategy.md) |
 
 ---
 
@@ -79,12 +79,12 @@ O módulo segue o padrão **Rich Domain Model & Service Layer (ADR-030)**:
 - **Modelos de Domínio:**
   - `Supplier`: Encapsula atributos cadastrais, sanitização em `clean_fields()` e validação via `RegexValidator` no modelo.
 - **Service Layer (`services.py`):**
-  - `SupplierService.create(company, payload)`: Orquestra persistência atômica e higienização.
-  - `SupplierService.update(company, supplier, payload)`: Atualização parcial segura respeitando multi-tenancy.
-  - `SupplierService.delete(company, supplier)`: Exclusão com proteção referencial.
+  - `SupplierService.create(payload)`: Orquestra persistência atômica e higienização no tenant ativo.
+  - `SupplierService.update(supplier, payload)`: Atualização parcial segura validando posse via `validate_current_tenant_ownership`.
+  - `SupplierService.delete(supplier)`: Exclusão com proteção referencial e validação de posse.
 - **Seletores CQRS (`selectors.py`):**
-  - `supplier_list_selector(company, active_only=False)`: Retorna queryset lazy filtrado por empresa.
-  - `supplier_get_selector(company, uuid)`: Recupera fornecedor por UUID público garantindo tenant ownership.
+  - `supplier_list_selector(active_only=False)`: Retorna queryset lazy filtrado automaticamente pelo tenant ativo.
+  - `supplier_get_selector(uuid)`: Recupera fornecedor por UUID público via `get_object_or_404_scoped`.
 - **Schemas Pydantic (`schemas.py`):**
   - `SupplierIn`, `SupplierPatchIn`, `SupplierOut` com `str_strip_whitespace=True` e validadores de campo para regex de CNPJ e URL de website.
 

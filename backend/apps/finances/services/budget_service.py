@@ -6,11 +6,14 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 
 from apps.core.exceptions import DomainIntegrityError
-from apps.core.shortcuts import get_object_or_404_for_tenant, resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
 from apps.finances.models import Budget
 from apps.finances.schemas import BudgetIn, BudgetPatchIn
-from apps.tenants.models import Company
+from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
+from apps.tenants.shortcuts import (
+    get_object_or_404_scoped,
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 from apps.weddings.models import Wedding
 
 
@@ -34,17 +37,19 @@ class BudgetService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: BudgetIn) -> Budget:
-        """Cria um novo orçamento mestre para um casamento.
+    def create(payload: BudgetIn) -> Budget:
+        """Cria um novo orçamento mestre para um casamento no tenant ativo.
 
         Garante que casamentos não tenham orçamentos duplicados (restrição
         OneToOne).
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             DomainIntegrityError: Se o casamento já possuir um orçamento.
         """
+        tenant_id = require_current_tenant_id()
         logger.info(
-            f"Iniciando criação de Orçamento Mestre para company_id={company.id}"
+            f"Iniciando criação de Orçamento Mestre para company_id={tenant_id}"
         )
 
         data = payload.model_dump(exclude_unset=True)
@@ -53,14 +58,13 @@ class BudgetService:
 
         wedding = resolve_tenant_resource(
             Wedding,
-            company,
             wedding_input,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
         )
 
         # 2. Instanciação em Memória
-        budget = Budget(company=company, wedding=wedding, **data)
+        budget = Budget(wedding=wedding, **data)
 
         # 3. Validação e Persistência
         try:
@@ -87,22 +91,22 @@ class BudgetService:
 
     @staticmethod
     @transaction.atomic
-    def update(company: Company, instance: Budget, payload: BudgetPatchIn) -> Budget:
+    def update(instance: Budget, payload: BudgetPatchIn) -> Budget:
         """Atualiza um orçamento existente.
 
-        Garante o isolamento do tenant e valida as regras de negócios como
+        Garante o isolamento do tenant ativo e valida as regras de negócios como
         o validador de valor mínimo.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Orçamento não encontrado ou acesso negado.",
             code="budget_not_found_or_denied",
         )
-        Budget.objects.for_tenant(company).select_for_update().get(pk=instance.pk)
+        Budget.objects.select_for_update().get(pk=instance.pk)
         instance.refresh_from_db()
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Atualizando Orçamento uuid={instance.uuid} por company_id={company.id}"
+            f"Atualizando Orçamento uuid={instance.uuid} por company_id={tenant_id}"
         )
 
         updated_fields: set[str] = set()
@@ -124,30 +128,30 @@ class BudgetService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Budget) -> None:
+    def delete(instance: Budget) -> None:
         """Exclui um orçamento existente.
 
-        Verifica a propriedade do tenant e se o orçamento está protegido por
+        Verifica a propriedade do tenant ativo e se o orçamento está protegido por
         categorias ou despesas filhas antes de prosseguir com a exclusão.
 
         Raises:
             DomainIntegrityError: Se o orçamento possuir categorias ou despesas.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Orçamento não encontrado ou acesso negado.",
             code="budget_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             f"Tentativa de deleção do Orçamento uuid={instance.uuid} por "
-            f"company_id={company.id}"
+            f"company_id={tenant_id}"
         )
 
         try:
             instance.delete()
             logger.warning(
-                f"Orçamento uuid={instance.uuid} DESTRUÍDO por company_id={company.id}"
+                f"Orçamento uuid={instance.uuid} DESTRUÍDO por company_id={tenant_id}"
             )
 
         except ProtectedError as e:
@@ -163,30 +167,31 @@ class BudgetService:
 
     @staticmethod
     @transaction.atomic
-    def get_or_create_for_wedding(company: Company, wedding_uuid: UUID | str) -> Budget:
+    def get_or_create_for_wedding(wedding_uuid: UUID | str) -> Budget:
         """Retorna o orçamento existente ou cria um novo para o casamento.
 
         Se for criado, também gera automaticamente as categorias padrão
         do orçamento sob lock (select_for_update) para evitar condições de corrida.
+
+        Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
+            ObjectNotFoundError: Se o casamento não for encontrado no tenant ativo.
         """
-        wedding = get_object_or_404_for_tenant(
+        require_current_tenant_id()
+        wedding = get_object_or_404_scoped(
             Wedding,
-            company,
             wedding_uuid,
             code="wedding_not_found_or_denied",
         )
 
-        budget, created = Budget.objects.for_tenant(company).get_or_create(
-            company=company,
+        budget, created = Budget.objects.get_or_create(
             wedding=wedding,
             defaults={"total_estimated": 0},
         )
 
         if created:
             # TRAVA DE SEGURANÇA (TOCTOU): serializa criação de categorias padrão
-            budget = (
-                Budget.objects.for_tenant(company).select_for_update().get(pk=budget.pk)
-            )
+            budget = Budget.objects.select_for_update().get(pk=budget.pk)
 
             from apps.finances.services.budget_category_service import (
                 BudgetCategoryService,
@@ -197,7 +202,6 @@ class BudgetService:
                 f"Criando categorias padrão."
             )
             BudgetCategoryService.setup_defaults(
-                company=company,
                 wedding=wedding,
                 budget=budget,
             )

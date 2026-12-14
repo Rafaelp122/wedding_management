@@ -25,6 +25,7 @@ from apps.logistics.tests.factories import (
 from apps.suppliers.models import Supplier
 from apps.suppliers.schemas import SupplierIn
 from apps.suppliers.services import SupplierService
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -57,103 +58,96 @@ def WeddingFactory(*args: Any, **kwargs: Any) -> Wedding:
 def seed_data(user: User, django_user_model: Any) -> dict[str, Any]:
     wedding_date = date.today() + timedelta(days=30)
     # Planner alvo
-    my_wedding = WeddingService.create(
-        user.company,
-        WeddingIn(
-            bride_name="Minha",
-            groom_name="Noz",
-            location="Local",
-            date=wedding_date,
-            template=None,
-            expected_guests=None,
-        ),
-    )
-    my_supplier = SupplierService.create(
-        user.company,
-        SupplierIn(
-            name="Fornecedor Meu",
-            cnpj="00.000.000/0001-91",
-            phone="0",
-            email="a@email.com",
-            state="",
-            website="",
-        ),
-    )
-    my_contract = ContractService.create(
-        user.company,
-        ContractIn(
-            wedding=my_wedding.uuid,
-            supplier=my_supplier.uuid,
-            name="Contrato Teste",
-            total_amount=Decimal("100.00"),
-            status="DRAFT",
-        ),
-    )
-    BudgetService.get_or_create_for_wedding(user.company, my_wedding.uuid)
-    my_item = ItemService.create(
-        user.company,
-        ItemIn(
-            wedding=my_wedding.uuid,
-            contract=my_contract.uuid,
-            name="Item Meu",
-            quantity=1,
-        ),
-    )
+    with tenant_context(user.company):
+        my_wedding = WeddingService.create(
+            WeddingIn(
+                bride_name="Minha",
+                groom_name="Noz",
+                location="Local",
+                date=wedding_date,
+                template=None,
+                expected_guests=None,
+            ),
+        )
+        my_supplier = SupplierService.create(
+            SupplierIn(
+                name="Fornecedor Meu",
+                cnpj="00.000.000/0001-91",
+                phone="0",
+                email="a@email.com",
+                state="",
+                website="",
+            ),
+        )
+        my_contract = ContractService.create(
+            ContractIn(
+                wedding=my_wedding.uuid,
+                supplier=my_supplier.uuid,
+                name="Contrato Teste",
+                total_amount=Decimal("100.00"),
+                status="DRAFT",
+            ),
+        )
+        BudgetService.get_or_create_for_wedding(my_wedding.uuid)
+        my_item = ItemService.create(
+            ItemIn(
+                wedding=my_wedding.uuid,
+                contract=my_contract.uuid,
+                name="Item Meu",
+                quantity=1,
+            ),
+        )
 
     # Planner alheio
     other_user = UserFactory(email="a@a.com")
     other_user.set_password("123")
     other_user.save()
-    other_wedding = WeddingService.create(
-        other_user.company,
-        WeddingIn(
-            bride_name="Outra",
-            groom_name="Noz",
-            location="Local",
-            date=wedding_date,
-            template=None,
-            expected_guests=None,
-        ),
-    )
-    other_supplier = SupplierService.create(
-        other_user.company,
-        SupplierIn(
-            name="Outro",
-            cnpj="11.222.333/0001-81",
-            phone="1",
-            email="b@email.com",
-            state="",
-            website="",
-        ),
-    )
-    other_contract = ContractService.create(
-        other_user.company,
-        ContractIn(
-            wedding=other_wedding.uuid,
-            supplier=other_supplier.uuid,
-            name="Contrato Teste 2",
-            total_amount=Decimal("100.00"),
-            status="DRAFT",
-        ),
-    )
-    ItemService.create(
-        other_user.company,
-        ItemIn(
-            wedding=other_wedding.uuid,
-            contract=other_contract.uuid,
-            name="Item Outro",
-            quantity=1,
-        ),
-    )
-    ItemService.create(
-        other_user.company,
-        ItemIn(
-            wedding=other_wedding.uuid,
-            contract=other_contract.uuid,
-            name="Item Alheio",
-            quantity=1,
-        ),
-    )
+    with tenant_context(other_user.company):
+        other_wedding = WeddingService.create(
+            WeddingIn(
+                bride_name="Outra",
+                groom_name="Noz",
+                location="Local",
+                date=wedding_date,
+                template=None,
+                expected_guests=None,
+            ),
+        )
+        other_supplier = SupplierService.create(
+            SupplierIn(
+                name="Outro",
+                cnpj="11.222.333/0001-81",
+                phone="1",
+                email="b@email.com",
+                state="",
+                website="",
+            ),
+        )
+        other_contract = ContractService.create(
+            ContractIn(
+                wedding=other_wedding.uuid,
+                supplier=other_supplier.uuid,
+                name="Contrato Teste 2",
+                total_amount=Decimal("100.00"),
+                status="DRAFT",
+            ),
+        )
+        ItemService.create(
+            ItemIn(
+                wedding=other_wedding.uuid,
+                contract=other_contract.uuid,
+                name="Item Outro",
+                quantity=1,
+            ),
+        )
+        ItemService.create(
+            ItemIn(
+                wedding=other_wedding.uuid,
+                contract=other_contract.uuid,
+                name="Item Alheio",
+                quantity=1,
+            ),
+        )
 
     return {
         "my_supplier": my_supplier,
@@ -267,39 +261,37 @@ class TestLogisticsNinjaAPI:
     def test_list_suppliers_filter_by_search(
         self, auth_client: Any, user: User
     ) -> None:
-        SupplierService.create(
-            user.company,
-            SupplierIn(
-                name="Buffet Estrela",
-                cnpj="00.000.000/0001-91",
-                phone="1",
-                email="buffet@email.com",
-                state="",
-                website="",
-            ),
-        )
-        SupplierService.create(
-            user.company,
-            SupplierIn(
-                name="Fotógrafo Sol",
-                cnpj="00.000.000/0001-91",
-                phone="2",
-                email="foto@email.com",
-                state="",
-                website="",
-            ),
-        )
-        SupplierService.create(
-            user.company,
-            SupplierIn(
-                name="Outro",
-                cnpj="00.000.000/0001-91",
-                phone="3",
-                email="outro@email.com",
-                state="",
-                website="",
-            ),
-        )
+        with tenant_context(user.company):
+            SupplierService.create(
+                SupplierIn(
+                    name="Buffet Estrela",
+                    cnpj="00.000.000/0001-91",
+                    phone="1",
+                    email="buffet@email.com",
+                    state="",
+                    website="",
+                ),
+            )
+            SupplierService.create(
+                SupplierIn(
+                    name="Fotógrafo Sol",
+                    cnpj="00.000.000/0001-91",
+                    phone="2",
+                    email="foto@email.com",
+                    state="",
+                    website="",
+                ),
+            )
+            SupplierService.create(
+                SupplierIn(
+                    name="Outro",
+                    cnpj="00.000.000/0001-91",
+                    phone="3",
+                    email="outro@email.com",
+                    state="",
+                    website="",
+                ),
+            )
 
         response = auth_client.get("/api/v1/suppliers/?search=estrela")
         assert response.status_code == 200
@@ -311,30 +303,29 @@ class TestLogisticsNinjaAPI:
     def test_list_suppliers_filter_by_is_active(
         self, auth_client: Any, user: User
     ) -> None:
-        SupplierService.create(
-            user.company,
-            SupplierIn(
-                name="Ativo",
-                cnpj="00.000.000/0001-91",
-                phone="1",
-                email="a@email.com",
-                state="",
-                website="",
-                is_active=True,
-            ),
-        )
-        SupplierService.create(
-            user.company,
-            SupplierIn(
-                name="Inativo",
-                cnpj="00.000.000/0001-91",
-                phone="2",
-                email="b@email.com",
-                state="",
-                website="",
-                is_active=False,
-            ),
-        )
+        with tenant_context(user.company):
+            SupplierService.create(
+                SupplierIn(
+                    name="Ativo",
+                    cnpj="00.000.000/0001-91",
+                    phone="1",
+                    email="a@email.com",
+                    state="",
+                    website="",
+                    is_active=True,
+                ),
+            )
+            SupplierService.create(
+                SupplierIn(
+                    name="Inativo",
+                    cnpj="00.000.000/0001-91",
+                    phone="2",
+                    email="b@email.com",
+                    state="",
+                    website="",
+                    is_active=False,
+                ),
+            )
 
         response = auth_client.get("/api/v1/suppliers/?is_active=false")
         assert response.status_code == 200
@@ -345,30 +336,29 @@ class TestLogisticsNinjaAPI:
     def test_list_suppliers_filter_by_search_and_status(
         self, auth_client: Any, user: User
     ) -> None:
-        SupplierService.create(
-            user.company,
-            SupplierIn(
-                name="A Buffet",
-                cnpj="00.000.000/0001-91",
-                phone="1",
-                email="a@email.com",
-                state="",
-                website="",
-                is_active=True,
-            ),
-        )
-        SupplierService.create(
-            user.company,
-            SupplierIn(
-                name="B Buffet",
-                cnpj="00.000.000/0001-91",
-                phone="2",
-                email="b@email.com",
-                state="",
-                website="",
-                is_active=False,
-            ),
-        )
+        with tenant_context(user.company):
+            SupplierService.create(
+                SupplierIn(
+                    name="A Buffet",
+                    cnpj="00.000.000/0001-91",
+                    phone="1",
+                    email="a@email.com",
+                    state="",
+                    website="",
+                    is_active=True,
+                ),
+            )
+            SupplierService.create(
+                SupplierIn(
+                    name="B Buffet",
+                    cnpj="00.000.000/0001-91",
+                    phone="2",
+                    email="b@email.com",
+                    state="",
+                    website="",
+                    is_active=False,
+                ),
+            )
 
         response = auth_client.get("/api/v1/suppliers/?search=buffet&is_active=true")
         assert response.status_code == 200
@@ -787,12 +777,8 @@ class TestContractCreateFullAPI:
         assert response.status_code == 201
         data = response.json()
         contract_uuid = data["uuid"]
-        assert (
-            Item.objects.for_tenant(user.company)
-            .filter(contract__uuid=contract_uuid)
-            .count()
-            == 2
-        )
+        with tenant_context(user.company):
+            assert Item.objects.filter(contract__uuid=contract_uuid).count() == 2
 
     def test_create_full_with_file(self, auth_client: Any, user: User) -> None:
         """POST /full/ com pdf_file_key retorna 201."""
@@ -1111,5 +1097,156 @@ class TestItemSemanticEndpoints:
         other_user = UserFactory()
         other_wedding = WeddingFactory(company=other_user.company)
         other_item = ItemFactory(wedding=other_wedding, acquisition_status="PENDING")
+        assert (
+            auth_client.get(f"/api/v1/logistics/items/{other_item.uuid}/").status_code
+            == 404
+        )
+        assert (
+            auth_client.patch(
+                f"/api/v1/logistics/items/{other_item.uuid}/",
+                data=json.dumps({"name": "Hack"}),
+                content_type="application/json",
+            ).status_code
+            == 404
+        )
+        assert (
+            auth_client.delete(
+                f"/api/v1/logistics/items/{other_item.uuid}/"
+            ).status_code
+            == 404
+        )
         response = auth_client.post(f"/api/v1/logistics/items/{other_item.uuid}/start/")
         assert response.status_code == 404
+
+
+@pytest.mark.django_db
+class TestLogisticsItemsAPI:
+    """Testes HTTP isolados para os endpoints de itens logísticos (/api/v1/logistics/items/)."""
+
+    def test_list_items_isolation_and_wedding_filter(
+        self, auth_client: Any, user: User
+    ) -> None:
+        wedding_a = WeddingFactory(company=user.company)
+        wedding_b = WeddingFactory(company=user.company)
+        ItemFactory(wedding=wedding_a, name="Item A")
+        ItemFactory(wedding=wedding_b, name="Item B")
+
+        other_user = UserFactory()
+        other_wedding = WeddingFactory(company=other_user.company)
+        ItemFactory(wedding=other_wedding, name="Item Alheio")
+
+        res_all = auth_client.get("/api/v1/logistics/items/")
+        assert res_all.status_code == 200
+        names_all = {item["name"] for item in res_all.json()["items"]}
+        assert names_all == {"Item A", "Item B"}
+
+        res_filtered = auth_client.get(
+            f"/api/v1/logistics/items/?wedding_id={wedding_a.uuid}"
+        )
+        assert res_filtered.status_code == 200
+        items_filtered = res_filtered.json()["items"]
+        assert len(items_filtered) == 1
+        assert items_filtered[0]["name"] == "Item A"
+
+    def test_crud_and_transition_items(self, auth_client: Any, user: User) -> None:
+        wedding = WeddingFactory(company=user.company)
+        contract = ContractFactory(wedding=wedding)
+
+        res_create = auth_client.post(
+            "/api/v1/logistics/items/",
+            data=json.dumps(
+                {
+                    "wedding": str(wedding.uuid),
+                    "contract": str(contract.uuid),
+                    "name": "Arranjo Floral",
+                    "quantity": 4,
+                }
+            ),
+            content_type="application/json",
+        )
+        assert res_create.status_code == 201
+        item_uuid = res_create.json()["uuid"]
+
+        res_get = auth_client.get(f"/api/v1/logistics/items/{item_uuid}/")
+        assert res_get.status_code == 200
+        assert res_get.json()["name"] == "Arranjo Floral"
+
+        res_patch = auth_client.patch(
+            f"/api/v1/logistics/items/{item_uuid}/",
+            data=json.dumps({"name": "Arranjo Premium"}),
+            content_type="application/json",
+        )
+        assert res_patch.status_code == 200
+        assert res_patch.json()["name"] == "Arranjo Premium"
+
+        res_transition = auth_client.post(
+            f"/api/v1/logistics/items/{item_uuid}/transition-status/",
+            data=json.dumps({"acquisition_status": "IN_PROGRESS"}),
+            content_type="application/json",
+        )
+        assert res_transition.status_code == 200
+        assert res_transition.json()["acquisition_status"] == "IN_PROGRESS"
+
+        res_delete = auth_client.delete(f"/api/v1/logistics/items/{item_uuid}/")
+        assert res_delete.status_code == 204
+        assert (
+            auth_client.get(f"/api/v1/logistics/items/{item_uuid}/").status_code == 404
+        )
+
+    def test_discard_include_deliver_and_return(
+        self, auth_client: Any, user: User
+    ) -> None:
+        wedding = WeddingFactory(company=user.company)
+        item = ItemFactory(wedding=wedding)
+
+        res_discard = auth_client.post(
+            f"/api/v1/logistics/items/{item.uuid}/discard/",
+            data=json.dumps({"rejection_reason": "Substituído por fornecedor"}),
+            content_type="application/json",
+        )
+        assert res_discard.status_code == 200
+        assert res_discard.json()["scope_status"] == "DISCARDED"
+
+        res_include = auth_client.post(f"/api/v1/logistics/items/{item.uuid}/include/")
+        assert res_include.status_code == 200
+        assert res_include.json()["scope_status"] == "INCLUDED"
+
+        res_deliver = auth_client.post(f"/api/v1/logistics/items/{item.uuid}/deliver/")
+        assert res_deliver.status_code == 200
+        assert res_deliver.json()["delivery_status"] == "DELIVERED"
+
+        res_return = auth_client.post(f"/api/v1/logistics/items/{item.uuid}/return/")
+        assert res_return.status_code == 200
+        assert res_return.json()["delivery_status"] == "RETURNED"
+
+    def test_items_scope_and_delivery_cross_tenant_404(self, auth_client: Any) -> None:
+        other_user = UserFactory()
+        other_wedding = WeddingFactory(company=other_user.company)
+        other_item = ItemFactory(wedding=other_wedding)
+
+        assert (
+            auth_client.post(
+                f"/api/v1/logistics/items/{other_item.uuid}/discard/",
+                data=json.dumps({"rejection_reason": "Hack"}),
+                content_type="application/json",
+            ).status_code
+            == 404
+        )
+        assert (
+            auth_client.post(
+                f"/api/v1/logistics/items/{other_item.uuid}/include/"
+            ).status_code
+            == 404
+        )
+        assert (
+            auth_client.post(
+                f"/api/v1/logistics/items/{other_item.uuid}/deliver/"
+            ).status_code
+            == 404
+        )
+        assert (
+            auth_client.post(
+                f"/api/v1/logistics/items/{other_item.uuid}/return/"
+            ).status_code
+            == 404
+        )

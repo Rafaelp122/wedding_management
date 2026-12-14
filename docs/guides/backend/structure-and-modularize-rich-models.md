@@ -199,8 +199,8 @@ Em operações de mudança de status ou atualizações pontuais, **nunca faça `
 # apps/weddings/services.py
 @classmethod
 @transaction.atomic
-def complete(cls, company: Company, instance: Wedding) -> Wedding:
-    validate_tenant_ownership(company, instance)
+def complete(cls, instance: Wedding) -> Wedding:
+    validate_current_tenant_ownership(instance)
     instance.complete()
     # Atualiza apenas as colunas envolvidas no UPDATE SQL
     instance.save(update_fields=["status", "updated_at"])
@@ -238,7 +238,7 @@ Antes de aprovar um Pull Request envolvendo modelos de domínio:
 - [ ] **Sem Hacks de ORM:** O modelo não possui tracking de atributos sujos via `__init__` ou `from_db`?
 - [ ] **Invariantes do `clean()`:** O método `clean()` valida apenas inconsistências do estado atual sem depender do histórico?
 - [ ] **Concorrência Segura:** O Service utiliza `save(update_fields=[...])` nas mutações de status ou alterações parciais?
-- [ ] **Atomicidade & Multi-Tenant:** Todos os métodos do serviço estão com `@transaction.atomic` e recebem `company`?
+- [ ] **Atomicidade & Multi-Tenant:** Todos os métodos do serviço estão com `@transaction.atomic` e validam o tenant ativo via `apps.tenants.shortcuts` (sem parâmetro manual `company`)?
 - [ ] **Tamanho e Coesão:** O arquivo do modelo respeita o teto de 250-300 linhas ou adotou as técnicas de modularização adequadas?
 
 ---
@@ -266,9 +266,9 @@ flowchart LR
    - Configure `model_config = {"extra": "ignore", "str_strip_whitespace": True}` para sanitização automática na borda HTTP.
 
 3. **Passo 3: Service Orquestrador & Query Selectors (`services/` e `selectors/`)**
-   - Implemente mutações no Service sob `@transaction.atomic`, validando relacionamentos multi-tenant via `resolve_tenant_resource`.
+   - Implemente mutações no Service sob `@transaction.atomic`, validando relacionamentos multi-tenant via `resolve_tenant_resource` (`apps.tenants.shortcuts`).
    - Realize persistência cirúrgica usando `instance.save(update_fields=[...])`.
-   - Escreva seletores puros em `selectors/` para buscas pontuais (`*_get_selector`) e listagens com `for_tenant(company)`.
+   - Escreva seletores puros em `selectors/` para buscas pontuais (`*_get_selector`) e listagens filtradas automaticamente pelo `tenant_context` (preservando `.for_wedding(...)` quando aplicável).
 
 4. **Passo 4: Router Django Ninja & Sincronização Frontend (`api.py` e `just sync-api`)**
    - Exponha os endpoints decorados com `operation_id` explícito e envelopes de erro (`READ_ERROR_RESPONSES` / `MUTATION_ERROR_RESPONSES`).
@@ -288,4 +288,4 @@ Quando um bug é relatado ou um teste falha, utilize esta matriz diagnóstica pa
 | **Vazamento de dados entre empresas (IDOR) ou entidade órfã após falha intermediária** | **Nível 3: Service Layer (`services/`)** | `apps/<modulo>/services/` | Adicionar `resolve_tenant_resource` para validar chaves estrangeiras do tenant e garantir o decorador `@transaction.atomic`. |
 | **Sobrescrita concorrente acidental (*race condition*) em campos não alterados pelo usuário** | **Nível 3: Service Layer (`services/`)** | `apps/<modulo>/services/` | Substituir `instance.save()` cego por mutação cirúrgica: `instance.save(update_fields=[..., 'updated_at'])`. |
 | **Lentidão em listagens, explosão de queries SQL (problema N+1) ou dados ausentes na leitura** | **Camada de Projeção (`selectors/` & `managers.py`)** | `apps/<modulo>/selectors/` e `managers.py` | Otimizar com `select_related`, `prefetch_related` ou anotações de agregados SQL no `TenantQuerySet`. |
-| **Erro de serialização Pydantic após `POST`/`PATCH` (campo calculado ou anotação SQL retornando `None`)** | **Transporte HTTP (`api.py`)** | `apps/<modulo>/api.py` | Aplicar o padrão **Read-After-Write**: não retornar a instância crua do service; retornar `*_get_selector(company=..., uuid=...)`. |
+| **Erro de serialização Pydantic após `POST`/`PATCH` (campo calculado ou anotação SQL retornando `None`)** | **Transporte HTTP (`api.py`)** | `apps/<modulo>/api.py` | Aplicar o padrão **Read-After-Write**: não retornar a instância crua do service; retornar `*_get_selector(uuid=...)`. |

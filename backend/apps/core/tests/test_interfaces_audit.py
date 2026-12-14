@@ -2,8 +2,9 @@
 Auditoria estática via AST dos contratos de interfaces públicas (ADR-031).
 
 Garante a conformidade arquitetural das fachadas públicas (interfaces.py):
-1. Todas as funções públicas no topo do arquivo declaram o parâmetro
-   'company' ou 'company_id', sustentando o multi-tenancy (ADR-016 e ADR-019).
+1. Funções públicas síncronas no topo do arquivo não declaram parâmetro `company`
+   (escopo implícito via `tenant_context`), enquanto funções assíncronas de fronteira
+   (`enqueue_*` ou `*_async`) declaram `company_id` (e não `company`).
 2. O arquivo de interface não importa módulos da camada de apresentação
    (api ou views).
 3. O arquivo de interface não importa models de outros Bounded Contexts em tempo
@@ -72,19 +73,16 @@ def _collect_import_nodes(
     return imports
 
 
-def check_top_level_functions_for_tenant_param(
+def check_top_level_functions_tenant_boundary(
     tree: ast.AST,
     filename: str,
 ) -> list[str]:
     """
-    Valida se as funções públicas de topo declaram 'company' ou 'company_id'.
+    Valida fronteira multi-tenant em funções públicas de topo de `interfaces.py`.
 
-    Args:
-        tree: Raiz da AST do arquivo analisado.
-        filename: Identificador do arquivo para exibição de erros.
-
-    Returns:
-        Lista de mensagens descrevendo funções que violam a regra.
+    Funções síncronas não podem declarar parâmetro `company` (escopo implícito via
+    `tenant_context`); funções assíncronas (`enqueue_*` ou `*_async`) devem
+    declarar `company_id` e não `company`.
     """
     violations: list[str] = []
     body_nodes = tree.body if isinstance(tree, ast.Module) else []
@@ -100,12 +98,20 @@ def check_top_level_functions_for_tenant_param(
                     node.args.posonlyargs + node.args.args + node.args.kwonlyargs
                 )
             }
+            is_async_boundary = node.name.startswith("enqueue_") or node.name.endswith(
+                "_async"
+            )
 
-            if "company" not in param_names and "company_id" not in param_names:
-                params_str = ", ".join(param_names) if param_names else "vazio"
+            if "company" in param_names:
                 violations.append(
                     f"{filename}:{node.lineno} -> Função pública '{node.name}' "
-                    f"com args ({params_str}) não declara 'company' ou 'company_id'."
+                    "não deve declarar parâmetro manual 'company'."
+                )
+            if is_async_boundary and "company_id" not in param_names:
+                params_str = ", ".join(sorted(param_names)) if param_names else "vazio"
+                violations.append(
+                    f"{filename}:{node.lineno} -> Função assíncrona '{node.name}' "
+                    f"com args ({params_str}) deve declarar 'company_id'."
                 )
 
     return violations
@@ -256,10 +262,13 @@ class TestInterfacesAudit:
         """
         discovered_domains = {f.parent.name for f in self.interface_files}
         expected_domains = {
+            "clients",
+            "contracts",
             "finances",
             "logistics",
             "notifications",
             "scheduler",
+            "suppliers",
             "weddings",
         }
         missing = expected_domains - discovered_domains
@@ -267,11 +276,9 @@ class TestInterfacesAudit:
             f"Interfaces públicas não encontradas para os domínios: {missing}"
         )
 
-    def test_public_functions_declare_tenant_parameter(self) -> None:
+    def test_interfaces_respect_implicit_tenant_boundary(self) -> None:
         """
-        Garante que funções públicas de topo declaram 'company' ou 'company_id'.
-
-        Sustenta o isolamento de dados multi-tenant definido nas ADRs 016 e 019.
+        Garante fronteira implícita em interfaces síncronas e `company_id` nas assíncronas.
         """
         violations: list[str] = []
 
@@ -285,15 +292,15 @@ class TestInterfacesAudit:
                 continue
 
             violations.extend(
-                check_top_level_functions_for_tenant_param(
+                check_top_level_functions_tenant_boundary(
                     tree,
                     filepath.name,
                 )
             )
 
         assert not violations, (
-            "Funções públicas em interfaces.py sem parâmetro de tenant "
-            "(deve declarar 'company' ou 'company_id'):\n" + "\n".join(violations)
+            "Funções públicas em interfaces.py violando fronteira multi-tenant:\n"
+            + "\n".join(violations)
         )
 
     def test_interfaces_do_not_import_presentation_layer(self) -> None:
@@ -354,26 +361,43 @@ class TestInterfacesAudit:
             + "\n".join(violations)
         )
 
-    def test_auditor_detects_missing_company_parameter(self) -> None:
-        """Valida detecção de função pública sem 'company' ou 'company_id'."""
+    def test_auditor_validates_sync_and_async_tenant_boundary(self) -> None:
+        """Valida regras de fronteira síncrona (sem `company`) e assíncrona (`company_id`)."""
         code = """
-def public_action(payload: dict) -> None:
+def sync_valid_action(*, payload: dict) -> None:
     pass
 
-def _private_action(foo: str) -> None:
+def sync_invalid_action(*, company: Company, payload: dict) -> None:
     pass
 
-def valid_action(*, company: Company, payload: dict) -> None:
+def _private_helper(company: Company) -> None:
     pass
 
-def valid_async_action(company_id: int) -> None:
+def enqueue_valid_job(*, company_id: int, target_uuid: str) -> None:
+    pass
+
+def notify_valid_async(*, company_id: int) -> None:
+    pass
+
+def enqueue_missing_company_id(*, target_uuid: str) -> None:
+    pass
+
+def dispatch_invalid_async(*, company: Company, target_uuid: str) -> None:
     pass
 """
         tree = ast.parse(code)
-        violations = check_top_level_functions_for_tenant_param(tree, "dummy.py")
-        assert len(violations) == 1
-        assert "public_action" in violations[0]
-        assert "não declara 'company' ou 'company_id'" in violations[0]
+        violations = check_top_level_functions_tenant_boundary(tree, "dummy.py")
+        assert len(violations) == 4
+        assert any("sync_invalid_action" in v for v in violations)
+        assert any("enqueue_missing_company_id" in v for v in violations)
+        assert any("dispatch_invalid_async" in v and "company" in v for v in violations)
+        assert any(
+            "dispatch_invalid_async" in v and "company_id" in v for v in violations
+        )
+        assert not any("sync_valid_action" in v for v in violations)
+        assert not any("enqueue_valid_job" in v for v in violations)
+        assert not any("notify_valid_async" in v for v in violations)
+        assert not any("_private_helper" in v for v in violations)
 
     def test_auditor_detects_forbidden_presentation_imports(self) -> None:
         """Valida detecção de imports de módulos api e views."""

@@ -6,38 +6,33 @@ como contratos e logística.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 from uuid import UUID
 
-from apps.core.shortcuts import resolve_tenant_resource
 from apps.suppliers.models import Supplier
-
-
-if TYPE_CHECKING:
-    from apps.tenants.models import Company
+from apps.tenants.shortcuts import resolve_tenant_resource
 
 
 def get_supplier_for_company(
     *,
-    company: Company,
     supplier_uuid_or_id: UUID | str | Supplier,
 ) -> Supplier:
-    """Recupera um fornecedor validando o isolamento multitenant."""
+    """Recupera um fornecedor validando o isolamento pelo tenant ativo.
+
+    Raises:
+        ObjectNotFoundError: Se o fornecedor não existir, pertencer a outra empresa
+            ou não houver contexto de tenant ativo.
+    """
     return resolve_tenant_resource(
         Supplier,
-        company,
         supplier_uuid_or_id,
         detail="Fornecedor inválido ou acesso negado.",
         code="supplier_not_found_or_denied",
     )
 
 
-def list_active_suppliers_for_company(
-    *,
-    company: Company,
-) -> list[Supplier]:
-    """Lista todos os fornecedores ativos da organização tenant."""
-    return list(Supplier.objects.for_tenant(company).active().order_by("name"))
+def list_active_suppliers_for_company() -> list[Supplier]:
+    """Lista todos os fornecedores ativos da organização tenant ativa."""
+    return list(Supplier.objects.filter(is_active=True).order_by("name"))
 
 
 __all__ = [

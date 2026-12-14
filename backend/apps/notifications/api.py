@@ -35,7 +35,6 @@ def list_notifications(
     """Lista as notificações do usuário logado no tenant atual."""
     user = request.user
     qs = notification_list_selector(
-        company=user.company,
         user=user,
         unread_only=(is_read is False),
     )
@@ -52,7 +51,7 @@ def list_notifications(
 def get_unread_count(request: AuthRequest) -> UnreadCountOut:
     """Retorna o total de notificações não lidas do usuário logado."""
     user = request.user
-    count = notification_unread_count_selector(company=user.company, user=user)
+    count = notification_unread_count_selector(user=user)
     return UnreadCountOut(count=count)
 
 
@@ -64,7 +63,7 @@ def get_unread_count(request: AuthRequest) -> UnreadCountOut:
 def mark_all_as_read(request: AuthRequest) -> MarkAllReadOut:
     """Marca todas as notificações pendentes do usuário como lidas."""
     user = request.user
-    marked_count = NotificationService.mark_all_as_read(company=user.company, user=user)
+    marked_count = NotificationService.mark_all_as_read(user=user)
     return MarkAllReadOut(marked_count=marked_count)
 
 
@@ -79,7 +78,7 @@ def bulk_mark_as_read(
     """Marca uma lista de notificações selecionadas como lidas."""
     user = request.user
     count = NotificationService.bulk_mark_as_read(
-        company=user.company, user=user, notification_ids=payload.notification_ids
+        user=user, notification_ids=payload.notification_ids
     )
     return BulkOperationOut(affected_count=count)
 
@@ -95,7 +94,7 @@ def bulk_delete(
     """Exclui uma lista de notificações selecionadas."""
     user = request.user
     count = NotificationService.bulk_delete(
-        company=user.company, user=user, notification_ids=payload.notification_ids
+        user=user, notification_ids=payload.notification_ids
     )
     return BulkOperationOut(affected_count=count)
 
@@ -108,7 +107,7 @@ def bulk_delete(
 def clear_all(request: AuthRequest) -> BulkOperationOut:
     """Exclui todas as notificações do usuário no tenant atual."""
     user = request.user
-    count = NotificationService.clear_all(company=user.company, user=user)
+    count = NotificationService.clear_all(user=user)
     return BulkOperationOut(affected_count=count)
 
 
@@ -120,9 +119,7 @@ def clear_all(request: AuthRequest) -> BulkOperationOut:
 def mark_as_read(request: AuthRequest, notification_id: UUID4) -> Notification:
     """Marca uma notificação específica como lida."""
     user = request.user
-    return NotificationService.mark_as_read(
-        company=user.company, user=user, notification_id=notification_id
-    )
+    return NotificationService.mark_as_read(user=user, notification_id=notification_id)
 
 
 @notifications_router.delete(
@@ -135,7 +132,5 @@ def delete_notification(
 ) -> tuple[int, None]:
     """Exclui uma notificação individual do usuário."""
     user = request.user
-    NotificationService.delete_notification(
-        company=user.company, user=user, notification_id=notification_id
-    )
+    NotificationService.delete_notification(user=user, notification_id=notification_id)
     return 204, None

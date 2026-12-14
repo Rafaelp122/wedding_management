@@ -39,11 +39,7 @@ def list_events(
     Retorna tanto tarefas isoladas quanto eventos atrelados aos diferentes casamentos.
     Garante que o usuário veja apenas os eventos de sua propriedade.
     """
-    user = request.user
-    return event_list_selector(
-        company=user.company,
-        wedding_id=wedding_id,
-    )
+    return event_list_selector(wedding_id=wedding_id)
 
 
 @events_router.get(
@@ -55,7 +51,7 @@ def get_scheduler_summary(request: AuthRequest) -> dict[str, Any]:
     """
     Retorna o resumo estatístico consolidado dos eventos do cronograma.
     """
-    return scheduler_summary_selector(company=request.user.company)
+    return scheduler_summary_selector()
 
 
 scheduler_router = Router(tags=["Scheduler"])
@@ -71,7 +67,7 @@ def get_scheduler_root_summary(request: AuthRequest) -> dict[str, Any]:
     """
     Retorna o resumo consolidado de eventos (alias na raiz do scheduler).
     """
-    return scheduler_summary_selector(company=request.user.company)
+    return scheduler_summary_selector()
 
 
 @scheduler_router.get(
@@ -86,10 +82,7 @@ def get_timeline_compression(
     """
     Retorna o diagnóstico de compressão temporal da linha do tempo para o casamento (RFC-001).
     """
-    return get_wedding_timeline_compression_selector(
-        company=request.user.company,
-        wedding_uuid=wedding_id,
-    )
+    return get_wedding_timeline_compression_selector(wedding_uuid=wedding_id)
 
 
 @events_router.get(
@@ -103,8 +96,7 @@ def get_event(request: AuthRequest, uuid: UUID4) -> Event:
 
     Realiza a busca pelo UUID garantindo que o evento pertence ao Planner logado.
     """
-    user = request.user
-    return event_get_selector(company=user.company, uuid=uuid)
+    return event_get_selector(uuid=uuid)
 
 
 @events_router.post(
@@ -120,9 +112,8 @@ def create_event(request: AuthRequest, payload: EventIn) -> tuple[int, Event]:
     - Garantir que a data de término não seja anterior à data de início.
     - Validar os minutos para o disparo de lembretes (reminder).
     """
-    user = request.user
-    created = EventService.create(user.company, payload)
-    return 201, event_get_selector(company=user.company, uuid=created.uuid)
+    created = EventService.create(payload)
+    return 201, event_get_selector(uuid=created.uuid)
 
 
 @events_router.patch(
@@ -136,10 +127,9 @@ def update_event(request: AuthRequest, uuid: UUID4, payload: EventPatchIn) -> Ev
 
     Permite adiar prazos, trocar descrições ou gerenciar lembretes para um evento.
     """
-    user = request.user
-    instance = event_get_selector(company=user.company, uuid=uuid)
-    updated = EventService.update(user.company, instance, payload)
-    return event_get_selector(company=user.company, uuid=updated.uuid)
+    instance = event_get_selector(uuid=uuid)
+    updated = EventService.update(instance, payload)
+    return event_get_selector(uuid=updated.uuid)
 
 
 @events_router.delete(
@@ -154,7 +144,6 @@ def delete_event(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
     Deleta a tarefa permanentemente.
     Desativa também os alertas e lembretes associados a ela.
     """
-    user = request.user
-    instance = event_get_selector(company=user.company, uuid=uuid)
-    EventService.delete(user.company, instance)
+    instance = event_get_selector(uuid=uuid)
+    EventService.delete(instance)
     return 204, None

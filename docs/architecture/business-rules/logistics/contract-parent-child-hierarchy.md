@@ -101,11 +101,10 @@ if addendum.contract_id != contract.id:
 ### C. Seletor de Valor Efetivo (`contract_selectors.py`)
 
 ```python
-def contract_consolidated_total_selector(company: Company, contract: Contract) -> Decimal:
-    validate_tenant_ownership(company, contract, ...)
+def contract_consolidated_total_selector(contract: Contract) -> Decimal:
+    validate_current_tenant_ownership(contract, ...)
     addendums_sum = (
-        contract.addendums.for_tenant(company)
-        .filter(status=ContractAddendum.StatusChoices.SIGNED)
+        contract.addendums.filter(status=ContractAddendum.StatusChoices.SIGNED)
         .aggregate(total=Sum("amount"))["total"]
     )
     return (contract.total_amount or Decimal("0.00")) + (addendums_sum or Decimal("0.00"))

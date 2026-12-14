@@ -14,7 +14,7 @@ from django.db import transaction
 from apps.core.exceptions import BusinessRuleViolation, ObjectNotFoundError
 from apps.notifications.models import Notification, NotificationType
 from apps.notifications.tasks import dispatch_async_notification_task
-from apps.tenants.models import Company
+from apps.tenants.context import require_current_tenant_id
 from apps.users.models import User
 
 
@@ -48,7 +48,6 @@ class NotificationService:
     @staticmethod
     @transaction.atomic
     def create_notification(
-        company: Company | UUID | str | int,
         user: User | UUID | str | int,
         title: str,
         message: str,
@@ -59,30 +58,29 @@ class NotificationService:
         wedding_id: UUID | str | None = None,
         wedding_name: str | None = None,
     ) -> Notification:
-        """Cria e persiste uma nova notificação no banco de dados."""
-        if not isinstance(company, Company):
-            company = (
-                Company.objects.get(pk=company)
-                if isinstance(company, int)
-                else Company.objects.get(uuid=company)
-            )
-        if not isinstance(user, User):
-            user = (
-                User.objects.get(pk=user)
-                if isinstance(user, int)
-                else User.objects.get(uuid=user)
-            )
+        """Cria e persiste uma nova notificação no tenant ativo."""
+        active_id = require_current_tenant_id()
 
-        if user.company_id != company.id:
+        if not isinstance(user, User):
+            if isinstance(user, bool):
+                raise User.DoesNotExist("Identificador de usuário inválido.")
+            if isinstance(user, int):
+                user = User.objects.get(pk=user)
+            elif isinstance(user, str) and user.strip().isdigit():
+                user = User.objects.get(pk=int(user.strip()))
+            else:
+                user = User.objects.get(uuid=user)
+
+        if user.company_id != active_id:
             raise BusinessRuleViolation("Usuário não pertence à empresa informada.")
 
         if wedding_id and wedding_name is None:
             from apps.weddings.interfaces import get_wedding_display_name
 
-            wedding_name = get_wedding_display_name(company, wedding_id)
+            wedding_name = get_wedding_display_name(wedding_id)
 
         notification = Notification(
-            company=company,
+            company_id=active_id,
             user=user,
             title=title,
             message=message,
@@ -104,7 +102,6 @@ class NotificationService:
 
     @staticmethod
     def create_async_notification(
-        company: Company | UUID | str | int,
         user: User | UUID | str | int,
         title: str,
         message: str,
@@ -116,11 +113,10 @@ class NotificationService:
         wedding_name: str | None = None,
     ) -> None:
         """Enfileira a criação assíncrona de uma notificação in-app via django.tasks."""
-        company_id: int | str = (
-            company.id
-            if isinstance(company, Company)
-            else (company if isinstance(company, int) else str(company))
-        )
+        company_id = require_current_tenant_id()
+        if isinstance(user, User) and user.company_id != company_id:
+            raise BusinessRuleViolation("Usuário não pertence à empresa informada.")
+
         user_id: int | str = (
             user.id
             if isinstance(user, User)
@@ -143,19 +139,17 @@ class NotificationService:
     @staticmethod
     @transaction.atomic
     def mark_as_read(
-        company: Company,
         user: User,
         notification_id: UUID | str,
     ) -> AnnotatedNotification:
-        """Marca notificação como lida se ela pertencer ao usuário e empresa.
+        """Marca notificação como lida se ela pertencer ao usuário no tenant ativo.
 
         Raises:
             ObjectNotFoundError: Se a notificação não existir ou pertencer a outro
                 usuário/tenant.
         """
         notification = (
-            Notification.objects.for_tenant(company)
-            .for_user(user)
+            Notification.objects.for_user(user)
             .with_wedding_name()
             .filter(uuid=notification_id)
             .first()
@@ -176,9 +170,9 @@ class NotificationService:
 
     @staticmethod
     @transaction.atomic
-    def mark_all_as_read(company: Company, user: User) -> int:
+    def mark_all_as_read(user: User) -> int:
         """Marca todas as notificações pendentes do usuário como lidas."""
-        qs = Notification.objects.for_tenant(company).for_user(user)
+        qs = Notification.objects.for_user(user)
         count = qs.mark_as_read()
         logger.info(
             "Todas as notificações marcadas como lidas: count=%d para user_id=%s",
@@ -190,7 +184,6 @@ class NotificationService:
     @staticmethod
     @transaction.atomic
     def delete_notification(
-        company: Company,
         user: User,
         notification_id: UUID | str,
     ) -> None:
@@ -201,10 +194,7 @@ class NotificationService:
                 a outro usuário.
         """
         notification = (
-            Notification.objects.for_tenant(company)
-            .for_user(user)
-            .filter(uuid=notification_id)
-            .first()
+            Notification.objects.for_user(user).filter(uuid=notification_id).first()
         )
         if not notification:
             raise ObjectNotFoundError(detail="Notificação não encontrada.")
@@ -219,16 +209,11 @@ class NotificationService:
     @staticmethod
     @transaction.atomic
     def bulk_mark_as_read(
-        company: Company,
         user: User,
         notification_ids: Sequence[UUID | str],
     ) -> int:
         """Marca uma lista de notificações selecionadas como lidas."""
-        qs = (
-            Notification.objects.for_tenant(company)
-            .for_user(user)
-            .filter(uuid__in=notification_ids)
-        )
+        qs = Notification.objects.for_user(user).filter(uuid__in=notification_ids)
         count = qs.mark_as_read()
         logger.info(
             "Notificações em lote marcadas como lidas: count=%d para user_id=%s",
@@ -240,16 +225,11 @@ class NotificationService:
     @staticmethod
     @transaction.atomic
     def bulk_delete(
-        company: Company,
         user: User,
         notification_ids: Sequence[UUID | str],
     ) -> int:
         """Exclui uma lista de notificações selecionadas."""
-        qs = (
-            Notification.objects.for_tenant(company)
-            .for_user(user)
-            .filter(uuid__in=notification_ids)
-        )
+        qs = Notification.objects.for_user(user).filter(uuid__in=notification_ids)
         count, _ = qs.delete()
         logger.info(
             "Notificações em lote excluídas: count=%d para user_id=%s",
@@ -260,9 +240,9 @@ class NotificationService:
 
     @staticmethod
     @transaction.atomic
-    def clear_all(company: Company, user: User) -> int:
+    def clear_all(user: User) -> int:
         """Exclui todas as notificações do usuário no tenant atual."""
-        qs = Notification.objects.for_tenant(company).for_user(user)
+        qs = Notification.objects.for_user(user)
         count, _ = qs.delete()
         logger.info(
             "Todas as notificações foram limpas: count=%d para user_id=%s",

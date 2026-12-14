@@ -16,31 +16,40 @@ from apps.scheduler.models import Event
 from apps.scheduler.schemas import EventIn
 from apps.scheduler.services import EventService
 from apps.scheduler.services.templates import get_template_events
+from apps.tenants.context import require_current_tenant_id
+from apps.tenants.shortcuts import validate_current_tenant_ownership
 
 
 if TYPE_CHECKING:
     from apps.finances.models import Expense, Installment
-    from apps.tenants.models import Company
     from apps.weddings.models import Wedding
 
 
 @transaction.atomic
 def create_payment_events_for_installments(
     *,
-    company: Company,
     expense: Expense,
     installments: list[Installment],
 ) -> None:
     """
     Cria eventos PAYMENT no scheduler para cada parcela gerada.
     Ref: BR-S01 — Eventos PAYMENT são read-only no calendário.
+
+    Raises:
+        TenantContextMissingError: Se não houver contexto de tenant ativo.
+        ObjectNotFoundError: Se a despesa pertencer a outro tenant.
     """
+    require_current_tenant_id()
+    validate_current_tenant_ownership(
+        expense,
+        detail="Despesa não encontrada ou acesso negado.",
+        code="expense_not_found_or_denied",
+    )
     total_installments = len(installments)
     for inst in installments:
         naive_start = datetime.combine(inst.due_date, time(hour=9, minute=0))
         event_start = timezone.make_aware(naive_start)
         EventService.create(
-            company,
             {
                 "wedding": expense.wedding,
                 "title": (
@@ -59,15 +68,22 @@ def create_payment_events_for_installments(
 @transaction.atomic
 def delete_payment_events_for_expense(
     *,
-    company: Company,
     expense: Expense,
 ) -> None:
     """
     Remove todos os eventos PAYMENT do scheduler vinculados a uma despesa.
+
+    Raises:
+        ObjectNotFoundError: Se a despesa pertencer a outro tenant ou não
+            houver contexto de tenant ativo.
     """
-    Event.objects.for_tenant(company).filter(
-        wedding=expense.wedding,
-        event_type="pagamento",
+    validate_current_tenant_ownership(
+        expense,
+        detail="Despesa não encontrada ou acesso negado.",
+        code="expense_not_found_or_denied",
+    )
+    Event.objects.for_wedding(expense.wedding).filter(
+        event_type=Event.TypeChoices.PAYMENT,
         source_installment__expense=expense,
     ).delete()
 
@@ -75,15 +91,22 @@ def delete_payment_events_for_expense(
 @transaction.atomic
 def delete_payment_event_for_installment(
     *,
-    company: Company,
     installment: Installment,
 ) -> None:
     """
     Remove o evento PAYMENT vinculado a uma parcela específica.
+
+    Raises:
+        ObjectNotFoundError: Se a parcela pertencer a outro tenant ou não
+            houver contexto de tenant ativo.
     """
-    Event.objects.for_tenant(company).filter(
-        wedding=installment.expense.wedding,
-        event_type="pagamento",
+    validate_current_tenant_ownership(
+        installment,
+        detail="Parcela não encontrada ou acesso negado.",
+        code="installment_not_found_or_denied",
+    )
+    Event.objects.for_wedding(installment.expense.wedding).filter(
+        event_type=Event.TypeChoices.PAYMENT,
         source_installment=installment,
     ).delete()
 
@@ -91,14 +114,24 @@ def delete_payment_event_for_installment(
 @transaction.atomic
 def apply_wedding_schedule_template(
     *,
-    company: Company,
     wedding: Wedding,
     template_name: str,
-) -> None:
+) -> int:
     """
     Aplica um template de cronograma criando eventos para o casamento.
-    Calcula o offset em dias em relação à data do casamento.
+    Calcula o offset em dias em relação à data do casamento e retorna a
+    quantidade de eventos criados.
+
+    Raises:
+        TenantContextMissingError: Se não houver contexto de tenant ativo.
+        ObjectNotFoundError: Se o casamento pertencer a outro tenant.
     """
+    require_current_tenant_id()
+    validate_current_tenant_ownership(
+        wedding,
+        detail="Acesso negado ao casamento.",
+        code="wedding_not_found_or_denied",
+    )
     template_events = get_template_events(template_name)
 
     for event_data in template_events:
@@ -110,7 +143,6 @@ def apply_wedding_schedule_template(
         event_start = timezone.make_aware(naive_start)
 
         EventService.create(
-            company,
             EventIn(
                 wedding=wedding.uuid,
                 title=event_data["title"],
@@ -121,6 +153,8 @@ def apply_wedding_schedule_template(
             ),
             _allow_historical_start=True,
         )
+
+    return len(template_events)
 
 
 def enqueue_wedding_checklist_generation(

@@ -27,14 +27,15 @@ class NotificationFactory(factory.django.DjangoModelFactory):
         if "company" in kwargs and "user" not in kwargs:
             kwargs["user"] = UserFactory(company=kwargs["company"])
         if kwargs.get("wedding_id") and not kwargs.get("wedding_name"):
+            from apps.tenants.context import tenant_context
             from apps.weddings.interfaces import get_wedding_display_name
 
             company = kwargs.get("company")
             if not company and "user" in kwargs:
                 company = getattr(kwargs["user"], "company", None)
             if company:
-                kwargs["wedding_name"] = get_wedding_display_name(
-                    company,
-                    kwargs["wedding_id"],  # type: ignore[arg-type]
-                )
+                with tenant_context(company):  # type: ignore[arg-type]
+                    kwargs["wedding_name"] = get_wedding_display_name(
+                        kwargs["wedding_id"],  # type: ignore[arg-type]
+                    )
         return kwargs

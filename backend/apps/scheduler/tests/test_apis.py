@@ -429,6 +429,46 @@ class TestSchedulerEventsAPI:
         assert client.get("/api/v1/scheduler/events/summary/").status_code == 401
         assert client.get("/api/v1/scheduler/summary/").status_code == 401
 
+    def test_list_events_filter_by_wedding_id(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        """Filtro explícito por wedding_id retorna apenas eventos daquele casamento."""
+        wedding1 = WeddingFactory(company=user.company)
+        wedding2 = WeddingFactory(company=user.company)
+        EventFactory(wedding=wedding1, title="Evento W1")
+        EventFactory(wedding=wedding2, title="Evento W2")
+
+        response = auth_client.get(
+            f"/api/v1/scheduler/events/?wedding_id={wedding1.uuid}"
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["items"]) == 1
+        assert data["items"][0]["title"] == "Evento W1"
+
+    def test_timeline_compression_endpoint_success_and_isolation(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        """Endpoint timeline-compression retorna diagnóstico e isola cross-tenant."""
+        today = timezone.localdate()
+        my_wedding = WeddingFactory(
+            company=user.company, date=today + timedelta(days=20)
+        )
+        other_wedding = WeddingFactory(date=today + timedelta(days=20))
+
+        resp_ok = auth_client.get(
+            f"/api/v1/scheduler/timeline-compression/?wedding_id={my_wedding.uuid}"
+        )
+        assert resp_ok.status_code == 200
+        data_ok = resp_ok.json()
+        assert data_ok["is_timeline_compressed"] is True
+        assert data_ok["days_until_wedding"] == 20
+
+        resp_404 = auth_client.get(
+            f"/api/v1/scheduler/timeline-compression/?wedding_id={other_wedding.uuid}"
+        )
+        assert resp_404.status_code == 404
+
 
 @pytest.mark.django_db
 class TestSchedulerTasksAPI:
@@ -444,6 +484,21 @@ class TestSchedulerTasksAPI:
         data = response.json()
         assert len(data["items"]) == 1
         assert data["items"][0]["title"] == "Minha Tarefa"
+
+    def test_list_tasks_filter_by_wedding_id(self, auth_client: Any, user: Any) -> None:
+        """Filtro explícito por wedding_id retorna apenas tarefas daquele casamento."""
+        wedding1 = WeddingFactory(company=user.company)
+        wedding2 = WeddingFactory(company=user.company)
+        TaskFactory(wedding=wedding1, title="Tarefa W1")
+        TaskFactory(wedding=wedding2, title="Tarefa W2")
+
+        response = auth_client.get(
+            f"/api/v1/scheduler/tasks/?wedding_id={wedding1.uuid}"
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["items"]) == 1
+        assert data["items"][0]["title"] == "Tarefa W1"
 
     def test_list_tasks_unauthorized(self, client: Any) -> None:
         response = client.get("/api/v1/scheduler/tasks/")

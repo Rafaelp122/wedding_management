@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.scheduler.models import Event
 from apps.scheduler.tests.factories import EventFactory as _EventFactory
+from apps.tenants.context import tenant_context
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
@@ -37,7 +38,8 @@ class TestEventModelMetadata:
         e_soon = EventFactory(wedding=wedding, start_time=now + timedelta(days=5))
         e_mid = EventFactory(wedding=wedding, start_time=now + timedelta(days=15))
 
-        events = list(Event.objects.for_tenant(user.company))
+        with tenant_context(user.company):
+            events = list(Event.objects.all())
         assert events[0] == e_soon
         assert events[1] == e_mid
         assert events[2] == e_late
@@ -255,8 +257,9 @@ class TestEventRichDomainModel:
         assert exc_info.value.code == "payment_event_readonly"
 
         # Com a flag interna, deve permitir exclusão
-        event.delete(skip_payment_guard=True)
-        assert Event.objects.for_tenant(user.company).filter(pk=event.pk).count() == 0
+        with tenant_context(user.company):
+            event.delete(skip_payment_guard=True)
+            assert Event.objects.filter(pk=event.pk).count() == 0
 
 
 @pytest.mark.django_db

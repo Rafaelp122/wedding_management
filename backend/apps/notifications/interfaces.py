@@ -10,45 +10,52 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from django.db import transaction
 
 from apps.notifications.tasks import dispatch_async_notification_task
+from apps.tenants.context import require_current_company
 
 
 if TYPE_CHECKING:
     from apps.notifications.models import Notification
-    from apps.tenants.models import Company
     from apps.users.models import User
+
+
+def _format_due_date(due_date: date | str) -> str:
+    """Formata a data de vencimento no padrão brasileiro dd/mm/aaaa."""
+    if isinstance(due_date, date):
+        return due_date.strftime("%d/%m/%Y")
+    try:
+        return date.fromisoformat(due_date).strftime("%d/%m/%Y")
+    except ValueError:
+        return due_date
 
 
 def notify_installment_overdue(
     *,
-    company: Company,
     installment_uuid: UUID | str,
     expense_name: str,
     installment_number: int,
     amount: Decimal | str,
-    due_date: date,
+    due_date: date | str,
     wedding_uuid: UUID | str | None = None,
     wedding_name: str | None = None,
-    users: Sequence[User],
+    users: Sequence[Any],
 ) -> None:
-    """Enfileira notificações de parcela vencida para os usuários do tenant.
+    """Enfileira notificações de parcela vencida para os usuários do tenant ativo.
 
     Registra o despacho assíncrono exclusivamente após a confirmação da transação
     (transaction.on_commit) para mitigar envio de notificações em caso de rollback.
     """
+    company = require_current_company()
     if not users:
         return
 
-    company_id = company.id
-    target_id_str = str(installment_uuid)
-    wedding_id_str = str(wedding_uuid) if wedding_uuid else None
     resolved_wedding_name = wedding_name or ""
-    formatted_date = due_date.strftime("%d/%m/%Y")
+    formatted_date = _format_due_date(due_date)
     link = f"/weddings/{wedding_uuid}?tab=finances" if wedding_uuid else "/weddings"
     message = (
         f"A parcela {installment_number} de '{expense_name}' "
@@ -56,46 +63,39 @@ def notify_installment_overdue(
     )
 
     user_ids = [u.id for u in users if u.is_active]
-
-    def _enqueue_notifications() -> None:
-        for user_id in user_ids:
-            dispatch_async_notification_task.enqueue(
-                company_id=company_id,
-                user_id=user_id,
-                title="Parcela Vencida",
-                message=message,
-                notification_type="OVERDUE_INSTALLMENT",
-                link=link,
-                target_type="installment",
-                target_id=target_id_str,
-                wedding_id=wedding_id_str,
-                wedding_name=resolved_wedding_name,
-            )
-
-    transaction.on_commit(_enqueue_notifications)
+    for user_id in user_ids:
+        send_notification_async(
+            company_id=company.id,
+            user_id=user_id,
+            title="Parcela Vencida",
+            message=message,
+            notification_type="OVERDUE_INSTALLMENT",
+            link=link,
+            target_type="installment",
+            target_id=installment_uuid,
+            wedding_id=wedding_uuid,
+            wedding_name=resolved_wedding_name,
+        )
 
 
 def notify_contract_addendum_signed(
     *,
-    company: Company,
     contract_name: str,
     addendum_amount: Decimal | str,
     addendum_uuid: UUID | str,
     wedding_uuid: UUID | str | None = None,
     wedding_name: str | None = None,
-    users: Sequence[User],
+    users: Sequence[Any],
 ) -> None:
-    """Enfileira notificações de termo aditivo assinado para os usuários do tenant.
+    """Enfileira notificações de termo aditivo assinado para os usuários do tenant ativo.
 
     Registra o despacho assíncrono exclusivamente após a confirmação da transação
     (transaction.on_commit) para mitigar envio de notificações em caso de rollback.
     """
+    company = require_current_company()
     if not users:
         return
 
-    company_id = company.id
-    target_id_str = str(addendum_uuid)
-    wedding_id_str = str(wedding_uuid) if wedding_uuid else None
     resolved_wedding_name = wedding_name or ""
     link = "/contracts"
     message = (
@@ -103,23 +103,19 @@ def notify_contract_addendum_signed(
     )
 
     user_ids = [u.id for u in users if u.is_active]
-
-    def _enqueue_notifications() -> None:
-        for user_id in user_ids:
-            dispatch_async_notification_task.enqueue(
-                company_id=company_id,
-                user_id=user_id,
-                title="Termo Aditivo Assinado",
-                message=message,
-                notification_type="ADDENDUM_SIGNED",
-                link=link,
-                target_type="contract",
-                target_id=target_id_str,
-                wedding_id=wedding_id_str,
-                wedding_name=resolved_wedding_name,
-            )
-
-    transaction.on_commit(_enqueue_notifications)
+    for user_id in user_ids:
+        send_notification_async(
+            company_id=company.id,
+            user_id=user_id,
+            title="Termo Aditivo Assinado",
+            message=message,
+            notification_type="ADDENDUM_SIGNED",
+            link=link,
+            target_type="contract",
+            target_id=addendum_uuid,
+            wedding_id=wedding_uuid,
+            wedding_name=resolved_wedding_name,
+        )
 
 
 def send_notification_async(
@@ -158,7 +154,6 @@ def send_notification_async(
 
 def create_notification(
     *,
-    company: Company | UUID | str | int,
     user: User | UUID | str | int,
     title: str,
     message: str,
@@ -173,7 +168,6 @@ def create_notification(
     from apps.notifications.services import NotificationService
 
     return NotificationService.create_notification(
-        company=company,
         user=user,
         title=title,
         message=message,

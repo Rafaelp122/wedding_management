@@ -36,64 +36,58 @@ def UserFactory(*args: Any, **kwargs: Any) -> User:
 def seed_data(user: Any, django_user_model: Any) -> dict[str, Any]:
     wedding_date = date.today() + timedelta(days=30)
     # Planner alvo
-    my_wedding = WeddingService.create(
-        user.company,
-        WeddingIn(
-            bride_name="Minha",
-            groom_name="Noz",
-            location="A",
-            date=wedding_date,
-            template="civil_buffet_3m",
-            expected_guests=100,
-        ),
-    )
-    my_budget = BudgetService.get_or_create_for_wedding(user.company, my_wedding.uuid)
     with tenant_context(user.company):
+        my_wedding = WeddingService.create(
+            WeddingIn(
+                bride_name="Minha",
+                groom_name="Noz",
+                location="A",
+                date=wedding_date,
+                template="civil_buffet_3m",
+                expected_guests=100,
+            ),
+        )
+        my_budget = BudgetService.get_or_create_for_wedding(my_wedding.uuid)
         my_category = my_budget.categories.first()
-    assert my_category is not None
-    my_expense = ExpenseService.create(
-        user.company,
-        ExpenseIn(
-            category=my_category.uuid,
-            name="Despesa A",
-            estimated_amount=Decimal("100.00"),
-            actual_amount=Decimal("100.00"),
-            num_installments=None,
-        ),
-    )
+        assert my_category is not None
+        my_expense = ExpenseService.create(
+            ExpenseIn(
+                category=my_category.uuid,
+                name="Despesa A",
+                estimated_amount=Decimal("100.00"),
+                actual_amount=Decimal("100.00"),
+                num_installments=None,
+            ),
+        )
 
     # Planner alheio
     other_user = UserFactory(email="b@b.com")
     other_user.set_password("123")
     other_user.save()
 
-    other_wedding = WeddingService.create(
-        other_user.company,
-        WeddingIn(
-            bride_name="Alheia",
-            groom_name="Alheio",
-            location="B",
-            date=wedding_date,
-            template="civil_buffet_3m",
-            expected_guests=100,
-        ),
-    )
-    other_budget = BudgetService.get_or_create_for_wedding(
-        other_user.company, other_wedding.uuid
-    )
     with tenant_context(other_user.company):
+        other_wedding = WeddingService.create(
+            WeddingIn(
+                bride_name="Alheia",
+                groom_name="Alheio",
+                location="B",
+                date=wedding_date,
+                template="civil_buffet_3m",
+                expected_guests=100,
+            ),
+        )
+        other_budget = BudgetService.get_or_create_for_wedding(other_wedding.uuid)
         other_category = other_budget.categories.first()
-    assert other_category is not None
-    other_expense = ExpenseService.create(
-        other_user.company,
-        ExpenseIn(
-            category=other_category.uuid,
-            name="Despesa B",
-            estimated_amount=Decimal("200.00"),
-            actual_amount=Decimal("200.00"),
-            num_installments=None,
-        ),
-    )
+        assert other_category is not None
+        other_expense = ExpenseService.create(
+            ExpenseIn(
+                category=other_category.uuid,
+                name="Despesa B",
+                estimated_amount=Decimal("200.00"),
+                actual_amount=Decimal("200.00"),
+                num_installments=None,
+            ),
+        )
 
     return {
         "my_budget": my_budget,
@@ -510,17 +504,17 @@ class TestFinancesNinjaAPI:
     ) -> None:
         """Contratos de outro tenant ou casamento não devem vazar no lookup."""
         other_user = UserFactory()
-        other_wedding = WeddingService.create(
-            other_user.company,
-            WeddingIn(
-                bride_name="Noiva 2",
-                groom_name="Noivo 2",
-                location="Local",
-                date=date.today() + timedelta(days=60),
-                template="civil_buffet_3m",
-                expected_guests=50,
-            ),
-        )
+        with tenant_context(other_user.company):
+            other_wedding = WeddingService.create(
+                WeddingIn(
+                    bride_name="Noiva 2",
+                    groom_name="Noivo 2",
+                    location="Local",
+                    date=date.today() + timedelta(days=60),
+                    template="civil_buffet_3m",
+                    expected_guests=50,
+                ),
+            )
         ContractFactory(
             wedding=other_wedding,
             company=other_user.company,

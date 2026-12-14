@@ -34,6 +34,7 @@ from apps.tenants.context import (
     is_tenant_bypass_active,
     tenant_context,
 )
+from apps.tenants.exceptions import TenantContextMissingError
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -90,15 +91,29 @@ class TestInstallmentServiceCreate:
             "due_date": date.today() + timedelta(days=30),
         }
 
-        installment = InstallmentService.create(user.company, InstallmentIn(**data))
+        with tenant_context(user.company):
+            installment = InstallmentService.create(InstallmentIn(**data))
 
         assert installment.expense == expense
         assert installment.installment_number == 1
         assert installment.amount == Decimal("1000.00")
         assert installment.status == Installment.StatusChoices.PENDING
 
+    def test_create_installment_requires_tenant_context(self, user: User) -> None:
+        """Criação de parcela sem contexto de tenant falha ruidosamente."""
+        expense = _setup_expense(user, actual_amount=Decimal("500.00"))
+        payload = InstallmentIn(
+            expense=expense.uuid,
+            installment_number=1,
+            amount=Decimal("500.00"),
+            due_date=date.today() + timedelta(days=15),
+        )
+
+        with pytest.raises(TenantContextMissingError):
+            InstallmentService.create(payload)
+
     def test_create_installment_with_expense_instance(self, user: User) -> None:
-        """create() aceita instância de Expense, não só UUID."""
+        """create() vincula corretamente pela despesa informada."""
         expense = _setup_expense(user, actual_amount=Decimal("500.00"))
 
         data: dict[str, Any] = {
@@ -108,7 +123,8 @@ class TestInstallmentServiceCreate:
             "due_date": date.today() + timedelta(days=15),
         }
 
-        installment = InstallmentService.create(user.company, InstallmentIn(**data))
+        with tenant_context(user.company):
+            installment = InstallmentService.create(InstallmentIn(**data))
         assert installment.expense == expense
 
     def test_create_installment_tolerance_zero_violation(self, user: User) -> None:
@@ -122,8 +138,9 @@ class TestInstallmentServiceCreate:
             "due_date": date.today() + timedelta(days=30),
         }
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            InstallmentService.create(user.company, InstallmentIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                InstallmentService.create(InstallmentIn(**data))
 
         assert "expense_math_violation" in str(exc_info.value.code)
 
@@ -148,7 +165,6 @@ class TestInstallmentServiceCreate:
             due_date=date.today() + timedelta(days=60),
         )
 
-        # Verificar que a validação da expense passa (soma = actual_amount)
         expense.full_clean()
 
         with tenant_context(user.company):
@@ -164,8 +180,9 @@ class TestInstallmentServiceCreate:
             "due_date": date.today() + timedelta(days=10),
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            InstallmentService.create(user.company, InstallmentIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                InstallmentService.create(InstallmentIn(**data))
 
         assert "expense_not_found_or_denied" in str(exc_info.value.code)
 
@@ -182,8 +199,9 @@ class TestInstallmentServiceCreate:
             "due_date": date.today() + timedelta(days=30),
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            InstallmentService.create(user_a.company, InstallmentIn(**data))
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                InstallmentService.create(InstallmentIn(**data))
 
         assert "expense_not_found_or_denied" in str(exc_info.value.code)
 
@@ -197,57 +215,49 @@ class TestInstallmentServiceAutoGeneration:
         expense = _setup_expense(user, actual_amount=Decimal("1000.00"))
         first_date = date.today() + timedelta(days=30)
 
-        installments = InstallmentService.auto_generate_installments(
-            user.company, expense, 3, first_date
-        )
-
-        assert len(installments) == 3
-        # 1000 / 3 = 333.33 -> 333.33 + 333.33 + 333.34 = 1000.00
-        assert installments[0].amount == Decimal("333.33")
-        assert installments[1].amount == Decimal("333.33")
-        assert installments[2].amount == Decimal("333.34")
-
-        # Verificar datas (30 dias entre cada)
-        assert installments[0].due_date == first_date
-        assert installments[1].due_date == first_date + timedelta(days=30)
-        assert installments[2].due_date == first_date + timedelta(days=60)
-
-        # Verificar persistência e soma total
-        total_sum = sum(
-            i.amount
-            for i in Installment.objects.for_tenant(user.company).filter(
-                expense=expense
+        with tenant_context(user.company):
+            installments = InstallmentService.auto_generate_installments(
+                expense, 3, first_date
             )
-        )
-        assert total_sum == Decimal("1000.00")
+
+            assert len(installments) == 3
+            assert installments[0].amount == Decimal("333.33")
+            assert installments[1].amount == Decimal("333.33")
+            assert installments[2].amount == Decimal("333.34")
+
+            assert installments[0].due_date == first_date
+            assert installments[1].due_date == first_date + timedelta(days=30)
+            assert installments[2].due_date == first_date + timedelta(days=60)
+
+            total_sum = sum(
+                i.amount for i in Installment.objects.filter(expense=expense)
+            )
+            assert total_sum == Decimal("1000.00")
 
     def test_auto_generate_installments_already_exists(self, user: User) -> None:
         """Bloqueia geração se despesa já possui parcelas."""
         expense = _setup_expense(user, actual_amount=Decimal("100.00"))
         InstallmentFactory(expense=expense, amount=Decimal("100.00"))
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.auto_generate_installments(
-                user.company, expense, 2, date.today()
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.auto_generate_installments(expense, 2, date.today())
         assert exc.value.code == "installments_already_exist"
 
     def test_auto_generate_invalid_num_installments(self, user: User) -> None:
         expense = _setup_expense(user, actual_amount=Decimal("100.00"))
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.auto_generate_installments(
-                user.company, expense, 0, date.today()
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.auto_generate_installments(expense, 0, date.today())
         assert exc.value.code == "invalid_installment_number"
 
     def test_auto_generate_invalid_expense_amount(self, user: User) -> None:
         expense = _setup_expense(user, actual_amount=Decimal("100.00"))
         # Burlar validação do model para forçar o erro no service
         expense.actual_amount = Decimal("0.00")
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.auto_generate_installments(
-                user.company, expense, 2, date.today()
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.auto_generate_installments(expense, 2, date.today())
         assert exc.value.code == "invalid_expense_amount"
 
     def test_auto_generate_creates_payment_events(self, user: User) -> None:
@@ -257,53 +267,48 @@ class TestInstallmentServiceAutoGeneration:
         )
         first_date = date.today() + timedelta(days=30)
 
-        InstallmentService.auto_generate_installments(
-            user.company, expense, 3, first_date
-        )
+        with tenant_context(user.company):
+            InstallmentService.auto_generate_installments(expense, 3, first_date)
 
-        events = (
-            Event.objects.for_tenant(user.company)
-            .filter(wedding=expense.wedding)
-            .order_by("start_time")
-        )
-        assert len(events) == 3
+            events = Event.objects.filter(wedding=expense.wedding).order_by(
+                "start_time"
+            )
+            assert len(events) == 3
 
-        for i, event in enumerate(events):
-            assert event.event_type == Event.TypeChoices.PAYMENT
-            assert "Pagamento" in event.title
-            assert "Buffet Infantil" in event.title
-            assert f"Parcela {i + 1}/3" in event.title
-            assert event.start_time.date() == first_date + timedelta(days=30 * i)
-            assert event.company == user.company
-            assert event.wedding == expense.wedding
+            for i, event in enumerate(events):
+                assert event.event_type == Event.TypeChoices.PAYMENT
+                assert "Pagamento" in event.title
+                assert "Buffet Infantil" in event.title
+                assert f"Parcela {i + 1}/3" in event.title
+                assert event.start_time.date() == first_date + timedelta(days=30 * i)
+                assert event.company == user.company
+                assert event.wedding == expense.wedding
 
     def test_auto_generate_payment_event_values(self, user: User) -> None:
         """Eventos PAYMENT contêm valor da parcela e nome da despesa."""
         expense = _setup_expense(user, actual_amount=Decimal("250.00"), name="Flores")
         first_date = date.today() + timedelta(days=15)
 
-        InstallmentService.auto_generate_installments(
-            user.company, expense, 2, first_date
-        )
+        with tenant_context(user.company):
+            InstallmentService.auto_generate_installments(expense, 2, first_date)
 
-        events = (
-            Event.objects.for_tenant(user.company)
-            .filter(wedding=expense.wedding)
-            .order_by("start_time")
-        )
-        assert len(events) == 2
+            events = Event.objects.filter(wedding=expense.wedding).order_by(
+                "start_time"
+            )
+            assert len(events) == 2
 
-        assert "125.00" in events[0].description
-        assert "Flores" in events[0].description
+            assert "125.00" in events[0].description
+            assert "Flores" in events[0].description
 
     def test_auto_generate_single_installment(self, user: User) -> None:
         """num_installments=1 cria uma unica parcela com o valor total."""
         expense = _setup_expense(user, actual_amount=Decimal("500.00"))
         first_date = date.today() + timedelta(days=30)
 
-        installments = InstallmentService.auto_generate_installments(
-            user.company, expense, 1, first_date
-        )
+        with tenant_context(user.company):
+            installments = InstallmentService.auto_generate_installments(
+                expense, 1, first_date
+            )
 
         assert len(installments) == 1
         assert installments[0].amount == Decimal("500.00")
@@ -317,24 +322,21 @@ class TestInstallmentServiceUpdate:
     """Testes de atualização de parcelas via InstallmentService."""
 
     def test_update_installment_amount(self, user: User) -> None:
-        """Atualização de valor é permitida quando Tolerância Zero se mantém.
-        Neste cenário: uma única parcela cobre 100% do valor, atualizar para
-        o mesmo valor que a despesa mantém a integridade."""
+        """Atualização de valor é permitida quando Tolerância Zero se mantém."""
         expense = _setup_expense(user, actual_amount=Decimal("1000.00"))
-        i1 = InstallmentService.create(
-            user.company,
-            InstallmentIn(
-                expense=expense.uuid,
-                installment_number=1,
-                amount=Decimal("1000.00"),
-                due_date=date.today() + timedelta(days=30),
-            ),
-        )
+        with tenant_context(user.company):
+            i1 = InstallmentService.create(
+                InstallmentIn(
+                    expense=expense.uuid,
+                    installment_number=1,
+                    amount=Decimal("1000.00"),
+                    due_date=date.today() + timedelta(days=30),
+                ),
+            )
 
-        # Atualizar para o mesmo valor (ou para outro que ainda fecha 1000 sozinho)
-        updated = InstallmentService.update(
-            user.company, i1, InstallmentPatchIn(amount=Decimal("1000.00"))
-        )
+            updated = InstallmentService.update(
+                i1, InstallmentPatchIn(amount=Decimal("1000.00"))
+            )
         assert updated.amount == Decimal("1000.00")
 
     def test_update_installment_tolerance_zero_violation(self, user: User) -> None:
@@ -344,10 +346,11 @@ class TestInstallmentServiceUpdate:
             expense=expense, installment_number=1, amount=Decimal("500.00")
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            InstallmentService.update(
-                user.company, i1, InstallmentPatchIn(amount=Decimal("300.00"))
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                InstallmentService.update(
+                    i1, InstallmentPatchIn(amount=Decimal("300.00"))
+                )
 
         assert "expense_math_violation" in str(exc_info.value.code)
 
@@ -361,9 +364,10 @@ class TestInstallmentServiceUpdate:
         )
 
         new_due_date = date.today() + timedelta(days=60)
-        updated = InstallmentService.update(
-            user.company, installment, InstallmentPatchIn(due_date=new_due_date)
-        )
+        with tenant_context(user.company):
+            updated = InstallmentService.update(
+                installment, InstallmentPatchIn(due_date=new_due_date)
+            )
         assert updated.due_date == new_due_date
 
     @pytest.mark.parametrize(
@@ -387,12 +391,12 @@ class TestInstallmentServiceUpdate:
             paid_date=date.today(),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            InstallmentService.update(
-                user.company,
-                installment,
-                InstallmentPatchIn.model_construct(**{field: value}),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                InstallmentService.update(
+                    installment,
+                    InstallmentPatchIn.model_construct(**{field: value}),
+                )
 
         assert exc_info.value.code == "paid_installment_immutable"
 
@@ -407,11 +411,11 @@ class TestInstallmentServiceUpdate:
             paid_date=date.today(),
         )
 
-        updated = InstallmentService.update(
-            user.company,
-            installment,
-            InstallmentPatchIn(notes="Comprovante conferido."),
-        )
+        with tenant_context(user.company):
+            updated = InstallmentService.update(
+                installment,
+                InstallmentPatchIn(notes="Comprovante conferido."),
+            )
 
         assert updated.notes == "Comprovante conferido."
 
@@ -434,12 +438,12 @@ class TestInstallmentServiceUpdate:
             expense=other_expense, amount=Decimal("500.00")
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            InstallmentService.update(
-                user.company,
-                other_installment,
-                InstallmentPatchIn(amount=Decimal("300.00")),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                InstallmentService.update(
+                    other_installment,
+                    InstallmentPatchIn(amount=Decimal("300.00")),
+                )
 
     def test_update_installment_persists_with_update_fields(
         self, user: User, mocker: Any
@@ -454,11 +458,11 @@ class TestInstallmentServiceUpdate:
         spy_save = mocker.spy(installment, "save")
 
         new_due_date = date.today() + timedelta(days=60)
-        updated = InstallmentService.update(
-            user.company,
-            installment,
-            InstallmentPatchIn(due_date=new_due_date, notes="Observação teste"),
-        )
+        with tenant_context(user.company):
+            updated = InstallmentService.update(
+                installment,
+                InstallmentPatchIn(due_date=new_due_date, notes="Observação teste"),
+            )
 
         assert updated.due_date == new_due_date
         assert updated.notes == "Observação teste"
@@ -479,8 +483,9 @@ class TestInstallmentServiceDelete:
             expense=expense, installment_number=1, amount=Decimal("1000.00")
         )
 
-        with pytest.raises(DomainIntegrityError) as exc_info:
-            InstallmentService.delete(user.company, installment)
+        with tenant_context(user.company):
+            with pytest.raises(DomainIntegrityError) as exc_info:
+                InstallmentService.delete(installment)
 
         assert "installment_deletion_math_error" in str(exc_info.value.code)
 
@@ -494,10 +499,10 @@ class TestInstallmentServiceDelete:
             expense=expense, installment_number=2, amount=Decimal("0.00")
         )
 
-        InstallmentService.delete(user.company, i2)
-
-        expense.refresh_from_db()
         with tenant_context(user.company):
+            InstallmentService.delete(i2)
+
+            expense.refresh_from_db()
             assert expense.installments.count() == 1
             remaining = expense.installments.first()
             assert remaining is not None
@@ -518,7 +523,8 @@ class TestInstallmentServiceMarkAsPaid:
         )
         spy_save = mocker.spy(installment, "save")
 
-        result = InstallmentService.mark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            result = InstallmentService.mark_as_paid(installment)
 
         assert result.status == Installment.StatusChoices.PAID
         assert result.paid_date == date.today()
@@ -537,8 +543,9 @@ class TestInstallmentServiceMarkAsPaid:
             paid_date=date.today(),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.mark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.mark_as_paid(installment)
         assert exc.value.code == "installment_already_paid"
 
     def test_mark_as_paid_tolerance_zero_intact(self, user: User) -> None:
@@ -549,9 +556,10 @@ class TestInstallmentServiceMarkAsPaid:
             amount=Decimal("500.00"),
         )
 
-        InstallmentService.mark_as_paid(user.company, installment)
-        expense.refresh_from_db()
-        expense.full_clean()  # não deve lançar exceção
+        with tenant_context(user.company):
+            InstallmentService.mark_as_paid(installment)
+            expense.refresh_from_db()
+            expense.full_clean()
 
     def test_unmark_as_paid_success(self, user: User, mocker: Any) -> None:
         """Parcela PAID é desmarcada voltando para PENDING e salva com update_fields."""
@@ -564,7 +572,8 @@ class TestInstallmentServiceMarkAsPaid:
         )
         spy_save = mocker.spy(installment, "save")
 
-        result = InstallmentService.unmark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            result = InstallmentService.unmark_as_paid(installment)
 
         assert result.status == Installment.StatusChoices.PENDING
         assert result.paid_date is None
@@ -575,8 +584,6 @@ class TestInstallmentServiceMarkAsPaid:
 
     def test_unmark_as_paid_overdue(self, user: User) -> None:
         """Parcela PAID vencida volta para OVERDUE."""
-        from datetime import timedelta
-
         expense = _setup_expense(user, actual_amount=Decimal("500.00"))
         installment = InstallmentFactory(
             expense=expense,
@@ -586,7 +593,8 @@ class TestInstallmentServiceMarkAsPaid:
             due_date=date.today() - timedelta(days=5),
         )
 
-        result = InstallmentService.unmark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            result = InstallmentService.unmark_as_paid(installment)
 
         assert result.status == Installment.StatusChoices.OVERDUE
         assert result.paid_date is None
@@ -599,8 +607,9 @@ class TestInstallmentServiceMarkAsPaid:
             amount=Decimal("500.00"),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.unmark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.unmark_as_paid(installment)
         assert exc.value.code == "installment_not_paid"
 
     def test_unmark_as_paid_math_violation(self, user: User) -> None:
@@ -615,12 +624,13 @@ class TestInstallmentServiceMarkAsPaid:
             paid_date=date.today(),
         )
 
-        with patch(
-            "apps.finances.models.Expense.full_clean",
-            side_effect=DjangoValidationError("Math error"),
-        ):
-            with pytest.raises(BusinessRuleViolation) as exc:
-                InstallmentService.unmark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            with patch(
+                "apps.finances.models.Expense.full_clean",
+                side_effect=DjangoValidationError("Math error"),
+            ):
+                with pytest.raises(BusinessRuleViolation) as exc:
+                    InstallmentService.unmark_as_paid(installment)
 
         assert exc.value.code == "expense_math_violation"
 
@@ -643,15 +653,14 @@ class TestInstallmentServiceMarkAsPaid:
             expense=other_expense, amount=Decimal("500.00")
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            InstallmentService.mark_as_paid(user.company, other_installment)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                InstallmentService.mark_as_paid(other_installment)
 
     def test_mark_as_paid_tolerance_zero_violation(
         self, user: User, mocker: Any
     ) -> None:
-        """Marcação de parcela como paga que quebra Tolerância Zero levanta erro.
-        Para forçar isso, simulamos um erro de validação (DjangoValidationError)
-        durante o `full_clean()` da despesa na hora do mark_as_paid."""
+        """Marcação de parcela como paga que quebra Tolerância Zero levanta erro."""
         from django.core.exceptions import ValidationError as DjangoValidationError
 
         expense = _setup_expense(user, actual_amount=Decimal("500.00"))
@@ -665,17 +674,16 @@ class TestInstallmentServiceMarkAsPaid:
             side_effect=DjangoValidationError("Mock error"),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.mark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.mark_as_paid(installment)
 
         assert exc.value.code == "expense_math_violation"
 
     def test_unmark_as_paid_tolerance_zero_violation(
         self, user: User, mocker: Any
     ) -> None:
-        """Desmarcação de parcela que quebra Tolerância Zero levanta erro.
-        Simulamos um erro de validação (DjangoValidationError) durante
-        o `full_clean()` da despesa na hora do unmark_as_paid."""
+        """Desmarcação de parcela que quebra Tolerância Zero levanta erro."""
         from django.core.exceptions import ValidationError as DjangoValidationError
 
         expense = _setup_expense(user, actual_amount=Decimal("500.00"))
@@ -691,8 +699,9 @@ class TestInstallmentServiceMarkAsPaid:
             side_effect=DjangoValidationError("Mock error"),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.unmark_as_paid(user.company, installment)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.unmark_as_paid(installment)
 
         assert exc.value.code == "expense_math_violation"
 
@@ -718,8 +727,9 @@ class TestInstallmentServiceMarkAsPaid:
             paid_date=date.today(),
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            InstallmentService.unmark_as_paid(user.company, other_installment)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                InstallmentService.unmark_as_paid(other_installment)
 
 
 @pytest.mark.django_db
@@ -729,19 +739,18 @@ class TestInstallmentServiceRedistribute:
     def test_redistribute_success(self, user: User) -> None:
         """Redistribui 3 parcelas para 5 com novo valor total."""
         expense = _setup_expense(user, actual_amount=Decimal("1500.00"))
-        InstallmentService.auto_generate_installments(
-            user.company,
-            expense,
-            3,
-            date.today(),
-        )
+        with tenant_context(user.company):
+            InstallmentService.auto_generate_installments(
+                expense,
+                3,
+                date.today(),
+            )
 
-        result = InstallmentService.redistribute(
-            user.company,
-            expense,
-            5,
-            date.today(),
-        )
+            result = InstallmentService.redistribute(
+                expense,
+                5,
+                date.today(),
+            )
 
         assert len(result) == 5
         total = sum(r.amount for r in result)
@@ -750,52 +759,45 @@ class TestInstallmentServiceRedistribute:
     def test_redistribute_reduce_installments(self, user: User) -> None:
         """Redistribui 5 parcelas para 2."""
         expense = _setup_expense(user, actual_amount=Decimal("1000.00"))
-        InstallmentService.auto_generate_installments(
-            user.company,
-            expense,
-            5,
-            date.today(),
-        )
+        with tenant_context(user.company):
+            InstallmentService.auto_generate_installments(
+                expense,
+                5,
+                date.today(),
+            )
 
-        result = InstallmentService.redistribute(
-            user.company,
-            expense,
-            2,
-            date.today(),
-        )
+            result = InstallmentService.redistribute(
+                expense,
+                2,
+                date.today(),
+            )
 
-        assert len(result) == 2
-        total = sum(r.amount for r in result)
-        assert total == Decimal("1000.00")
-        assert (
-            Installment.objects.for_tenant(user.company).filter(expense=expense).count()
-            == 2
-        )
+            assert len(result) == 2
+            total = sum(r.amount for r in result)
+            assert total == Decimal("1000.00")
+            assert Installment.objects.filter(expense=expense).count() == 2
 
     def test_redistribute_blocked_by_paid(self, user: User) -> None:
         """Redistribuição bloqueada se há parcelas PAID."""
         expense = _setup_expense(user, actual_amount=Decimal("1000.00"))
-        InstallmentService.auto_generate_installments(
-            user.company,
-            expense,
-            3,
-            date.today(),
-        )
-        first = (
-            Installment.objects.for_tenant(user.company).filter(expense=expense).first()
-        )
-        assert first is not None
-        first.status = Installment.StatusChoices.PAID
-        first.paid_date = date.today()
-        first.save()
-
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.redistribute(
-                user.company,
+        with tenant_context(user.company):
+            InstallmentService.auto_generate_installments(
                 expense,
-                4,
+                3,
                 date.today(),
             )
+            first = Installment.objects.filter(expense=expense).first()
+            assert first is not None
+            first.status = Installment.StatusChoices.PAID
+            first.paid_date = date.today()
+            first.save()
+
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.redistribute(
+                    expense,
+                    4,
+                    date.today(),
+                )
         assert exc.value.code == "redistribute_blocked_by_paid"
 
     def test_redistribute_cleans_up_payment_events(self, user: User) -> None:
@@ -807,48 +809,39 @@ class TestInstallmentServiceRedistribute:
         expense = _setup_expense(
             user, actual_amount=Decimal("1000.00"), name="Buffet Teste"
         )
-        installments = InstallmentService.auto_generate_installments(
-            user.company, expense, 3, date_type.today()
-        )
-
-        # Verify FK is set on created events
-        for inst in installments:
-            event = (
-                SchedulerEvent.objects.for_tenant(user.company)
-                .filter(source_installment=inst)
-                .first()
+        with tenant_context(user.company):
+            installments = InstallmentService.auto_generate_installments(
+                expense, 3, date_type.today()
             )
-            assert event is not None, (
-                f"Event not found for installment {inst.installment_number}"
-            )
-            assert event.title.startswith(f"Pagamento: {expense.name}")
 
-        old_events_count = (
-            SchedulerEvent.objects.for_tenant(user.company)
-            .filter(
+            for inst in installments:
+                event = SchedulerEvent.objects.filter(source_installment=inst).first()
+                assert event is not None, (
+                    f"Event not found for installment {inst.installment_number}"
+                )
+                assert event.title.startswith(f"Pagamento: {expense.name}")
+
+            old_events_count = SchedulerEvent.objects.filter(
+                wedding=expense.wedding,
+                event_type="pagamento",
+            ).count()
+            assert old_events_count == 3
+
+            InstallmentService.redistribute(expense, 2, date_type.today())
+
+            orphaned = SchedulerEvent.objects.filter(
+                wedding=expense.wedding,
+                event_type="pagamento",
+                source_installment__isnull=True,
+            )
+            assert orphaned.count() == 0, f"Found {orphaned.count()} orphaned events"
+
+            old_events = SchedulerEvent.objects.filter(
                 wedding=expense.wedding,
                 event_type="pagamento",
             )
-            .count()
-        )
-        assert old_events_count == 3
-
-        InstallmentService.redistribute(user.company, expense, 2, date_type.today())
-
-        # Verify no orphaned events (with NULL source_installment) remain
-        orphaned = SchedulerEvent.objects.for_tenant(user.company).filter(
-            wedding=expense.wedding,
-            event_type="pagamento",
-            source_installment__isnull=True,
-        )
-        assert orphaned.count() == 0, f"Found {orphaned.count()} orphaned events"
-
-        old_events = SchedulerEvent.objects.for_tenant(user.company).filter(
-            wedding=expense.wedding,
-            event_type="pagamento",
-        )
-        assert old_events.count() == 2
-        assert all("Parcela" in e.title for e in old_events)
+            assert old_events.count() == 2
+            assert all("Parcela" in e.title for e in old_events)
 
     def test_delete_installment_cleans_up_payment_event(self, user: User) -> None:
         """Deletar parcela individual remove seu evento PAYMENT."""
@@ -859,50 +852,39 @@ class TestInstallmentServiceRedistribute:
         expense = _setup_expense(
             user, actual_amount=Decimal("500.00"), name="Flores Teste"
         )
-        installments = InstallmentService.auto_generate_installments(
-            user.company, expense, 2, date_type.today()
-        )
+        with tenant_context(user.company):
+            installments = InstallmentService.auto_generate_installments(
+                expense, 2, date_type.today()
+            )
 
-        # Verify FK is set
-        deleted_event = (
-            SchedulerEvent.objects.for_tenant(user.company)
-            .filter(source_installment=installments[0])
-            .first()
-        )
-        assert deleted_event is not None
-        deleted_event_uuid = deleted_event.uuid
+            deleted_event = SchedulerEvent.objects.filter(
+                source_installment=installments[0]
+            ).first()
+            assert deleted_event is not None
+            deleted_event_uuid = deleted_event.uuid
 
-        events_before = (
-            SchedulerEvent.objects.for_tenant(user.company)
-            .filter(wedding=expense.wedding, event_type="pagamento")
-            .count()
-        )
-        assert events_before == 2
+            events_before = SchedulerEvent.objects.filter(
+                wedding=expense.wedding, event_type="pagamento"
+            ).count()
+            assert events_before == 2
 
-        remaining = (
-            Installment.objects.for_tenant(user.company)
-            .filter(expense=expense)
-            .exclude(uuid=installments[0].uuid)
-            .first()
-        )
-        if remaining:
-            remaining.amount = expense.actual_amount
-            remaining.save()
+            remaining = (
+                Installment.objects.filter(expense=expense)
+                .exclude(uuid=installments[0].uuid)
+                .first()
+            )
+            if remaining:
+                remaining.amount = expense.actual_amount
+                remaining.save()
 
-        InstallmentService.delete(user.company, installments[0])
+            InstallmentService.delete(installments[0])
 
-        events_after = (
-            SchedulerEvent.objects.for_tenant(user.company)
-            .filter(wedding=expense.wedding, event_type="pagamento")
-            .count()
-        )
-        assert events_after == 1
+            events_after = SchedulerEvent.objects.filter(
+                wedding=expense.wedding, event_type="pagamento"
+            ).count()
+            assert events_after == 1
 
-        assert (
-            not SchedulerEvent.objects.for_tenant(user.company)
-            .filter(uuid=deleted_event_uuid)
-            .exists()
-        )
+            assert not SchedulerEvent.objects.filter(uuid=deleted_event_uuid).exists()
 
     def test_delete_installment_cross_tenant(self, user: User) -> None:
         """Parcela de outro tenant não pode ser deletada."""
@@ -923,8 +905,9 @@ class TestInstallmentServiceRedistribute:
             expense=other_expense, installment_number=1, amount=Decimal("1000.00")
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            InstallmentService.delete(user.company, instance=other_installment)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                InstallmentService.delete(instance=other_installment)
 
 
 @pytest.mark.django_db
@@ -947,9 +930,10 @@ class TestInstallmentServiceAdjust:
             due_date=date.today() + timedelta(days=60),
         )
 
-        result = InstallmentService.adjust(
-            user.company, inst2, InstallmentAdjustIn(amount=Decimal("400.00"))
-        )
+        with tenant_context(user.company):
+            result = InstallmentService.adjust(
+                inst2, InstallmentAdjustIn(amount=Decimal("400.00"))
+            )
 
         assert result.amount == Decimal("400.00")
 
@@ -964,9 +948,10 @@ class TestInstallmentServiceAdjust:
         )
 
         new_date = date.today() + timedelta(days=45)
-        result = InstallmentService.adjust(
-            user.company, inst, InstallmentAdjustIn(due_date=new_date)
-        )
+        with tenant_context(user.company):
+            result = InstallmentService.adjust(
+                inst, InstallmentAdjustIn(due_date=new_date)
+            )
 
         assert result.due_date == new_date
 
@@ -981,10 +966,11 @@ class TestInstallmentServiceAdjust:
             paid_date=date.today(),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.adjust(
-                user.company, inst, InstallmentAdjustIn(amount=Decimal("300.00"))
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.adjust(
+                    inst, InstallmentAdjustIn(amount=Decimal("300.00"))
+                )
         assert exc.value.code == "adjustment_on_paid_installment"
 
     def test_adjust_due_date_before_previous(self, user: User) -> None:
@@ -1004,12 +990,12 @@ class TestInstallmentServiceAdjust:
             due_date=first_date + timedelta(days=30),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.adjust(
-                user.company,
-                inst2,
-                InstallmentAdjustIn(due_date=first_date - timedelta(days=5)),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.adjust(
+                    inst2,
+                    InstallmentAdjustIn(due_date=first_date - timedelta(days=5)),
+                )
         assert exc.value.code == "due_date_before_previous_installment"
 
     def test_adjust_due_date_after_next(self, user: User) -> None:
@@ -1030,12 +1016,12 @@ class TestInstallmentServiceAdjust:
             due_date=second_date,
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.adjust(
-                user.company,
-                inst1,
-                InstallmentAdjustIn(due_date=second_date + timedelta(days=5)),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.adjust(
+                    inst1,
+                    InstallmentAdjustIn(due_date=second_date + timedelta(days=5)),
+                )
         assert exc.value.code == "due_date_after_next_installment"
 
     def test_adjust_tolerance_zero_intact(self, user: User) -> None:
@@ -1052,10 +1038,11 @@ class TestInstallmentServiceAdjust:
             amount=Decimal("500.00"),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            InstallmentService.adjust(
-                user.company, inst, InstallmentAdjustIn(amount=Decimal("300.00"))
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                InstallmentService.adjust(
+                    inst, InstallmentAdjustIn(amount=Decimal("300.00"))
+                )
         assert exc.value.code == "expense_math_violation"
 
     def test_adjust_cross_tenant(self, user: User) -> None:
@@ -1077,25 +1064,25 @@ class TestInstallmentServiceAdjust:
             expense=other_expense, amount=Decimal("500.00")
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            InstallmentService.adjust(
-                user.company,
-                other_installment,
-                InstallmentAdjustIn(amount=Decimal("300.00")),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                InstallmentService.adjust(
+                    other_installment,
+                    InstallmentAdjustIn(amount=Decimal("300.00")),
+                )
 
     def test_redistribute_cross_tenant(self, user: User) -> None:
         """Despesa de outro tenant não pode ser redistribuída."""
         other_user = UserFactory()
         other_expense = _setup_expense(other_user, actual_amount=Decimal("500.00"))
 
-        with pytest.raises(ObjectNotFoundError):
-            InstallmentService.redistribute(
-                user.company,
-                other_expense,
-                num_installments=2,
-                first_due_date=date.today() + timedelta(days=30),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                InstallmentService.redistribute(
+                    other_expense,
+                    num_installments=2,
+                    first_due_date=date.today() + timedelta(days=30),
+                )
 
     def test_mark_overdue_reference_date_and_skips_inactive_company(
         self, user: User
@@ -1198,15 +1185,18 @@ class TestInstallmentServiceMarkOverdueFailClosed:
         assert inst_b.status == Installment.StatusChoices.OVERDUE
         assert inactive_inst.status == Installment.StatusChoices.PENDING
 
-        notif_a = Notification.objects.for_tenant(user_a.company).get()
+        with tenant_context(user_a.company):
+            notif_a = Notification.objects.get()
         assert notif_a.user_id == user_a.id
         assert notif_a.type == NotificationType.OVERDUE_INSTALLMENT
 
-        notif_b = Notification.objects.for_tenant(user_b.company).get()
+        with tenant_context(user_b.company):
+            notif_b = Notification.objects.get()
         assert notif_b.user_id == user_b.id
         assert notif_b.type == NotificationType.OVERDUE_INSTALLMENT
 
-        assert Notification.objects.for_tenant(inactive_user.company).count() == 0
+        with tenant_context(inactive_user.company):
+            assert Notification.objects.count() == 0
         assert get_current_tenant_id() is None
         assert is_tenant_bypass_active() is False
 
@@ -1243,8 +1233,10 @@ class TestInstallmentServiceMarkOverdueFailClosed:
         assert updated == 1
         assert inst_a.status == Installment.StatusChoices.OVERDUE
         assert inst_b.status == Installment.StatusChoices.PENDING
-        assert Notification.objects.for_tenant(user_a.company).count() == 1
-        assert Notification.objects.for_tenant(user_b.company).count() == 0
+        with tenant_context(user_a.company):
+            assert Notification.objects.count() == 1
+        with tenant_context(user_b.company):
+            assert Notification.objects.count() == 0
         assert get_current_tenant_id() is None
         assert is_tenant_bypass_active() is False
 
@@ -1263,6 +1255,7 @@ class TestInstallmentServiceMarkOverdueFailClosed:
         observed_tenants: list[int | None] = []
 
         def _capture_tenant(**kwargs: Any) -> None:
+            assert "company" not in kwargs
             observed_tenants.append(get_current_tenant_id())
 
         with patch(

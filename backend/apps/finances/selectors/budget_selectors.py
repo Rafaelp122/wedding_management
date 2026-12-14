@@ -6,26 +6,19 @@ Consultas otimizadas e encapsuladas de leitura para Budget.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import TYPE_CHECKING
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.db.models import Avg
 
 from apps.core.exceptions import ObjectNotFoundError
+from apps.finances.managers import BudgetQuerySet
 from apps.finances.models import Budget
 
 
-if TYPE_CHECKING:
-    from apps.finances.managers import BudgetQuerySet
-    from apps.tenants.models import Company
-
-
-def _attach_tenant_budget_metrics(budget: Budget, company: Company) -> None:
-    """Calcula e anota a média do orçamento e percentual comparativo do tenant."""
-    avg = Budget.objects.for_tenant(company).aggregate(avg=Avg("total_estimated"))[
-        "avg"
-    ]
+def _attach_tenant_budget_metrics(budget: Budget) -> None:
+    """Calcula e anota a média do orçamento e percentual comparativo do tenant ativo."""
+    avg = Budget.objects.aggregate(avg=Avg("total_estimated"))["avg"]
     if avg is not None and not isinstance(avg, Decimal):
         avg = Decimal(str(avg))
     budget._tenant_average_budget = avg  # type: ignore[attr-defined]
@@ -38,17 +31,13 @@ def _attach_tenant_budget_metrics(budget: Budget, company: Company) -> None:
 
 
 def budget_list_selector(
-    *,
-    company: Company,
     wedding_id: UUID | str | None = None,
 ) -> BudgetQuerySet:
     """
-    Lista os orçamentos pertencentes ao tenant com filtros opcionais
+    Lista os orçamentos pertencentes ao tenant ativo com filtros opcionais
     e anotação de gasto total.
     """
-    qs: BudgetQuerySet = (
-        Budget.objects.for_tenant(company).with_total_spent().select_related("wedding")
-    )
+    qs: BudgetQuerySet = Budget.objects.with_total_spent().select_related("wedding")
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
     return qs
@@ -56,7 +45,6 @@ def budget_list_selector(
 
 def budget_get_selector(
     *,
-    company: Company,
     uuid: UUID | str | None = None,
     wedding_id: int | UUID | str | None = None,
 ) -> Budget:
@@ -65,19 +53,15 @@ def budget_get_selector(
     total gasto anotado.
 
     Raises:
-        ObjectNotFoundError: Se o orçamento não for encontrado ou
-            não pertencer ao tenant.
+        ObjectNotFoundError: Se o orçamento não for encontrado, não pertencer
+            ao tenant ativo ou não houver contexto de tenant.
         ValueError: Se nem uuid nem wedding_id forem informados.
     """
     if uuid is None and wedding_id is None:
         raise ValueError("É necessário informar uuid ou wedding_id.")
 
     try:
-        qs = (
-            Budget.objects.for_tenant(company)
-            .with_total_spent()
-            .select_related("wedding")
-        )
+        qs = Budget.objects.with_total_spent().select_related("wedding")
         if uuid is not None:
             budget = qs.get(uuid=uuid)
         elif isinstance(wedding_id, int):
@@ -86,7 +70,7 @@ def budget_get_selector(
             budget = qs.get(wedding__uuid=wedding_id)
         else:
             raise ValueError("É necessário informar uuid ou wedding_id.")
-        _attach_tenant_budget_metrics(budget, company)
+        _attach_tenant_budget_metrics(budget)
         return budget
     except (Budget.DoesNotExist, ValueError, ValidationError) as e:
         raise ObjectNotFoundError(
@@ -96,8 +80,6 @@ def budget_get_selector(
 
 
 def budget_get_for_wedding_selector(
-    *,
-    company: Company,
     wedding_uuid: UUID | str,
 ) -> Budget:
     """
@@ -105,16 +87,15 @@ def budget_get_for_wedding_selector(
 
     Raises:
         ObjectNotFoundError: Se o orçamento não for encontrado para
-            o casamento informado.
+            o casamento informado no tenant ativo.
     """
     try:
         budget = (
-            Budget.objects.for_tenant(company)
-            .with_total_spent()
+            Budget.objects.with_total_spent()
             .select_related("wedding")
             .get(wedding__uuid=wedding_uuid)
         )
-        _attach_tenant_budget_metrics(budget, company)
+        _attach_tenant_budget_metrics(budget)
         return budget
     except (Budget.DoesNotExist, ValueError, ValidationError) as e:
         raise ObjectNotFoundError(

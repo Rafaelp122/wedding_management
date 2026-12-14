@@ -119,6 +119,14 @@ class TestNotificationsAPI:
         response = auth_client.delete(f"/api/v1/notifications/{n.uuid}/")
         assert response.status_code == 204
 
+    def test_delete_notification_other_tenant_returns_404(
+        self, auth_client: Any
+    ) -> None:
+        other_user = UserFactory()
+        other_note = NotificationFactory(user=other_user)
+        response = auth_client.delete(f"/api/v1/notifications/{other_note.uuid}/")
+        assert response.status_code == 404
+
     def test_bulk_mark_as_read_api_success(self, auth_client: Any, user: Any) -> None:
         n1 = NotificationFactory(user=user, is_read=False)
         n2 = NotificationFactory(user=user, is_read=False)

@@ -11,8 +11,6 @@ from apps.core.exceptions import (
     DomainIntegrityError,
     ObjectNotFoundError,
 )
-from apps.core.shortcuts import resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
 from apps.finances.models import Expense, Installment
 from apps.finances.schemas import InstallmentAdjustIn, InstallmentIn, InstallmentPatchIn
 from apps.scheduler.interfaces import (
@@ -20,22 +18,25 @@ from apps.scheduler.interfaces import (
     delete_payment_event_for_installment,
     delete_payment_events_for_expense,
 )
-from apps.tenants.context import tenant_bypass, tenant_context
+from apps.tenants.context import (
+    get_current_tenant_id,
+    require_current_tenant_id,
+    tenant_bypass,
+    tenant_context,
+)
 from apps.tenants.models import Company
+from apps.tenants.shortcuts import (
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 
 
 logger = logging.getLogger(__name__)
 
 
-def _lock_expense_and_refresh_installment(
-    company: Company, instance: Installment
-) -> Expense:
+def _lock_expense_and_refresh_installment(instance: Installment) -> Expense:
     """Adquire trava pessimista na despesa pai e recarrega parcela e despesa."""
-    locked_expense = (
-        Expense.objects.for_tenant(company)
-        .select_for_update()
-        .get(pk=instance.expense_id)
-    )
+    locked_expense = Expense.objects.select_for_update().get(pk=instance.expense_id)
     try:
         instance.refresh_from_db()
     except Installment.DoesNotExist as exc:
@@ -67,7 +68,6 @@ class InstallmentService:
     @staticmethod
     @transaction.atomic
     def auto_generate_installments(
-        company: Company,
         expense: Expense,
         num_installments: int,
         first_due_date: date,
@@ -78,21 +78,21 @@ class InstallmentService:
         para visualização dos compromissos de pagamento no calendário.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             BusinessRuleViolation: Se a despesa já possuir parcelas, se o
                 número de parcelas for <= 0, ou se o valor total da despesa for
                 inválido.
         """
-
-        validate_tenant_ownership(
-            company,
+        require_current_tenant_id()
+        validate_current_tenant_ownership(
             expense,
             detail="Despesa não encontrada ou acesso negado.",
             code="expense_not_found_or_denied",
         )
-        Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
+        Expense.objects.select_for_update().get(pk=expense.pk)
 
         # Bloqueio preventivo contra reentrada e duplicação de parcelas na despesa.
-        if Installment.objects.for_tenant(company).filter(expense=expense).exists():
+        if Installment.objects.filter(expense=expense).exists():
             raise BusinessRuleViolation(
                 detail=(
                     "Esta despesa já possui parcelas geradas. Remova-as "
@@ -104,7 +104,6 @@ class InstallmentService:
         splits = expense.calculate_installment_splits(num_installments, first_due_date)
         installments: list[Installment] = [
             Installment(
-                company=company,
                 wedding=expense.wedding,
                 expense=expense,
                 installment_number=num,
@@ -122,7 +121,7 @@ class InstallmentService:
 
         # ── Auto-geração de Eventos PAYMENT (BR-S01) ──────────────────────
         create_payment_events_for_installments(
-            company=company, expense=expense, installments=installments
+            expense=expense, installments=installments
         )
 
         return installments
@@ -130,7 +129,6 @@ class InstallmentService:
     @staticmethod
     @transaction.atomic
     def redistribute(
-        company: Company,
         expense: Expense,
         num_installments: int,
         first_due_date: date,
@@ -144,15 +142,12 @@ class InstallmentService:
             BusinessRuleViolation: Se existirem parcelas já pagas (status PAID)
                 na despesa.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             expense,
             detail="Despesa não encontrada ou acesso negado.",
             code="expense_not_found_or_denied",
         )
-        locked_expense = (
-            Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
-        )
+        locked_expense = Expense.objects.select_for_update().get(pk=expense.pk)
 
         if locked_expense.has_paid_installments:
             raise BusinessRuleViolation(
@@ -163,10 +158,9 @@ class InstallmentService:
                 code="redistribute_blocked_by_paid",
             )
 
-        delete_payment_events_for_expense(company=company, expense=expense)
-        Installment.objects.for_tenant(company).filter(expense=expense).delete()
+        delete_payment_events_for_expense(expense=expense)
+        Installment.objects.filter(expense=expense).delete()
         return InstallmentService.auto_generate_installments(
-            company=company,
             expense=expense,
             num_installments=num_installments,
             first_due_date=first_due_date,
@@ -174,35 +168,34 @@ class InstallmentService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: InstallmentIn) -> Installment:
+    def create(payload: InstallmentIn) -> Installment:
         """Cria uma parcela individual avulsa.
 
         Valida se a adição da nova parcela respeita a integridade matemática
         da despesa (Tolerância Zero / ADR-010).
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             ObjectNotFoundError: Se a despesa correspondente não for encontrada.
             BusinessRuleViolation: Se a criação violar o total da despesa pai.
         """
-        logger.info(f"Iniciando criação de Parcela para company_id={company.id}")
+        tenant_id = require_current_tenant_id()
+        logger.info(f"Iniciando criação de Parcela para company_id={tenant_id}")
 
         data = payload.model_dump(exclude_unset=True)
 
         expense_input = data.pop("expense", None)
         expense = resolve_tenant_resource(
             Expense,
-            company,
             expense_input,
             detail="Despesa não encontrada ou acesso negado.",
             code="expense_not_found_or_denied",
         )
-        Expense.objects.for_tenant(company).select_for_update().get(pk=expense.pk)
+        Expense.objects.select_for_update().get(pk=expense.pk)
         expense.refresh_from_db()
 
-        # 2. Injeção de Contexto e Instanciação
-        installment = Installment(
-            company=company, wedding=expense.wedding, expense=expense, **data
-        )
+        # 2. Instanciação (company_id preenchido automaticamente pelo TenantModel)
+        installment = Installment(wedding=expense.wedding, expense=expense, **data)
 
         # 3. Validação Estrita da Parcela
         installment.save()
@@ -230,7 +223,6 @@ class InstallmentService:
     @staticmethod
     @transaction.atomic
     def update(
-        company: Company,
         instance: Installment,
         payload: InstallmentPatchIn,
     ) -> Installment:
@@ -243,15 +235,15 @@ class InstallmentService:
             BusinessRuleViolation: Se a alteração violar a regra Tolerância
                 Zero.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        _lock_expense_and_refresh_installment(company, instance)
+        _lock_expense_and_refresh_installment(instance)
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Atualizando Parcela uuid={instance.uuid} por company_id={company.id}"
+            f"Atualizando Parcela uuid={instance.uuid} por company_id={tenant_id}"
         )
 
         updated_fields: set[str] = set()
@@ -301,7 +293,7 @@ class InstallmentService:
 
     @staticmethod
     @transaction.atomic
-    def mark_as_paid(company: Company, instance: Installment) -> Installment:
+    def mark_as_paid(instance: Installment) -> Installment:
         """Marca uma parcela como paga.
 
         Garante a atualização de status para PAID e define a data de pagamento
@@ -311,13 +303,12 @@ class InstallmentService:
             BusinessRuleViolation: Se a parcela já estiver paga ou se a
                 transação violar a consistência matemática da despesa.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        _lock_expense_and_refresh_installment(company, instance)
+        _lock_expense_and_refresh_installment(instance)
         instance.mark_as_paid(paid_date=date.today())
         instance.save(update_fields=["status", "paid_date", "updated_at"])
 
@@ -339,7 +330,7 @@ class InstallmentService:
 
     @staticmethod
     @transaction.atomic
-    def unmark_as_paid(company: Company, instance: Installment) -> Installment:
+    def unmark_as_paid(instance: Installment) -> Installment:
         """Desmarca uma parcela que foi definida como paga.
 
         Remove a data de pagamento e redefine o status apropriado dependendo
@@ -349,13 +340,12 @@ class InstallmentService:
             BusinessRuleViolation: Se a parcela não estiver paga ou violar as
                 regras matemáticas da despesa pai.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        _lock_expense_and_refresh_installment(company, instance)
+        _lock_expense_and_refresh_installment(instance)
         instance.unmark_as_paid()
         instance.save(update_fields=["status", "paid_date", "updated_at"])
 
@@ -377,9 +367,7 @@ class InstallmentService:
 
     @staticmethod
     @transaction.atomic
-    def adjust(
-        company: Company, instance: Installment, payload: InstallmentAdjustIn
-    ) -> Installment:
+    def adjust(instance: Installment, payload: InstallmentAdjustIn) -> Installment:
         """Ajusta o valor ou data de vencimento de uma parcela.
 
         Garante que a nova data de vencimento respeite a sequência cronológica
@@ -389,13 +377,12 @@ class InstallmentService:
             BusinessRuleViolation: Se a parcela estiver paga, se a data estiver
                 fora da cronologia sequencial ou se violar a soma da despesa pai.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        _lock_expense_and_refresh_installment(company, instance)
+        _lock_expense_and_refresh_installment(instance)
         if instance.status == Installment.StatusChoices.PAID:
             raise BusinessRuleViolation(
                 detail="Não é possível ajustar uma parcela já marcada como paga. "
@@ -435,7 +422,7 @@ class InstallmentService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Installment) -> None:
+    def delete(instance: Installment) -> None:
         """Exclui uma parcela individual.
 
         Remove o evento de pagamento associado no scheduler e revalida a
@@ -445,28 +432,28 @@ class InstallmentService:
             DomainIntegrityError: Se a exclusão violar a integridade
                 matemática da despesa pai.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Parcela não encontrada ou acesso negado.",
             code="installment_not_found_or_denied",
         )
-        _lock_expense_and_refresh_installment(company, instance)
+        _lock_expense_and_refresh_installment(instance)
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             f"Tentativa de deleção da Parcela uuid={instance.uuid} "
-            f"por company_id={company.id}"
+            f"por company_id={tenant_id}"
         )
         expense = instance.expense
 
         try:
-            delete_payment_event_for_installment(company=company, installment=instance)
+            delete_payment_event_for_installment(installment=instance)
 
             instance.delete()
 
             expense.full_clean()
 
             logger.warning(
-                f"Parcela uuid={instance.uuid} DESTRUÍDA por company_id={company.id}"
+                f"Parcela uuid={instance.uuid} DESTRUÍDA por company_id={tenant_id}"
             )
 
         except DjangoValidationError as e:
@@ -537,8 +524,7 @@ class InstallmentService:
                     # Reaplica após abrir a transação para propagar o GUC RLS.
                     with tenant_context(target_company):
                         tenant_qs = (
-                            Installment.objects.for_tenant(target_company)
-                            .filter(
+                            Installment.objects.filter(
                                 status=Installment.StatusChoices.PENDING,
                                 due_date__lt=today,
                             )
@@ -566,7 +552,6 @@ class InstallmentService:
                             )
 
                             notify_installment_overdue(
-                                company=inst.company,
                                 installment_uuid=(
                                     inst.expense.uuid if inst.expense else inst.uuid
                                 ),

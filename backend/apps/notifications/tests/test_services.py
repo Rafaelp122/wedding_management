@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 from django.tasks import Task
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleViolation, ObjectNotFoundError
@@ -16,6 +17,8 @@ from apps.notifications.services import NotificationService
 from apps.notifications.tests.factories import (
     NotificationFactory as _NotificationFactory,
 )
+from apps.tenants.context import tenant_context
+from apps.tenants.exceptions import TenantContextMissingError
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.users.models import User
@@ -45,14 +48,14 @@ class TestNotificationServiceCreate:
     """Testes para o método create_notification."""
 
     def test_create_notification_success(self, user: Any) -> None:
-        notification = NotificationService.create_notification(
-            company=user.company,
-            user=user,
-            title="Título Teste",
-            message="Mensagem de teste",
-            notification_type=NotificationType.TASK_DEADLINE,
-            link="/scheduler/tasks",
-        )
+        with tenant_context(user.company):
+            notification = NotificationService.create_notification(
+                user=user,
+                title="Título Teste",
+                message="Mensagem de teste",
+                notification_type=NotificationType.TASK_DEADLINE,
+                link="/scheduler/tasks",
+            )
 
         assert notification.id is not None
         assert notification.company == user.company
@@ -68,70 +71,88 @@ class TestNotificationServiceCreate:
         target_uuid = uuid4()
         wedding_uuid = uuid4()
 
-        notification = NotificationService.create_notification(
-            company=user.company,
-            user=user,
-            title="Título com Alvo",
-            message="Mensagem detalhada",
-            notification_type=NotificationType.OVERDUE_INSTALLMENT,
-            link="/weddings",
-            target_type="installment",
-            target_id=target_uuid,
-            wedding_id=wedding_uuid,
-        )
+        with tenant_context(user.company):
+            notification = NotificationService.create_notification(
+                user=user,
+                title="Título com Alvo",
+                message="Mensagem detalhada",
+                notification_type=NotificationType.OVERDUE_INSTALLMENT,
+                link="/weddings",
+                target_type="installment",
+                target_id=target_uuid,
+                wedding_id=wedding_uuid,
+            )
 
         assert notification.target_type == "installment"
         assert notification.target_id == target_uuid
         assert notification.wedding_id == wedding_uuid
 
-    def test_create_notification_with_company_and_user_ids(self, user: Any) -> None:
-        notification_by_id = NotificationService.create_notification(
-            company=user.company.id,
-            user=user.id,
-            title="Title ID",
-            message="Message ID",
-        )
+    def test_create_notification_with_user_ids(self, user: Any) -> None:
+        with tenant_context(user.company):
+            notification_by_id = NotificationService.create_notification(
+                user=user.id,
+                title="Title ID",
+                message="Message ID",
+            )
+            notification_by_uuid = NotificationService.create_notification(
+                user=user.uuid,
+                title="Title UUID",
+                message="Message UUID",
+            )
+            notification_by_str_uuid = NotificationService.create_notification(
+                user=str(user.uuid),
+                title="Title STR UUID",
+                message="Message STR UUID",
+            )
+
         assert notification_by_id.company == user.company
         assert notification_by_id.user == user
-
-        notification_by_uuid = NotificationService.create_notification(
-            company=user.company.uuid,
-            user=user.uuid,
-            title="Title UUID",
-            message="Message UUID",
-        )
         assert notification_by_uuid.company == user.company
         assert notification_by_uuid.user == user
+        assert notification_by_str_uuid.company == user.company
+        assert notification_by_str_uuid.user == user
 
-    def test_create_notification_failure_invalid_company_id(self, user: Any) -> None:
-        with pytest.raises(Company.DoesNotExist):
+    def test_create_notification_failure_missing_tenant_context(
+        self, user: Any
+    ) -> None:
+        with pytest.raises(TenantContextMissingError):
             NotificationService.create_notification(
-                company=999999,
                 user=user,
                 title="Título",
                 message="Mensagem",
             )
 
     def test_create_notification_failure_invalid_user_id(self, user: Any) -> None:
-        with pytest.raises(User.DoesNotExist):
-            NotificationService.create_notification(
-                company=user.company,
-                user=999999,
-                title="Título",
-                message="Mensagem",
-            )
+        with tenant_context(user.company):
+            with pytest.raises(User.DoesNotExist):
+                NotificationService.create_notification(
+                    user=999999,
+                    title="Título",
+                    message="Mensagem",
+                )
 
     def test_create_notification_failure_user_company_mismatch(self, user: Any) -> None:
         other_company = CompanyFactory()
-        with pytest.raises(
-            BusinessRuleViolation, match=r"Usuário não pertence à empresa informada\."
-        ):
-            NotificationService.create_notification(
-                company=other_company,
-                user=user,
-                title="Título",
-                message="Mensagem",
-            )
+        with tenant_context(other_company):
+            with pytest.raises(
+                BusinessRuleViolation,
+                match=r"Usuário não pertence à empresa informada\.",
+            ):
+                NotificationService.create_notification(
+                    user=user,
+                    title="Título",
+                    message="Mensagem",
+                )
+
+            with pytest.raises(
+                BusinessRuleViolation,
+                match=r"Usuário não pertence à empresa informada\.",
+            ):
+                NotificationService.create_notification(
+                    user=user.uuid,
+                    title="Título",
+                    message="Mensagem",
+                )
 
     def test_notification_str_representation(self, user: Any) -> None:
         notification = NotificationFactory(
@@ -145,9 +166,11 @@ class TestNotificationServiceCreateAsync:
     """Testes para o método create_async_notification."""
 
     def test_create_async_notification_success(self, user: Any) -> None:
-        with patch.object(Task, "enqueue") as mock_enqueue:
+        with (
+            tenant_context(user.company),
+            patch.object(Task, "enqueue") as mock_enqueue,
+        ):
             NotificationService.create_async_notification(
-                company=user.company,
                 user=user,
                 title="Async Title",
                 message="Async Message",
@@ -166,9 +189,11 @@ class TestNotificationServiceCreateAsync:
         target_uuid = uuid4()
         wedding_uuid = uuid4()
 
-        with patch.object(Task, "enqueue") as mock_enqueue:
+        with (
+            tenant_context(user.company),
+            patch.object(Task, "enqueue") as mock_enqueue,
+        ):
             NotificationService.create_async_notification(
-                company=user.company,
                 user=user,
                 title="Async Title",
                 message="Async Message",
@@ -184,6 +209,14 @@ class TestNotificationServiceCreateAsync:
             assert kwargs["target_id"] == str(target_uuid)
             assert kwargs["wedding_id"] == str(wedding_uuid)
 
+    def test_create_async_notification_missing_tenant_context(self, user: Any) -> None:
+        with pytest.raises(TenantContextMissingError):
+            NotificationService.create_async_notification(
+                user=user,
+                title="Sem Contexto",
+                message="Deve falhar",
+            )
+
 
 @pytest.mark.django_db
 class TestNotificationServiceMarkAsRead:
@@ -192,9 +225,8 @@ class TestNotificationServiceMarkAsRead:
     def test_mark_as_read_success(self, user: Any) -> None:
         notification = NotificationFactory(user=user, is_read=False)
 
-        updated = NotificationService.mark_as_read(
-            user.company, user, notification.uuid
-        )
+        with tenant_context(user.company):
+            updated = NotificationService.mark_as_read(user, notification.uuid)
         assert updated.is_read is True
         assert updated.read_at is not None
 
@@ -205,9 +237,8 @@ class TestNotificationServiceMarkAsRead:
         notification = NotificationFactory(user=user, is_read=False)
         spy_save = mocker.spy(Notification, "save")
 
-        updated = NotificationService.mark_as_read(
-            user.company, user, notification.uuid
-        )
+        with tenant_context(user.company):
+            updated = NotificationService.mark_as_read(user, notification.uuid)
 
         assert updated.is_read is True
         assert updated.read_at is not None
@@ -223,8 +254,9 @@ class TestNotificationServiceMarkAsRead:
             company=other_company, user=other_user, is_read=False
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            NotificationService.mark_as_read(user.company, user, notification.uuid)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                NotificationService.mark_as_read(user, notification.uuid)
 
     def test_mark_as_read_failure_other_user_same_company(self, user: Any) -> None:
         user2 = UserFactory(company=user.company)
@@ -232,8 +264,15 @@ class TestNotificationServiceMarkAsRead:
             company=user.company, user=user2, is_read=False
         )
 
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                NotificationService.mark_as_read(user, notification.uuid)
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_mark_as_read_fail_closed_outside_context(self, user: Any) -> None:
+        notification = NotificationFactory(user=user, is_read=False)
         with pytest.raises(ObjectNotFoundError):
-            NotificationService.mark_as_read(user.company, user, notification.uuid)
+            NotificationService.mark_as_read(user, notification.uuid)
 
     def test_mark_as_read_already_read_idempotent(self, user: Any) -> None:
         notification = NotificationFactory(
@@ -241,9 +280,8 @@ class TestNotificationServiceMarkAsRead:
         )
         read_at_before = notification.read_at
 
-        updated = NotificationService.mark_as_read(
-            user.company, user, notification.uuid
-        )
+        with tenant_context(user.company):
+            updated = NotificationService.mark_as_read(user, notification.uuid)
         assert updated.is_read is True
         assert updated.read_at == read_at_before
 
@@ -253,9 +291,8 @@ class TestNotificationServiceMarkAsRead:
             user=user, wedding_id=wedding.uuid, is_read=False
         )
 
-        updated = NotificationService.mark_as_read(
-            user.company, user, notification.uuid
-        )
+        with tenant_context(user.company):
+            updated = NotificationService.mark_as_read(user, notification.uuid)
         assert (
             updated.wedding_name
             == f"Casamento de {wedding.bride_name} e {wedding.groom_name}"
@@ -263,9 +300,8 @@ class TestNotificationServiceMarkAsRead:
 
     def test_mark_as_read_with_nonexistent_wedding_id(self, user: Any) -> None:
         notification = NotificationFactory(user=user, wedding_id=uuid4(), is_read=False)
-        updated = NotificationService.mark_as_read(
-            user.company, user, notification.uuid
-        )
+        with tenant_context(user.company):
+            updated = NotificationService.mark_as_read(user, notification.uuid)
         assert updated.wedding_name is None
 
 
@@ -278,15 +314,17 @@ class TestNotificationServiceMarkAllAsRead:
         NotificationFactory(user=user, is_read=False)
         NotificationFactory(user=user, is_read=True)
 
-        marked_count = NotificationService.mark_all_as_read(user.company, user)
-        assert marked_count == 2
-        assert notification_unread_count_selector(company=user.company, user=user) == 0
+        with tenant_context(user.company):
+            marked_count = NotificationService.mark_all_as_read(user)
+            assert marked_count == 2
+            assert notification_unread_count_selector(user=user) == 0
 
     def test_mark_all_as_read_multitenancy_isolated(self, user: Any) -> None:
         other_user = UserFactory()
         other_note = NotificationFactory(user=other_user, is_read=False)
 
-        marked_count = NotificationService.mark_all_as_read(user.company, user)
+        with tenant_context(user.company):
+            marked_count = NotificationService.mark_all_as_read(user)
         assert marked_count == 0
 
         other_note.refresh_from_db()
@@ -299,14 +337,16 @@ class TestNotificationServiceDelete:
 
     def test_delete_notification_success(self, user: Any) -> None:
         n = NotificationFactory(user=user)
-        NotificationService.delete_notification(user.company, user, n.uuid)
-        assert notification_list_selector(company=user.company, user=user).count() == 0
+        with tenant_context(user.company):
+            NotificationService.delete_notification(user, n.uuid)
+            assert notification_list_selector(user=user).count() == 0
 
     def test_delete_notification_other_user_failure(self, user: Any) -> None:
         other_user = UserFactory(company=user.company)
         n = NotificationFactory(user=other_user)
-        with pytest.raises(ObjectNotFoundError):
-            NotificationService.delete_notification(user.company, user, n.uuid)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                NotificationService.delete_notification(user, n.uuid)
 
 
 @pytest.mark.django_db
@@ -318,20 +358,20 @@ class TestNotificationServiceBulkOperations:
         n2 = NotificationFactory(user=user, is_read=False)
         NotificationFactory(user=user, is_read=False)
 
-        count = NotificationService.bulk_mark_as_read(
-            user.company, user, [n1.uuid, n2.uuid]
-        )
-        assert count == 2
-        assert notification_unread_count_selector(company=user.company, user=user) == 1
+        with tenant_context(user.company):
+            count = NotificationService.bulk_mark_as_read(user, [n1.uuid, n2.uuid])
+            assert count == 2
+            assert notification_unread_count_selector(user=user) == 1
 
     def test_bulk_delete_success(self, user: Any) -> None:
         n1 = NotificationFactory(user=user)
         n2 = NotificationFactory(user=user)
         NotificationFactory(user=user)
 
-        count = NotificationService.bulk_delete(user.company, user, [n1.uuid, n2.uuid])
-        assert count == 2
-        assert notification_list_selector(company=user.company, user=user).count() == 1
+        with tenant_context(user.company):
+            count = NotificationService.bulk_delete(user, [n1.uuid, n2.uuid])
+            assert count == 2
+            assert notification_list_selector(user=user).count() == 1
 
     def test_clear_all_success(self, user: Any) -> None:
         NotificationFactory(user=user)
@@ -339,12 +379,10 @@ class TestNotificationServiceBulkOperations:
         other_user = UserFactory()
         NotificationFactory(user=other_user)
 
-        count = NotificationService.clear_all(user.company, user)
-        assert count == 2
-        assert notification_list_selector(company=user.company, user=user).count() == 0
-        assert (
-            notification_list_selector(
-                company=other_user.company, user=other_user
-            ).count()
-            == 1
-        )
+        with tenant_context(user.company):
+            count = NotificationService.clear_all(user)
+            assert count == 2
+            assert notification_list_selector(user=user).count() == 0
+
+        with tenant_context(other_user.company):
+            assert notification_list_selector(user=other_user).count() == 1

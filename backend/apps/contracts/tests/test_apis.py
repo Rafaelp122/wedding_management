@@ -19,8 +19,14 @@ from apps.contracts.tests.factories import (
     ContractFactory as _ContractFactory,
 )
 from apps.contracts.tests.factories import SupplierFactory as _SupplierFactory
+from apps.tenants.models import Company
+from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
+
+
+def CompanyFactory(*args: Any, **kwargs: Any) -> Company:
+    return cast(Company, _CompanyFactory(*args, **kwargs))
 
 
 def ContractFactory(*args: Any, **kwargs: Any) -> Contract:
@@ -187,3 +193,48 @@ class TestContractsAPI:
         )
         assert res_cancel.status_code == 200
         assert res_cancel.json()["status"] == "CANCELED"
+
+    def test_contract_lifecycle_endpoints_and_cross_tenant_404(
+        self, auth_client: Client, user: Any
+    ) -> None:
+        """Endpoints de ciclo de vida funcionam no tenant ativo e isolam outros tenants."""
+        wedding = cast(Wedding, WeddingFactory(company=user.company))
+        contract = ContractFactory(company=user.company, wedding=wedding)
+
+        res_pending = auth_client.post(
+            f"/api/v1/contracts/{contract.uuid}/send-to-pending/"
+        )
+        assert res_pending.status_code == 200
+        assert res_pending.json()["status"] == "PENDING"
+
+        res_draft = auth_client.post(
+            f"/api/v1/contracts/{contract.uuid}/revert-to-draft/"
+        )
+        assert res_draft.status_code == 200
+        assert res_draft.json()["status"] == "DRAFT"
+
+        res_cancel = auth_client.post(f"/api/v1/contracts/{contract.uuid}/cancel/")
+        assert res_cancel.status_code == 200
+        assert res_cancel.json()["status"] == "CANCELED"
+
+        res_delete = auth_client.delete(f"/api/v1/contracts/{contract.uuid}/")
+        assert res_delete.status_code == 204
+
+        other_company = CompanyFactory()
+        other_wedding = cast(Wedding, WeddingFactory(company=other_company))
+        other_contract = ContractFactory(company=other_company, wedding=other_wedding)
+
+        assert (
+            auth_client.get(f"/api/v1/contracts/{other_contract.uuid}/").status_code
+            == 404
+        )
+        assert (
+            auth_client.get(
+                f"/api/v1/contracts/{other_contract.uuid}/details/"
+            ).status_code
+            == 404
+        )
+        assert (
+            auth_client.delete(f"/api/v1/contracts/{other_contract.uuid}/").status_code
+            == 404
+        )

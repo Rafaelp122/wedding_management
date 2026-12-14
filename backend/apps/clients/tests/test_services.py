@@ -14,6 +14,8 @@ from apps.core.exceptions import (
     BusinessRuleViolation,
     ObjectNotFoundError,
 )
+from apps.tenants.context import tenant_context
+from apps.tenants.exceptions import TenantContextMissingError
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 
@@ -41,12 +43,20 @@ class TestClientService:
             notes="Cliente VIP",
         )
 
-        client = ClientService.create(company=company, payload=payload)
+        with tenant_context(company):
+            client = ClientService.create(payload=payload)
 
         assert client.pk is not None
         assert client.name == "Juliana Ramos"
         assert client.email == "juliana@exemplo.com"
         assert client.company == company
+
+    def test_create_client_fails_without_context(self) -> None:
+        """Lança TenantContextMissingError ao tentar criar cliente sem contexto ativo."""
+        payload = ClientIn(name="Sem Contexto")
+
+        with pytest.raises(TenantContextMissingError):
+            ClientService.create(payload=payload)
 
     def test_create_client_fails_with_invalid_data(self) -> None:
         """Lança BusinessRuleViolation quando os dados violam o clean() do modelo."""
@@ -59,8 +69,9 @@ class TestClientService:
             notes="",
         )
 
-        with pytest.raises(BusinessRuleViolation):
-            ClientService.create(company=company, payload=payload)
+        with tenant_context(company):
+            with pytest.raises(BusinessRuleViolation):
+                ClientService.create(payload=payload)
 
     def test_update_client_successfully(self) -> None:
         """Atualiza parcialmente um cliente existente."""
@@ -70,9 +81,8 @@ class TestClientService:
         )
 
         payload = ClientPatchIn(name="Nome Atualizado", email="novo@exemplo.com")
-        updated = ClientService.update(
-            company=company, instance=client, payload=payload
-        )
+        with tenant_context(company):
+            updated = ClientService.update(instance=client, payload=payload)
 
         assert updated.name == "Nome Atualizado"
         assert updated.email == "novo@exemplo.com"
@@ -84,17 +94,27 @@ class TestClientService:
         client = ClientFactory(company=company1)
 
         payload = ClientPatchIn(name="Hacker")
+        with tenant_context(company2):
+            with pytest.raises(ObjectNotFoundError):
+                ClientService.update(instance=client, payload=payload)
+
+    def test_update_client_denies_access_without_context(self) -> None:
+        """Lança ObjectNotFoundError ao tentar atualizar cliente sem contexto ativo."""
+        company = CompanyFactory()
+        client = ClientFactory(company=company)
+
+        payload = ClientPatchIn(name="Sem Contexto")
         with pytest.raises(ObjectNotFoundError):
-            ClientService.update(company=company2, instance=client, payload=payload)
+            ClientService.update(instance=client, payload=payload)
 
     def test_delete_client_successfully(self) -> None:
         """Exclui com sucesso um cliente sem vínculos impeditivos."""
         company = CompanyFactory()
         client = ClientFactory(company=company)
 
-        ClientService.delete(company=company, instance=client)
-
-        assert not Client.objects.for_tenant(company).filter(pk=client.pk).exists()
+        with tenant_context(company):
+            ClientService.delete(instance=client)
+            assert not Client.objects.filter(pk=client.pk).exists()
 
     @pytest.mark.skip(reason="Obsolete due to Phase 2 refactoring")
     @pytest.mark.skip(reason="Obsolete due to Phase 4 refactoring")
@@ -107,5 +127,14 @@ class TestClientService:
         company2 = CompanyFactory()
         client = ClientFactory(company=company1)
 
+        with tenant_context(company2):
+            with pytest.raises(ObjectNotFoundError):
+                ClientService.delete(instance=client)
+
+    def test_delete_client_denies_access_without_context(self) -> None:
+        """Lança ObjectNotFoundError ao excluir cliente sem contexto ativo."""
+        company = CompanyFactory()
+        client = ClientFactory(company=company)
+
         with pytest.raises(ObjectNotFoundError):
-            ClientService.delete(company=company2, instance=client)
+            ClientService.delete(instance=client)

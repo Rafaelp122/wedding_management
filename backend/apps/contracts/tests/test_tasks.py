@@ -24,7 +24,7 @@ from apps.contracts.tests.factories import (
     SupplierContractFactory as _SupplierContractFactory,
 )
 from apps.notifications.models import Notification
-from apps.tenants.context import get_current_tenant_id
+from apps.tenants.context import get_current_tenant_id, tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.users.models import User
@@ -90,9 +90,9 @@ class TestOnContractAddendumSignedTask:
 
         mock_notify.assert_called_once()
         _, kwargs = mock_notify.call_args
-        assert kwargs["company"] == user.company
         assert kwargs["addendum_uuid"] == addendum.uuid
         assert kwargs["addendum_amount"] == Decimal("1500.00")
+        assert kwargs["wedding_uuid"] == wedding.uuid
         assert user in kwargs["users"]
 
     def test_ignores_missing_contract(
@@ -147,13 +147,12 @@ class TestOnContractAddendumSignedTask:
                 str(addendum.amount),
             )
 
-        assert (
-            Notification.objects.for_tenant(user.company)
-            .filter(user=user, target_id=addendum.uuid)
-            .count()
-            == 1
-        )
         assert get_current_tenant_id() is None
+        with tenant_context(user.company):
+            assert (
+                Notification.objects.filter(user=user, target_id=addendum.uuid).count()
+                == 1
+            )
 
     @override_settings(TENANCY_FAIL_CLOSED=True)
     def test_fail_closed_inactive_company_skips_notification(

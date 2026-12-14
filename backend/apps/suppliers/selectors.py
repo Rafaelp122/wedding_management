@@ -5,22 +5,20 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from apps.core.shortcuts import get_object_or_404_for_tenant
 from apps.suppliers.models import Supplier
+from apps.tenants.shortcuts import get_object_or_404_scoped
 
 
 if TYPE_CHECKING:
     from apps.suppliers.managers import SupplierQuerySet
-    from apps.tenants.models import Company
 
 
 def supplier_list_selector(
-    company: Company,
     search: str = "",
     is_active: bool | None = None,
 ) -> SupplierQuerySet:
-    """Lista os fornecedores do tenant com suporte a filtros e busca."""
-    qs = Supplier.objects.for_tenant(company).with_contracts_count()
+    """Lista os fornecedores do tenant ativo com suporte a filtros e busca."""
+    qs = Supplier.objects.with_contracts_count()
     if search:
         qs = qs.search(search)
     if is_active is not None:
@@ -28,15 +26,15 @@ def supplier_list_selector(
     return qs
 
 
-def supplier_get_selector(company: Company, uuid: UUID | str) -> Supplier:
-    """Busca um fornecedor específico pelo UUID com isolamento multi-tenant.
+def supplier_get_selector(uuid: UUID | str) -> Supplier:
+    """Busca um fornecedor específico pelo UUID com isolamento multi-tenant implícito.
 
     Raises:
-        ObjectNotFoundError: Se o fornecedor não for encontrado ou acesso for negado.
+        ObjectNotFoundError: Se o fornecedor não for encontrado, acesso for negado
+            ou não houver contexto de tenant ativo.
     """
-    return get_object_or_404_for_tenant(
+    return get_object_or_404_scoped(
         Supplier,
-        company,
         uuid,
         detail="Fornecedor não encontrado ou acesso negado.",
         code="supplier_not_found_or_denied",

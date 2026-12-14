@@ -30,6 +30,7 @@ from apps.finances.tests.factories import InstallmentFactory as _InstallmentFact
 from apps.logistics.tests.factories import ContractFactory as _ContractFactory
 from apps.suppliers.models import Supplier
 from apps.tenants.context import tenant_context
+from apps.tenants.exceptions import TenantContextMissingError
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -92,15 +93,29 @@ class TestExpenseServiceCreate:
             "actual_amount": Decimal("10000.00"),
         }
 
-        expense = ExpenseService.create(user.company, ExpenseIn(**data))
+        with tenant_context(user.company):
+            expense = ExpenseService.create(ExpenseIn(**data))
 
         assert expense.category == category
         assert expense.wedding == category.wedding
         assert expense.name == "Buffet Premium"
         assert expense.actual_amount == Decimal("10000.00")
 
+    def test_create_expense_requires_tenant_context(self, user: Any) -> None:
+        """Criação de despesa sem contexto de tenant falha ruidosamente."""
+        category = _setup_category(user)
+        payload = ExpenseIn(
+            category=category.uuid,
+            name="Sem Contexto",
+            estimated_amount=Decimal("100.00"),
+            actual_amount=Decimal("100.00"),
+        )
+
+        with pytest.raises(TenantContextMissingError):
+            ExpenseService.create(payload)
+
     def test_create_expense_with_category_instance(self, user: Any) -> None:
-        """create() aceita instância de BudgetCategory, não só UUID."""
+        """create() vincula corretamente pela categoria informada."""
         category = _setup_category(user)
 
         data: dict[str, Any] = {
@@ -110,23 +125,24 @@ class TestExpenseServiceCreate:
             "actual_amount": Decimal("5000.00"),
         }
 
-        expense = ExpenseService.create(user.company, ExpenseIn(**data))
+        with tenant_context(user.company):
+            expense = ExpenseService.create(ExpenseIn(**data))
         assert expense.category == category
 
     def test_create_expense_inherits_wedding_from_category(self, user: Any) -> None:
         """Expense.wedding é injetado a partir da categoria."""
         category = _setup_category(user)
 
-        expense = ExpenseService.create(
-            user.company,
-            ExpenseIn(
-                category=category.uuid,
-                name="Decoração",
-                estimated_amount=Decimal("3000.00"),
-                actual_amount=Decimal("3000.00"),
-                num_installments=None,
-            ),
-        )
+        with tenant_context(user.company):
+            expense = ExpenseService.create(
+                ExpenseIn(
+                    category=category.uuid,
+                    name="Decoração",
+                    estimated_amount=Decimal("3000.00"),
+                    actual_amount=Decimal("3000.00"),
+                    num_installments=None,
+                ),
+            )
 
         assert expense.wedding == category.wedding
 
@@ -139,8 +155,9 @@ class TestExpenseServiceCreate:
             "actual_amount": Decimal("100.00"),
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            ExpenseService.create(user.company, ExpenseIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                ExpenseService.create(ExpenseIn(**data))
 
         assert "budget_category_not_found_or_denied" in str(exc_info.value.code)
 
@@ -157,8 +174,9 @@ class TestExpenseServiceCreate:
             "actual_amount": Decimal("1000.00"),
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            ExpenseService.create(user_a.company, ExpenseIn(**data))
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                ExpenseService.create(ExpenseIn(**data))
 
         assert "budget_category_not_found_or_denied" in str(exc_info.value.code)
 
@@ -174,8 +192,9 @@ class TestExpenseServiceCreate:
             "num_installments": 0,
         }
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            ExpenseService.create(user.company, ExpenseIn.model_construct(**data))
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                ExpenseService.create(ExpenseIn.model_construct(**data))
 
         assert "invalid_installment_number" in str(exc_info.value.code)
 
@@ -189,8 +208,8 @@ class TestExpenseServiceCreate:
             "actual_amount": Decimal("1000.00"),
         }
 
-        expense = ExpenseService.create(user.company, ExpenseIn(**data))
         with tenant_context(user.company):
+            expense = ExpenseService.create(ExpenseIn(**data))
             assert expense.installments.count() == 1
             first = expense.installments.first()
             assert first is not None
@@ -216,8 +235,9 @@ class TestExpenseServiceCreate:
             "actual_amount": Decimal("3000.00"),
         }
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            ExpenseService.create(user.company, ExpenseIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                ExpenseService.create(ExpenseIn(**data))
 
         assert exc_info.value.code == "br_f02_violation"
 
@@ -243,8 +263,9 @@ class TestExpenseServiceCreate:
             "actual_amount": Decimal("5000.00"),
         }
 
-        with pytest.raises(DomainIntegrityError) as exc_info:
-            ExpenseService.create(user.company, ExpenseIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(DomainIntegrityError) as exc_info:
+                ExpenseService.create(ExpenseIn(**data))
 
         assert exc_info.value.code == "expense_contract_wedding_mismatch"
 
@@ -270,8 +291,9 @@ class TestExpenseServiceCreate:
             first_due_date=date.today(),
         )
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            ExpenseService.create(user_a.company, payload)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                ExpenseService.create(payload)
 
         assert exc_info.value.code == "contract_not_found_or_denied"
 
@@ -287,9 +309,9 @@ class TestExpenseServiceCreate:
             "num_installments": 3,
             "first_due_date": date.today(),
         }
-        expense = ExpenseService.create(user.company, ExpenseIn(**data))
-        expense.refresh_from_db()
         with tenant_context(user.company):
+            expense = ExpenseService.create(ExpenseIn(**data))
+            expense.refresh_from_db()
             total = sum(i.amount for i in expense.installments.all())
         assert total == Decimal("1000.00"), (
             f"Soma das parcelas ({total}) deve ser igual a actual_amount (1000.00)"
@@ -316,11 +338,11 @@ class TestExpenseServiceUpdate:
             amount=Decimal("500.00"),
         )
 
-        updated = ExpenseService.update(
-            user.company,
-            expense,
-            ExpensePatchIn.model_construct(description="Nova Descrição"),
-        )
+        with tenant_context(user.company):
+            updated = ExpenseService.update(
+                expense,
+                ExpensePatchIn.model_construct(description="Nova Descrição"),
+            )
 
         assert updated.description == "Nova Descrição"
 
@@ -340,15 +362,14 @@ class TestExpenseServiceUpdate:
             amount=Decimal("500.00"),
         )
 
-        updated = ExpenseService.update(
-            user.company,
-            expense,
-            ExpensePatchIn.model_construct(name="Nome Novo"),
-        )
-
-        assert updated.name == "Nome Novo"
-        assert updated.actual_amount == Decimal("500.00")
         with tenant_context(user.company):
+            updated = ExpenseService.update(
+                expense,
+                ExpensePatchIn.model_construct(name="Nome Novo"),
+            )
+
+            assert updated.name == "Nome Novo"
+            assert updated.actual_amount == Decimal("500.00")
             assert updated.installments.count() == 1
 
     def test_update_expense_cross_tenant(self, user: Any) -> None:
@@ -366,12 +387,12 @@ class TestExpenseServiceUpdate:
             contract=None,
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            ExpenseService.update(
-                user.company,
-                other_expense,
-                ExpensePatchIn.model_construct(name="Hack"),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                ExpenseService.update(
+                    other_expense,
+                    ExpensePatchIn.model_construct(name="Hack"),
+                )
 
     def test_update_expense_persists_with_update_fields(
         self, user: Any, mocker: Any
@@ -393,13 +414,13 @@ class TestExpenseServiceUpdate:
         )
         spy_save = mocker.spy(expense, "save")
 
-        updated = ExpenseService.update(
-            user.company,
-            expense,
-            ExpensePatchIn.model_construct(
-                name="Nome Novo", description="Nova Descrição"
-            ),
-        )
+        with tenant_context(user.company):
+            updated = ExpenseService.update(
+                expense,
+                ExpensePatchIn.model_construct(
+                    name="Nome Novo", description="Nova Descrição"
+                ),
+            )
 
         assert updated.name == "Nome Novo"
         assert updated.description == "Nova Descrição"
@@ -429,16 +450,15 @@ class TestExpenseServiceUpdate:
             expense=expense, installment_number=3, amount=Decimal("200.00")
         )
 
-        updated = ExpenseService.update(
-            user.company,
-            expense,
-            ExpensePatchIn.model_construct(
-                actual_amount=Decimal("900.00"),
-            ),
-        )
-
-        assert updated.actual_amount == Decimal("900.00")
         with tenant_context(user.company):
+            updated = ExpenseService.update(
+                expense,
+                ExpensePatchIn.model_construct(
+                    actual_amount=Decimal("900.00"),
+                ),
+            )
+
+            assert updated.actual_amount == Decimal("900.00")
             assert updated.installments.count() == 3
             total = sum(i.amount for i in updated.installments.all())
         assert total == Decimal("900.00")
@@ -458,14 +478,13 @@ class TestExpenseServiceUpdate:
             amount=Decimal("500.00"),
         )
 
-        updated = ExpenseService.update(
-            user.company,
-            expense,
-            ExpensePatchIn.model_construct(actual_amount=Decimal("1000.00")),
-        )
-
-        assert updated.actual_amount == Decimal("1000.00")
         with tenant_context(user.company):
+            updated = ExpenseService.update(
+                expense,
+                ExpensePatchIn.model_construct(actual_amount=Decimal("1000.00")),
+            )
+
+            assert updated.actual_amount == Decimal("1000.00")
             total = sum(i.amount for i in updated.installments.all())
         assert total == Decimal("1000.00")
 
@@ -486,12 +505,12 @@ class TestExpenseServiceUpdate:
             paid_date=date.today(),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            ExpenseService.update(
-                user.company,
-                expense,
-                ExpensePatchIn.model_construct(actual_amount=Decimal("1000.00")),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                ExpenseService.update(
+                    expense,
+                    ExpensePatchIn.model_construct(actual_amount=Decimal("1000.00")),
+                )
         assert exc.value.code == "amount_change_blocked_by_paid"
 
     @no_type_check
@@ -519,12 +538,12 @@ class TestExpenseServiceUpdate:
             amount=Decimal("500.00"),
         )
 
-        with pytest.raises(DomainIntegrityError) as exc_info:
-            ExpenseService.update(
-                user.company,
-                expense,
-                ExpensePatchIn(contract=contract.uuid),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(DomainIntegrityError) as exc_info:
+                ExpenseService.update(
+                    expense,
+                    ExpensePatchIn(contract=contract.uuid),
+                )
 
         assert exc_info.value.code == "expense_contract_wedding_mismatch"
 
@@ -551,8 +570,9 @@ class TestExpenseServiceUpdate:
         )
         payload = ExpensePatchIn.model_construct(contract=other_contract)
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            ExpenseService.update(user.company, expense, payload)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                ExpenseService.update(expense, payload)
 
         assert exc_info.value.code == "contract_not_found_or_denied"
         assert expense.contract is current_contract
@@ -566,13 +586,9 @@ class TestExpenseServiceDelete:
         """Deleção de despesa existente é permitida."""
         expense = make_expense()
 
-        ExpenseService.delete(user.company, expense)
-
-        assert (
-            not Expense.objects.for_tenant(user.company)
-            .filter(uuid=expense.uuid)
-            .exists()
-        )
+        with tenant_context(user.company):
+            ExpenseService.delete(expense)
+            assert not Expense.objects.filter(uuid=expense.uuid).exists()
 
     def test_delete_expense_with_contract_is_allowed(self, user: Any) -> None:
         """Excluir despesa vinculada a contrato é permitido."""
@@ -586,14 +602,13 @@ class TestExpenseServiceDelete:
             actual_amount=Decimal("5000.00"),
         )
 
-        ExpenseService.delete(user.company, expense)
-
-        with pytest.raises(Expense.DoesNotExist):
-            Expense.objects.for_tenant(user.company).get(uuid=expense.uuid)
+        with tenant_context(user.company):
+            ExpenseService.delete(expense)
+            with pytest.raises(Expense.DoesNotExist):
+                Expense.objects.get(uuid=expense.uuid)
 
     def test_delete_expense_cross_tenant(self, user: Any) -> None:
         """Despesa de outro tenant não pode ser deletada."""
-
         other_user = UserFactory()
         other_wedding = WeddingFactory(company=other_user.company)
         other_budget = BudgetFactory(wedding=other_wedding)
@@ -607,8 +622,9 @@ class TestExpenseServiceDelete:
             contract=None,
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            ExpenseService.delete(user.company, instance=other_expense)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                ExpenseService.delete(instance=other_expense)
 
 
 @pytest.mark.django_db
@@ -627,7 +643,8 @@ class TestExpenseServiceFromDocument:
             name="Buffet Premium",
         )
 
-        result = ExpenseService.from_document(user.company, contract.uuid)
+        with tenant_context(user.company):
+            result = ExpenseService.from_document(contract.uuid)
 
         assert result["name"] == "Buffet Premium"
         assert result["actual_amount"] == Decimal("5000.00")
@@ -638,8 +655,9 @@ class TestExpenseServiceFromDocument:
 
     def test_from_document_contract_not_found(self, user: Any) -> None:
         """UUID de contrato inexistente levanta ObjectNotFoundError."""
-        with pytest.raises(ObjectNotFoundError):
-            ExpenseService.from_document(user.company, uuid4())
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                ExpenseService.from_document(uuid4())
 
     def test_from_document_multitenancy(self, user: Any) -> None:
         """Usuário A não pode acessar contrato do Usuário B."""
@@ -652,8 +670,9 @@ class TestExpenseServiceFromDocument:
             total_amount=Decimal("5000.00"),
         )
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            ExpenseService.from_document(user.company, contract_b.uuid)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                ExpenseService.from_document(contract_b.uuid)
 
         assert exc_info.value.code == "contract_not_found_or_denied"
 
@@ -680,13 +699,14 @@ class TestExpenseServiceContractIntegration:
             "actual_amount": Decimal("5000.00"),
         }
 
-        expense = ExpenseService.create(user.company, ExpenseIn(**data))
+        with tenant_context(user.company):
+            expense = ExpenseService.create(ExpenseIn(**data))
 
         assert expense.contract == contract
         assert expense.wedding == category.wedding
 
     def test_create_expense_with_contract_instance(self, user: Any) -> None:
-        """Criação de despesa vinculada a contrato via instância."""
+        """Criação de despesa vinculada a contrato via UUID."""
         category = _setup_category(user)
         supplier = SupplierFactory(company=user.company)
         contract = ContractFactory(
@@ -702,7 +722,8 @@ class TestExpenseServiceContractIntegration:
             "actual_amount": Decimal("5000.00"),
         }
 
-        expense = ExpenseService.create(user.company, ExpenseIn(**data))
+        with tenant_context(user.company):
+            expense = ExpenseService.create(ExpenseIn(**data))
         assert expense.contract == contract
 
     def test_update_expense_swap_contract(self, user: Any) -> None:
@@ -724,11 +745,11 @@ class TestExpenseServiceContractIntegration:
             amount=contract1.total_amount,
         )
 
-        updated = ExpenseService.update(
-            user.company,
-            expense,
-            ExpensePatchIn.model_construct(contract=contract2.uuid),
-        )
+        with tenant_context(user.company):
+            updated = ExpenseService.update(
+                expense,
+                ExpensePatchIn.model_construct(contract=contract2.uuid),
+            )
 
         assert updated.contract == contract2
 
@@ -753,11 +774,11 @@ class TestExpenseServiceContractIntegration:
             amount=contract.total_amount,
         )
 
-        updated = ExpenseService.update(
-            user.company,
-            expense,
-            ExpensePatchIn.model_construct(contract=None),
-        )
+        with tenant_context(user.company):
+            updated = ExpenseService.update(
+                expense,
+                ExpensePatchIn.model_construct(contract=None),
+            )
 
         assert updated.contract is None
 
@@ -777,8 +798,8 @@ class TestExpenseServiceInstallmentDistribution:
             "num_installments": 3,
             "first_due_date": date.today(),
         }
-        expense = ExpenseService.create(user.company, ExpenseIn(**data))
         with tenant_context(user.company):
+            expense = ExpenseService.create(ExpenseIn(**data))
             total = sum(i.amount for i in expense.installments.all())
             assert total == Decimal("100.00")
             assert expense.installments.count() == 3
@@ -840,14 +861,13 @@ class TestExpenseServiceRenegotiate:
         )
 
         future_date = date.today()
-        renegotiated = ExpenseService.renegotiate_installments(
-            company=user.company,
-            expense=expense,
-            num_installments=4,
-            first_due_date=future_date,
-        )
-
         with tenant_context(user.company):
+            renegotiated = ExpenseService.renegotiate_installments(
+                expense=expense,
+                num_installments=4,
+                first_due_date=future_date,
+            )
+
             assert renegotiated.installments.count() == 4
             total = sum(i.amount for i in renegotiated.installments.all())
         assert total == Decimal("1200.00")
@@ -865,12 +885,12 @@ class TestExpenseServiceRenegotiate:
             expense=expense, installment_number=1, amount=Decimal("500.00")
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            ExpenseService.renegotiate_installments(
-                company=user.company,
-                expense=expense,
-                num_installments=0,
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                ExpenseService.renegotiate_installments(
+                    expense=expense,
+                    num_installments=0,
+                )
         assert exc.value.code == "invalid_installment_number"
 
     def test_renegotiate_installments_blocked_by_paid(self, user: Any) -> None:
@@ -890,12 +910,12 @@ class TestExpenseServiceRenegotiate:
             paid_date=date.today(),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc:
-            ExpenseService.renegotiate_installments(
-                company=user.company,
-                expense=expense,
-                num_installments=3,
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc:
+                ExpenseService.renegotiate_installments(
+                    expense=expense,
+                    num_installments=3,
+                )
         assert exc.value.code == "redistribute_blocked_by_paid"
 
     def test_renegotiate_cross_tenant(self, user: Any) -> None:
@@ -913,9 +933,9 @@ class TestExpenseServiceRenegotiate:
             contract=None,
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            ExpenseService.renegotiate_installments(
-                company=user.company,
-                expense=other_expense,
-                num_installments=2,
-            )
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                ExpenseService.renegotiate_installments(
+                    expense=other_expense,
+                    num_installments=2,
+                )

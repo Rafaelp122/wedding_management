@@ -29,6 +29,7 @@ from apps.finances.services.budget_service import BudgetService
 from apps.finances.services.expense_service import ExpenseService
 from apps.finances.services.installment_service import InstallmentService
 from apps.finances.tests.factories import BudgetCategoryFactory, BudgetFactory
+from apps.tenants.context import tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory
 from apps.weddings.models import Wedding
@@ -65,8 +66,8 @@ class TestConcurrencyLocks:
 
         spy = mocker.spy(QuerySet, "select_for_update")
 
-        with CaptureQueriesContext(connection) as ctx:
-            category = BudgetCategoryService.create(company=company, payload=payload)
+        with tenant_context(company), CaptureQueriesContext(connection) as ctx:
+            category = BudgetCategoryService.create(payload=payload)
 
         assert category.name == "Fotografia"
         assert spy.called, (
@@ -110,10 +111,8 @@ class TestConcurrencyLocks:
 
         spy = mocker.spy(QuerySet, "select_for_update")
 
-        with CaptureQueriesContext(connection) as ctx:
-            updated = BudgetCategoryService.update(
-                company=company, instance=category, payload=payload
-            )
+        with tenant_context(company), CaptureQueriesContext(connection) as ctx:
+            updated = BudgetCategoryService.update(instance=category, payload=payload)
 
         assert updated.allocated_budget == Decimal("5000.00")
         assert spy.called, (
@@ -136,10 +135,8 @@ class TestConcurrencyLocks:
 
         spy = mocker.spy(QuerySet, "select_for_update")
 
-        with CaptureQueriesContext(connection) as ctx:
-            budget = BudgetService.get_or_create_for_wedding(
-                company=company, wedding_uuid=wedding.uuid
-            )
+        with tenant_context(company), CaptureQueriesContext(connection) as ctx:
+            budget = BudgetService.get_or_create_for_wedding(wedding_uuid=wedding.uuid)
 
         assert budget is not None
         assert spy.called, (
@@ -166,10 +163,8 @@ class TestConcurrencyLocks:
 
         spy = mocker.spy(QuerySet, "select_for_update")
 
-        with CaptureQueriesContext(connection) as ctx:
-            updated = BudgetService.update(
-                company=company, instance=budget, payload=payload
-            )
+        with tenant_context(company), CaptureQueriesContext(connection) as ctx:
+            updated = BudgetService.update(instance=budget, payload=payload)
 
         assert updated.total_estimated == Decimal("12000.00")
         assert spy.called, (
@@ -192,25 +187,21 @@ class TestConcurrencyLocks:
             BudgetCategoryFactory(company=company, wedding=wedding),
         )
 
-        expense = ExpenseService.create(
-            company=company,
-            payload=ExpenseIn(
-                category=category.uuid,
-                name="Buffet Principal",
-                actual_amount=Decimal("1000.00"),
-                estimated_amount=Decimal("1000.00"),
-                num_installments=1,
-            ),
-        )
-        installment = (
-            Installment.objects.for_tenant(company).filter(expense=expense).first()
-        )
-        assert installment is not None
-        assert installment.status == Installment.StatusChoices.PENDING
+        with tenant_context(company):
+            expense = ExpenseService.create(
+                payload=ExpenseIn(
+                    category=category.uuid,
+                    name="Buffet Principal",
+                    actual_amount=Decimal("1000.00"),
+                    estimated_amount=Decimal("1000.00"),
+                    num_installments=1,
+                ),
+            )
+            installment = Installment.objects.filter(expense=expense).first()
+            assert installment is not None
+            assert installment.status == Installment.StatusChoices.PENDING
 
-        paid_installment = InstallmentService.mark_as_paid(
-            company=company, instance=installment
-        )
+            paid_installment = InstallmentService.mark_as_paid(instance=installment)
 
         assert paid_installment.status == Installment.StatusChoices.PAID
         assert paid_installment.paid_date is not None
@@ -225,28 +216,26 @@ class TestConcurrencyLocks:
             BudgetCategory,
             BudgetCategoryFactory(company=company, wedding=wedding),
         )
-        expense = ExpenseService.create(
-            company=company,
-            payload=ExpenseIn(
-                category=category.uuid,
-                name="Decoracao",
-                actual_amount=Decimal("1000.00"),
-                estimated_amount=Decimal("1000.00"),
-                num_installments=1,
-            ),
-        )
-        installment = (
-            Installment.objects.for_tenant(company).filter(expense=expense).first()
-        )
-        assert installment is not None
+        with tenant_context(company):
+            expense = ExpenseService.create(
+                payload=ExpenseIn(
+                    category=category.uuid,
+                    name="Decoracao",
+                    actual_amount=Decimal("1000.00"),
+                    estimated_amount=Decimal("1000.00"),
+                    num_installments=1,
+                ),
+            )
+            installment = Installment.objects.filter(expense=expense).first()
+            assert installment is not None
 
-        spy = mocker.spy(QuerySet, "select_for_update")
-        InstallmentService.mark_as_paid(company=company, instance=installment)
-        assert spy.called
+            spy = mocker.spy(QuerySet, "select_for_update")
+            InstallmentService.mark_as_paid(instance=installment)
+            assert spy.called
 
-        spy.reset_mock()
-        InstallmentService.unmark_as_paid(company=company, instance=installment)
-        assert spy.called
+            spy.reset_mock()
+            InstallmentService.unmark_as_paid(instance=installment)
+            assert spy.called
 
     def test_installment_adjust_and_update_reject_stale_paid_instance(self) -> None:
         """Leitura stale em memória não pode violar imutabilidade após lock."""
@@ -256,40 +245,36 @@ class TestConcurrencyLocks:
             BudgetCategory,
             BudgetCategoryFactory(company=company, wedding=wedding),
         )
-        expense = ExpenseService.create(
-            company=company,
-            payload=ExpenseIn(
-                category=category.uuid,
-                name="Fotografia",
-                actual_amount=Decimal("1000.00"),
-                estimated_amount=Decimal("1000.00"),
-                num_installments=1,
-            ),
-        )
-        stale_inst = (
-            Installment.objects.for_tenant(company).filter(expense=expense).first()
-        )
-        assert stale_inst is not None
-        assert stale_inst.status == Installment.StatusChoices.PENDING
-
-        # Simula transação concorrente que quitou a parcela antes deste lock
-        Installment.objects.for_tenant(company).filter(pk=stale_inst.pk).update(
-            status=Installment.StatusChoices.PAID
-        )
-
-        with pytest.raises(BusinessRuleViolation) as exc_adjust:
-            InstallmentService.adjust(
-                company=company,
-                instance=stale_inst,
-                payload=InstallmentAdjustIn(amount=Decimal("900.00")),
+        with tenant_context(company):
+            expense = ExpenseService.create(
+                payload=ExpenseIn(
+                    category=category.uuid,
+                    name="Fotografia",
+                    actual_amount=Decimal("1000.00"),
+                    estimated_amount=Decimal("1000.00"),
+                    num_installments=1,
+                ),
             )
-        assert exc_adjust.value.code == "adjustment_on_paid_installment"
+            stale_inst = Installment.objects.filter(expense=expense).first()
+            assert stale_inst is not None
+            assert stale_inst.status == Installment.StatusChoices.PENDING
 
-        stale_inst.status = Installment.StatusChoices.PENDING
-        with pytest.raises(BusinessRuleViolation) as exc_update:
-            InstallmentService.update(
-                company=company,
-                instance=stale_inst,
-                payload=InstallmentPatchIn(amount=Decimal("900.00")),
+            # Simula transação concorrente que quitou a parcela antes deste lock
+            Installment.objects.filter(pk=stale_inst.pk).update(
+                status=Installment.StatusChoices.PAID
             )
-        assert exc_update.value.code == "paid_installment_immutable"
+
+            with pytest.raises(BusinessRuleViolation) as exc_adjust:
+                InstallmentService.adjust(
+                    instance=stale_inst,
+                    payload=InstallmentAdjustIn(amount=Decimal("900.00")),
+                )
+            assert exc_adjust.value.code == "adjustment_on_paid_installment"
+
+            stale_inst.status = Installment.StatusChoices.PENDING
+            with pytest.raises(BusinessRuleViolation) as exc_update:
+                InstallmentService.update(
+                    instance=stale_inst,
+                    payload=InstallmentPatchIn(amount=Decimal("900.00")),
+                )
+            assert exc_update.value.code == "paid_installment_immutable"

@@ -109,7 +109,7 @@ O catálogo está integrado aos **5 Bounded Contexts operacionais**, cada um dis
 | **BR-T01** | Isolamento Lógico Row-Level Compulsório | Tenants | [tenants-domain.md](../domains/tenants-domain.md#3-matriz-canonica-de-regras-de-tenancy-ssot) |
 | **BR-T02** | Geração Determinística de Slug Anti-Colisão | Tenants | [tenants-domain.md](../domains/tenants-domain.md#3-matriz-canonica-de-regras-de-tenancy-ssot) |
 | **BR-T03** | Workspace Administrativo Reservado (`admin-workspace`) | Tenants | [tenants-domain.md](../domains/tenants-domain.md#3-matriz-canonica-de-regras-de-tenancy-ssot) |
-| **BR-T04** | Propagação Obrigatória de Tenant via `TenantQuerySet.for_tenant()` | Tenants | [tenants-domain.md](../domains/tenants-domain.md#3-matriz-canonica-de-regras-de-tenancy-ssot) |
+| **BR-T04** | Isolamento Implícito via `tenant_context` e `TenantManager` Fail-Closed | Tenants | [tenants-domain.md](../domains/tenants-domain.md#3-matriz-canonica-de-regras-de-tenancy-ssot) |
 | **BR-U01** | Normalização e Unicidade Estrita de E-mail | Usuários | [users-domain.md](../domains/users-domain.md#3-matriz-canonica-de-regras-de-identidade-ssot) |
 | **BR-U02** | Vínculo Imutável ao Tenant via `on_delete=PROTECT` | Usuários | [users-domain.md](../domains/users-domain.md#3-matriz-canonica-de-regras-de-identidade-ssot) |
 | **BR-U03** | Onboarding Atômico de Owner + Empresa | Usuários | [users-domain.md](../domains/users-domain.md#3-matriz-canonica-de-regras-de-identidade-ssot) |

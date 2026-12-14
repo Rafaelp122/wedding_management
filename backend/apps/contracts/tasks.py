@@ -47,9 +47,7 @@ def on_contract_addendum_signed_task(
 
     with transaction.atomic(), tenant_context(company):
         try:
-            contract = get_contract_for_company(
-                company=company, contract_uuid_or_id=contract_id
-            )
+            contract = get_contract_for_company(contract_uuid_or_id=contract_id)
         except ObjectNotFoundError:
             logger.warning(
                 "Aditivo assinado ignorado: contrato %s não encontrado para empresa %s.",
@@ -58,11 +56,9 @@ def on_contract_addendum_signed_task(
             )
             return
 
-        addendum = (
-            ContractAddendum.objects.for_tenant(company)
-            .filter(uuid=addendum_id, contract_id=contract.id)
-            .first()
-        )
+        addendum = ContractAddendum.objects.filter(
+            uuid=addendum_id, contract_id=contract.id
+        ).first()
         if addendum is None:
             logger.warning(
                 "Aditivo assinado ignorado: aditivo %s não pertence ao contrato %s.",
@@ -89,7 +85,6 @@ def on_contract_addendum_signed_task(
 
         users = [u for u in company.users.all() if u.is_active]
         notify_contract_addendum_signed(
-            company=company,
             contract_name=contract.name or str(contract.uuid),
             addendum_amount=Decimal(str(amount)),
             addendum_uuid=addendum.uuid,
@@ -128,7 +123,7 @@ def evaluate_guest_count_impact_task(
         return
 
     with transaction.atomic(), tenant_context(company):
-        wedding = Wedding.objects.for_tenant(company).filter(uuid=wedding_uuid).first()
+        wedding = Wedding.objects.filter(uuid=wedding_uuid).first()
         if not wedding:
             logger.warning(
                 "Casamento %s não encontrado para empresa %s na avaliação de convidados.",
@@ -156,9 +151,7 @@ def evaluate_guest_count_impact_task(
             "cadeira",
             "mobiliario",
         ]
-        contracts = list_contracts_for_wedding(
-            company=company, wedding_uuid=wedding.uuid
-        )
+        contracts = list_contracts_for_wedding(wedding_uuid=wedding.uuid)
         impacted_contracts = []
         for c in contracts:
             name_lower = c.name.lower()

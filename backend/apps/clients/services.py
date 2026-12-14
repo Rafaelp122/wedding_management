@@ -13,12 +13,12 @@ from django.db.models import ProtectedError
 
 from apps.clients.models import Client
 from apps.core.exceptions import BusinessRuleViolation, DomainIntegrityError
-from apps.core.tenant import validate_tenant_ownership
+from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
+from apps.tenants.shortcuts import validate_current_tenant_ownership
 
 
 if TYPE_CHECKING:
     from apps.clients.schemas import ClientIn, ClientPatchIn
-    from apps.tenants.models import Company
 
 logger = logging.getLogger(__name__)
 
@@ -30,16 +30,17 @@ class ClientService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: ClientIn) -> Client:
+    def create(payload: ClientIn) -> Client:
         """
-        Cria e persiste um novo cliente associado ao tenant.
+        Cria e persiste um novo cliente associado ao tenant ativo.
 
         Raises:
+            TenantContextMissingError: Se não houver tenant ativo no contexto.
             BusinessRuleViolation: Se houver violação de validação nos dados do cliente.
         """
-        logger.info(f"Criando cliente para company_id={company.id}")
+        tenant_id = require_current_tenant_id()
+        logger.info("Criando cliente para company_id=%s", tenant_id)
         client = Client(
-            company=company,
             name=payload.name,
             cpf=payload.cpf,
             email=payload.email,
@@ -51,7 +52,7 @@ class ClientService:
         except DjangoValidationError as exc:
             logger.warning(
                 "Erro de validação ao criar cliente para company_id=%s: %s",
-                company.id,
+                tenant_id,
                 exc,
             )
             detail = "; ".join(exc.messages) if exc.messages else str(exc)
@@ -64,14 +65,16 @@ class ClientService:
 
     @staticmethod
     @transaction.atomic
-    def update(company: Company, instance: Client, payload: ClientPatchIn) -> Client:
+    def update(instance: Client, payload: ClientPatchIn) -> Client:
         """
-        Atualiza os dados cadastrais de um cliente existente do tenant.
+        Atualiza os dados cadastrais de um cliente existente do tenant ativo.
 
         Raises:
+            ObjectNotFoundError: Se o cliente não pertencer ao tenant ativo ou
+                não houver contexto de tenant ativo.
             BusinessRuleViolation: Se os dados informados violarem regras de validação.
         """
-        validate_tenant_ownership(company, instance)
+        validate_current_tenant_ownership(instance)
 
         instance.update_contact_info(
             name=payload.name,
@@ -96,22 +99,25 @@ class ClientService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Client) -> None:
+    def delete(instance: Client) -> None:
         """
-        Remove com segurança um cliente pertencente ao tenant.
+        Remove com segurança um cliente pertencente ao tenant ativo.
 
         Raises:
+            ObjectNotFoundError: Se o cliente não pertencer ao tenant ativo ou
+                não houver contexto de tenant ativo.
             DomainIntegrityError: Se o cliente estiver protegido por vínculos ativos
                 (como participações em casamentos).
         """
-        validate_tenant_ownership(company, instance)
+        validate_current_tenant_ownership(instance)
+        tenant_id = get_current_tenant_id() or instance.company_id
 
         try:
             instance.delete()
             logger.info(
                 "Cliente uuid=%s removido com sucesso pela company_id=%s",
                 instance.uuid,
-                company.id,
+                tenant_id,
             )
         except ProtectedError as exc:
             logger.exception(
