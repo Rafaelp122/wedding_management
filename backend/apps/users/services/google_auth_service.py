@@ -34,8 +34,8 @@ class GoogleAuthService:
         """Autentica usuário existente ou cadastra um novo via ID Token do Google.
 
         Raises:
-            HttpError: Se o token do Google for inválido ou expirado (HTTP 401),
-                ou se a conta do usuário estiver inativa (HTTP 401).
+            AuthenticationFailedError: Se o token do Google for inválido, expirado,
+                não verificado ou se a conta do usuário estiver inativa.
         """
         logger.info("Iniciando verificação de token de identidade do Google.")
 
@@ -71,7 +71,7 @@ class GoogleAuthService:
         """Busca um usuário existente ou cadastra um novo com tenant no banco de dados.
 
         Raises:
-            HttpError: Se a conta do usuário existente estiver desativada.
+            AuthenticationFailedError: Se a conta do usuário existente estiver desativada.
         """
         # Tenant desconhecido no fluxo de login — email é global único
         user = (
