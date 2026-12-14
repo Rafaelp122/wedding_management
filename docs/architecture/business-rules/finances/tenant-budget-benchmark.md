@@ -47,9 +47,9 @@ Para um tenant $T$ que possui um conjunto de $N$ casamentos cadastrados com orç
 \mu_{\text{tenant}} = \frac{1}{N} \sum_{k=1}^{N} B_k \quad \forall B_k \in \text{Casamentos da Company } T
 \]
 
-No banco de dados relacional, esse valor é obtido via agregação SQL nativa:
+No banco de dados relacional, esse valor é obtido via agregação SQL nativa no tenant ativo:
 ```python
-avg = Budget.objects.for_tenant(company).aggregate(avg=Avg("total_estimated"))["avg"]
+avg = Budget.objects.aggregate(avg=Avg("total_estimated"))["avg"]
 ```
 
 ### B. Variação Percentual Comparativa ($\Delta\%$)
@@ -75,13 +75,13 @@ sequenceDiagram
     participant UI as FinancesSummaryCards.tsx (React 19)
     participant API as Router Django Ninja (GET /budgets/{uuid})
     participant Sel as budget_get_selector / budget_selectors.py
-    participant DB as Neon PostgreSQL (Budget.objects.for_tenant)
+    participant DB as Neon PostgreSQL (TenantManager + RLS)
 
     UI->>API: GET /api/v1/finances/budgets/{uuid}/
-    API->>Sel: budget_get_selector(company, uuid)
-    Sel->>DB: Budget.objects.for_tenant(company).with_total_spent().get(uuid=uuid)
+    API->>Sel: budget_get_selector(uuid)
+    Sel->>DB: Budget.objects.with_total_spent().get(uuid=uuid)
     DB-->>Sel: Instância do Budget
-    Sel->>DB: Budget.objects.for_tenant(company).aggregate(Avg('total_estimated'))
+    Sel->>DB: Budget.objects.aggregate(Avg('total_estimated'))
     DB-->>Sel: avg (Média da Empresa)
     Note over Sel: _attach_tenant_budget_metrics():<br/>Calcula _tenant_average_budget e _comparison_percentage
     Sel-->>API: Budget com métricas anotadas
@@ -95,9 +95,9 @@ sequenceDiagram
 
 | Código | Regra de Negócio | Gatilho / Condição | Comportamento do Sistema |
 | :--- | :--- | :--- | :--- |
-| **BR-F06-A** | **Cálculo da Média Ponderada por Tenant** | Consulta a qualquer orçamento via `budget_get_selector` ou `budget_get_for_wedding_selector`. | Executa agregação `Avg("total_estimated")` filtrando estritamente pelo tenant atual (`company`). |
+| **BR-F06-A** | **Cálculo da Média Ponderada por Tenant** | Consulta a qualquer orçamento via `budget_get_selector` ou `budget_get_for_wedding_selector`. | Executa agregação `Avg("total_estimated")` filtrando estritamente pelo tenant ativo no contexto (`tenant_context`). |
 | **BR-F06-B** | **Primeiro Casamento (Base Unicária)** | O tenant possui apenas 1 casamento cadastrado no sistema ($N = 1$). | $\mu = B_1$, $\Delta\% = 0.0$. O frontend exibe *"Na média dos casamentos"*. |
-| **BR-F06-C** | **Isolamento de Outros Tenants** | Existência de outros tenants com orçamentos de grandezas díspares no mesmo banco de dados. | Nenhuma interferência. O filtro `for_tenant(company)` isola totalmente o conjunto amostral. |
+| **BR-F06-C** | **Isolamento de Outros Tenants** | Existência de outros tenants com orçamentos de grandezas díspares no mesmo banco de dados. | Nenhuma interferência. O `TenantManager` fail-closed + RLS isola totalmente o conjunto amostral. |
 | **BR-F06-D** | **Média Nula ou Orçamento Zerado** | `total_estimated == 0` ou média $\mu = 0$ ou `None`. | `comparison_percentage = None`. O badge comparativo é omitido no frontend para evitar divisão por zero. |
 
 ---
@@ -108,11 +108,9 @@ sequenceDiagram
 A função utilitária pura do seletor anota as métricas dinamicamente na instância em memória:
 
 ```python
-def _attach_tenant_budget_metrics(budget: Budget, company: Company) -> None:
-    """Calcula e anota a média do orçamento e percentual comparativo do tenant."""
-    avg = Budget.objects.for_tenant(company).aggregate(avg=Avg("total_estimated"))[
-        "avg"
-    ]
+def _attach_tenant_budget_metrics(budget: Budget) -> None:
+    """Calcula e anota a média do orçamento e percentual comparativo do tenant ativo."""
+    avg = Budget.objects.aggregate(avg=Avg("total_estimated"))["avg"]
     if avg is not None and not isinstance(avg, Decimal):
         avg = Decimal(str(avg))
     budget._tenant_average_budget = avg  # type: ignore[attr-defined]

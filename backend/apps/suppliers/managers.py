@@ -11,7 +11,6 @@ from apps.tenants.managers import TenantManager, TenantQuerySet
 
 if TYPE_CHECKING:
     from apps.suppliers.models import Supplier  # noqa: F401
-    from apps.tenants.models import Company
 
 
 class SupplierQuerySet(TenantQuerySet["Supplier"]):
@@ -45,9 +44,6 @@ class SupplierManager(TenantManager["Supplier"]):
 
     def get_queryset(self) -> SupplierQuerySet:
         return cast(SupplierQuerySet, super().get_queryset())
-
-    def for_tenant(self, company: Company) -> SupplierQuerySet:
-        return cast(SupplierQuerySet, super().for_tenant(company))
 
     def search(self, query: str) -> SupplierQuerySet:
         return self.get_queryset().search(query)

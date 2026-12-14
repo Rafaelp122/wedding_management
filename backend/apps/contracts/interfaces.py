@@ -16,25 +16,31 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 
 from apps.contracts.models import Contract
 from apps.core.exceptions import BusinessRuleViolation
-from apps.core.shortcuts import resolve_tenant_resource
 from apps.suppliers.interfaces import get_supplier_for_company
+from apps.tenants.context import require_current_tenant_id
+from apps.tenants.shortcuts import (
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 
 
 if TYPE_CHECKING:
-    from apps.tenants.models import Company
     from apps.weddings.models import Wedding
 
 
 def get_contract_for_company(
     *,
-    company: Company,
     contract_uuid_or_id: UUID | str | Contract,
     select_related: list[str] | None = None,
 ) -> Contract:
-    """Recupera uma instância de Contract validando a posse pelo tenant."""
+    """Recupera uma instância de Contract validando a posse pelo tenant ativo.
+
+    Raises:
+        ObjectNotFoundError: Se o contrato não existir, pertencer a outra empresa
+            ou não houver contexto de tenant ativo.
+    """
     return resolve_tenant_resource(
         Contract,
-        company,
         contract_uuid_or_id,
         select_related=select_related,
         detail="Contrato inválido ou acesso negado.",
@@ -44,12 +50,11 @@ def get_contract_for_company(
 
 def list_contracts_for_wedding(
     *,
-    company: Company,
     wedding_uuid: UUID | str,
     contract_type: str | None = None,
 ) -> list[Contract]:
-    """Lista todos os contratos vinculados a um casamento para um determinado tenant."""
-    qs = Contract.objects.for_tenant(company).filter(wedding__uuid=wedding_uuid)
+    """Lista todos os contratos vinculados a um casamento no tenant ativo."""
+    qs = Contract.objects.filter(wedding__uuid=wedding_uuid)
     if contract_type:
         qs = qs.filter(contract_type=contract_type)
     return list(qs.order_by("name"))
@@ -57,20 +62,16 @@ def list_contracts_for_wedding(
 
 def get_planner_contract_for_wedding(
     *,
-    company: Company,
     wedding: Wedding,
 ) -> Contract | None:
     """Retorna o contrato de honorários da assessoria (PLANNER) do casamento."""
-    return (
-        Contract.objects.for_tenant(company)
-        .filter(wedding=wedding, contract_type=Contract.ContractTypeChoices.PLANNER)
-        .first()
-    )
+    return Contract.objects.filter(
+        wedding=wedding, contract_type=Contract.ContractTypeChoices.PLANNER
+    ).first()
 
 
 def save_planner_contract_for_wedding(
     *,
-    company: Company,
     wedding: Wedding,
     service_tier: str | None = None,
     total_amount: Decimal | None = None,
@@ -81,22 +82,25 @@ def save_planner_contract_for_wedding(
     """Cria ou atualiza o contrato de honorários da assessoria para o casamento.
 
     Raises:
+        TenantContextMissingError: Se não houver contexto de tenant ativo.
+        ObjectNotFoundError: Se o casamento pertencer a outro tenant.
         BusinessRuleViolation: Se houver violação de validação nos dados contratuais.
     """
-    created = False
-    contract = (
-        Contract.objects.for_tenant(company)
-        .filter(
-            wedding=wedding,
-            contract_type=Contract.ContractTypeChoices.PLANNER,
-        )
-        .first()
+    require_current_tenant_id()
+    validate_current_tenant_ownership(
+        wedding,
+        detail="Casamento não encontrado ou acesso negado.",
+        code="wedding_not_found_or_denied",
     )
+    created = False
+    contract = Contract.objects.filter(
+        wedding=wedding,
+        contract_type=Contract.ContractTypeChoices.PLANNER,
+    ).first()
 
     if not contract:
         tier = service_tier or Contract.ServiceTierChoices.COMPLETA
         contract = Contract(
-            company=company,
             wedding=wedding,
             contract_type=Contract.ContractTypeChoices.PLANNER,
             service_tier=tier,
@@ -140,17 +144,15 @@ def save_planner_contract_for_wedding(
 
 def is_planner_contract_signed(
     *,
-    company: Company,
     wedding: Wedding,
 ) -> bool:
     """Verifica se o contrato de assessoria cerimonial do casamento está formalmente assinado."""
-    contract = get_planner_contract_for_wedding(company=company, wedding=wedding)
+    contract = get_planner_contract_for_wedding(wedding=wedding)
     return contract is not None and contract.status == Contract.StatusChoices.SIGNED
 
 
 def sign_planner_contract_for_wedding(
     *,
-    company: Company,
     wedding: Wedding,
     signed_date: date | None = None,
 ) -> Contract:
@@ -159,7 +161,7 @@ def sign_planner_contract_for_wedding(
     Raises:
         BusinessRuleViolation: Se o contrato não for encontrado ou violar regras de assinatura.
     """
-    contract = get_planner_contract_for_wedding(company=company, wedding=wedding)
+    contract = get_planner_contract_for_wedding(wedding=wedding)
     if not contract:
         raise BusinessRuleViolation(
             detail="O casamento deve possuir um contrato de assessoria para iniciar o planejamento.",

@@ -16,14 +16,14 @@ from apps.reporting.selectors.summaries import (
     TaskSummarySelector,
     WeddingSummarySelector,
 )
-from apps.tenants.models import Company
+from apps.tenants.context import get_current_tenant_id
 from apps.weddings.selectors import wedding_get_selector
 
 
 logger = logging.getLogger(__name__)
 
 
-def dashboard_summary_selector(*, company: Company) -> dict[str, Any]:
+def dashboard_summary_selector() -> dict[str, Any]:
     """
     Gera um resumo consolidado de indicadores importantes para o dashboard da empresa.
 
@@ -31,25 +31,18 @@ def dashboard_summary_selector(*, company: Company) -> dict[str, Any]:
     quantidade de tarefas urgentes, contratos pendentes, listas de detalhamento
     e uma listagem de casamentos críticos ocorrendo nos próximos 90 dias com pendências.
     """
-    logger.info(f"Computando resumo do dashboard para company_id={company.id}")
+    tenant_id = get_current_tenant_id()
+    logger.info(f"Computando resumo do dashboard para company_id={tenant_id}")
     today = date.today()
 
-    pending_7d = FinancialSummarySelector.pending_installments_7d(
-        company=company, today=today
-    )
+    pending_7d = FinancialSummarySelector.pending_installments_7d(today=today)
     overdue_amount, overdue_count = FinancialSummarySelector.overdue_installments(
-        company=company, today=today
+        today=today
     )
-    urgent_tasks_count = TaskSummarySelector.urgent_tasks_count(
-        company=company, today=today
-    )
-    pending_contracts_count = ContractSummarySelector.pending_contracts_count(
-        company=company
-    )
+    urgent_tasks_count = TaskSummarySelector.urgent_tasks_count(today=today)
+    pending_contracts_count = ContractSummarySelector.pending_contracts_count()
 
-    critical_qs = WeddingSummarySelector.critical_weddings(
-        company=company, today=today, limit=5
-    )
+    critical_qs = WeddingSummarySelector.critical_weddings(today=today, limit=5)
 
     critical_weddings = []
     for w in critical_qs:
@@ -68,20 +61,16 @@ def dashboard_summary_selector(*, company: Company) -> dict[str, Any]:
         )
 
     upcoming_installments = FinancialSummarySelector.upcoming_installments_detail(
-        company=company, today=today, limit=10
+        today=today, limit=10
     )
     overdue_installments = FinancialSummarySelector.overdue_installments_detail(
-        company=company, today=today, limit=10
+        today=today, limit=10
     )
-    urgent_tasks = TaskSummarySelector.urgent_tasks_detail(
-        company=company, today=today, limit=10
-    )
-    pending_contracts = ContractSummarySelector.pending_contracts_detail(
-        company=company, limit=10
-    )
+    urgent_tasks = TaskSummarySelector.urgent_tasks_detail(today=today, limit=10)
+    pending_contracts = ContractSummarySelector.pending_contracts_detail(limit=10)
 
     logger.info(
-        f"Dashboard resumo computado: company_id={company.id}, "
+        f"Dashboard resumo computado: company_id={tenant_id}, "
         f"critical_weddings={len(critical_weddings)}"
     )
     return {
@@ -100,7 +89,6 @@ def dashboard_summary_selector(*, company: Company) -> dict[str, Any]:
 
 def wedding_overview_selector(
     *,
-    company: Company,
     wedding_uuid: UUID | str,
 ) -> dict[str, Any]:
     """
@@ -111,34 +99,29 @@ def wedding_overview_selector(
     resumo por categorias de despesa e totais orçados/gastos consolidados.
 
     Raises:
-        ObjectNotFoundError: Se o casamento não for encontrado ou acesso negado.
+        ObjectNotFoundError: Se o casamento não for encontrado, acesso negado
+            ou não houver contexto de tenant ativo.
     """
-    wedding = wedding_get_selector(company=company, uuid=wedding_uuid)
+    wedding = wedding_get_selector(uuid=wedding_uuid)
     logger.info(
         f"Computando visão geral do casamento uuid={wedding_uuid} "
-        f"para company_id={company.id}"
+        f"para company_id={get_current_tenant_id()}"
     )
     today = date.today()
     days_until = wedding.get_days_until(today)
 
-    budget_pct = FinancialSummarySelector.budget_percentage_used(
-        company=company, wedding=wedding
-    )
+    budget_pct = FinancialSummarySelector.budget_percentage_used(wedding=wedding)
     tasks_completed, tasks_total = TaskSummarySelector.wedding_task_stats(
-        company=company, wedding=wedding
+        wedding=wedding
     )
     contracts_signed, contracts_total = ContractSummarySelector.wedding_contract_stats(
-        company=company, wedding=wedding
+        wedding=wedding
     )
     upcoming_installments = FinancialSummarySelector.upcoming_installments(
-        company=company, wedding=wedding, today=today
+        wedding=wedding, today=today
     )
-    urgent_tasks = TaskSummarySelector.urgent_tasks(
-        company=company, wedding=wedding, today=today
-    )
-    categories_summary = FinancialSummarySelector.categories_summary(
-        company=company, wedding=wedding
-    )
+    urgent_tasks = TaskSummarySelector.urgent_tasks(wedding=wedding, today=today)
+    categories_summary = FinancialSummarySelector.categories_summary(wedding=wedding)
 
     total_allocated = sum(
         (Decimal(c["allocated"]) for c in categories_summary),
@@ -168,23 +151,21 @@ def wedding_overview_selector(
     }
 
 
-def dashboard_operations_selector(*, company: Company) -> dict[str, Any]:
+def dashboard_operations_selector() -> dict[str, Any]:
     """
     Retorna os indicadores operacionais consolidados da empresa (Top 5 de cada):
     próximos casamentos, tarefas urgentes e contratos pendentes.
     """
-    logger.info(f"Computando painel de operações para company_id={company.id}")
+    logger.info(
+        f"Computando painel de operações para company_id={get_current_tenant_id()}"
+    )
     today = date.today()
 
     upcoming_weddings = WeddingSummarySelector.upcoming_weddings_detail(
-        company=company, today=today, limit=5
+        today=today, limit=5
     )
-    urgent_tasks = TaskSummarySelector.urgent_tasks_detail(
-        company=company, today=today, limit=5
-    )
-    pending_contracts = ContractSummarySelector.pending_contracts_detail(
-        company=company, limit=5
-    )
+    urgent_tasks = TaskSummarySelector.urgent_tasks_detail(today=today, limit=5)
+    pending_contracts = ContractSummarySelector.pending_contracts_detail(limit=5)
 
     return {
         "upcoming_weddings": upcoming_weddings,

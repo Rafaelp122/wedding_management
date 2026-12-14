@@ -68,9 +68,9 @@ classDiagram
 ### Backend (`backend/apps/core/`)
 - **Modelos Base & Mixins:** `BaseModel` (`models.py`) e `WeddingOwnedMixin` (`mixins.py`).
 - **Exceções Globais:** `exceptions.py` com mapeamento para status HTTP e serialização RFC 7807 no Django Ninja (`config/api.py`).
-- **Shortcuts & Tenant Guard:** `shortcuts.py` (`get_object_or_404_for_tenant`, `resolve_tenant_resource`) e `tenant.py` (`validate_tenant_ownership`).
+- **Contexto e Atalhos Multi-Tenant:** Residem no domínio [Tenants](tenants-domain.md) em [`apps/tenants/context.py`](../../../backend/apps/tenants/context.py) e [`apps/tenants/shortcuts.py`](../../../backend/apps/tenants/shortcuts.py) (`get_object_or_404_scoped`, `resolve_tenant_resource`, `validate_current_tenant_ownership`).
 - **Validações de I/O:** `validators.py` (`MaxFileSizeValidator`) com tolerância a falhas de storage externo.
-- **Suíte de Guard-Rails Automatizados:** `test_atomic_service_audit.py`, `test_cascade_delete_safety.py`, `test_concurrency_locks.py`, `test_error_envelope_consistency.py`, `test_api_architecture.py`.
+- **Suíte de Guard-Rails Automatizados:** `test_security_audit.py`, `test_interfaces_audit.py`, `test_atomic_service_audit.py`, `test_tenant_isolation.py`, `test_cascade_delete_safety.py`, `test_concurrency_locks.py`, `test_error_envelope_consistency.py`, `test_api_architecture.py`.
 
 ### Frontend (`frontend/src/`)
 - **Cliente HTTP & Interceptadores:** `src/api/client.ts` com injeção automática de Bearer JWT, captura de tenant ativo e tratamento universal de envelopes de erro.
@@ -82,7 +82,7 @@ classDiagram
 - **Modelo Base:** [`BaseModel`](../../../backend/apps/core/models.py)
 - **Mixin de Casamento:** [`WeddingOwnedMixin`](../../../backend/apps/core/mixins.py)
 - **Hierarquia de Exceções:** [`ApplicationError`](../../../backend/apps/core/exceptions.py)
-- **Resolução de Tenant:** [`get_object_or_404_for_tenant()`](../../../backend/apps/core/shortcuts.py)
+- **Atalhos Multi-Tenant Scoped:** [`get_object_or_404_scoped()`](../../../backend/apps/tenants/shortcuts.py)
 - **Validador de Uploads:** [`MaxFileSizeValidator`](../../../backend/apps/core/validators.py)
 
 #### A. Modelo Base com Validação de Invariantes (`BaseModel`)
@@ -148,12 +148,11 @@ class DomainIntegrityError(ApplicationError):
     default_code = "domain_integrity_error"
 ```
 
-#### D. Atalhos de Resolução Segura de Tenant (`shortcuts.py`)
+#### D. Atalhos de Resolução Segura de Tenant (`apps/tenants/shortcuts.py`)
 
 ```python
-def get_object_or_404_for_tenant[ModelT: models.Model](
+def get_object_or_404_scoped[ModelT: models.Model](
     model_cls: type[ModelT],
-    company: "Company",
     uuid: UUID | str,
     *,
     select_related: list[str] | None = None,
@@ -161,11 +160,15 @@ def get_object_or_404_for_tenant[ModelT: models.Model](
     detail: str | None = None,
     code: str = "not_found_or_denied",
 ) -> ModelT:
-    try:
-        queryset = _build_tenant_queryset(model_cls, company, select_related=select_related, prefetch_related=prefetch_related)
-        return queryset.get(uuid=uuid)
-    except (ObjectDoesNotExist, ValueError, ValidationError) as e:
-        raise ObjectNotFoundError(detail=_get_not_found_detail(model_cls, detail), code=code) from e
+    return _get_scoped_by_lookup(
+        model_cls,
+        lookup_field="uuid",
+        lookup_value=uuid,
+        select_related=select_related,
+        prefetch_related=prefetch_related,
+        detail=detail,
+        code=code,
+    )
 ```
 
 #### E. Validador de Tamanho de Uploads (`MaxFileSizeValidator`)
@@ -190,12 +193,12 @@ class MaxFileSizeValidator:
 
 ## 5. Integrações & Interfaces Públicas (ADR-031)
 
-A fundação Core expõe os utilitários e contratos estruturais consumidos obrigatoriamente por todos os demais 9 Bounded Contexts:
-- `apps.core.shortcuts.get_object_or_404_for_tenant`: Busca defensiva com escopo de tenant e 404 semântico.
-- `apps.core.tenant.validate_tenant_ownership`: Guard de integridade para serviços que orquestram agregados de múltiplos módulos.
+A fundação Core expõe os utilitários e contratos estruturais consumidos por todos os demais Bounded Contexts:
+- `apps.core.models.BaseModel`: Raiz de persistência com chaves híbridas e `full_clean()` automático.
 - `apps.core.mixins.WeddingOwnedMixin`: Validador de integridade vertical e horizontal em models vinculados a casamentos.
 - `apps.core.validators.MaxFileSizeValidator`: Validador de limite de anexos para storage.
 - `apps.core.exceptions.ApplicationError`: Raiz hierárquica para exceções de domínio padronizadas.
+- Os utilitários de isolamento de tenant (`get_object_or_404_scoped`, `resolve_tenant_resource`, `validate_current_tenant_ownership`) são expostos por `apps.tenants.shortcuts`.
 
 ---
 

@@ -37,7 +37,7 @@ def on_wedding_canceled_task(company_id: int | str, wedding_uuid: str) -> None:
         return
 
     with transaction.atomic(), tenant_context(company):
-        wedding = Wedding.objects.for_tenant(company).filter(uuid=wedding_uuid).first()
+        wedding = Wedding.objects.filter(uuid=wedding_uuid).first()
         if not wedding:
             logger.warning(
                 "Casamento %s não encontrado para empresa %s na task de cancelamento.",
@@ -79,7 +79,7 @@ def on_wedding_activated_task(
         return
 
     with transaction.atomic(), tenant_context(company):
-        wedding = Wedding.objects.for_tenant(company).filter(uuid=wedding_uuid).first()
+        wedding = Wedding.objects.filter(uuid=wedding_uuid).first()
         if not wedding:
             logger.warning(
                 "Casamento %s não encontrado para empresa %s na task de ativação.",

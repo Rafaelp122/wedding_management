@@ -56,8 +56,8 @@ A_{\text{irmãos}} = \sum_{k \ne i} A_k
 
 ```mermaid
 graph TD
-    A["Início: BudgetCategoryService.create / update"] --> B["1. Validar Tenant & Ownership (ADR-009)"]
-    B --> C["2. Obter lock no Orçamento Mestre:<br/>Budget.objects.for_tenant(company).select_for_update().get(pk=budget.pk)"]
+    A["Início: BudgetCategoryService.create / update"] --> B["1. Validar Tenant Ativo & Ownership (ADR-016)"]
+    B --> C["2. Obter lock no Orçamento Mestre:<br/>Budget.objects.select_for_update().get(pk=budget.pk)"]
     C --> D["3. Executar full_clean() da Categoria"]
     D --> E["4. Agregar soma dos irmãos:<br/>BudgetCategory.objects.exclude(pk).aggregate(Sum('allocated_budget'))"]
     E --> F{"Soma Irmãos + Categoria Atual > budget.total_estimated?"}
@@ -91,7 +91,7 @@ A orquestração transacional reside em [`apps/finances/services/budget_category
 
 ```python
 # Exemplo canônico de trava pessimista e validação de teto:
-budget = Budget.objects.for_tenant(company).select_for_update().get(pk=budget.pk)
+budget = Budget.objects.select_for_update().get(pk=budget.pk)
 
 current_allocated = (
     budget.categories.exclude(pk=category.pk).aggregate(

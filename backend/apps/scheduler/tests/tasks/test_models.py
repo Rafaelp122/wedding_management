@@ -3,10 +3,18 @@ from typing import Any, cast
 
 import pytest
 
+from apps.core.exceptions import ObjectNotFoundError
 from apps.scheduler.models import Task
 from apps.scheduler.tests.factories import TaskFactory as _TaskFactory
+from apps.tenants.context import tenant_context
+from apps.tenants.models import Company
+from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
+
+
+def CompanyFactory(*args: Any, **kwargs: Any) -> Company:
+    return cast(Company, _CompanyFactory(*args, **kwargs))
 
 
 def TaskFactory(*args: Any, **kwargs: Any) -> Task:
@@ -59,7 +67,8 @@ class TestTaskModelMetadata:
             due_date=today + timedelta(days=5),
         )
 
-        tasks = list(Task.objects.for_tenant(user.company))
+        with tenant_context(user.company):
+            tasks = list(Task.objects.all())
         # Pendentes primeiro, ordenados por due_date
         assert tasks[0] == t_pending_soon
         assert tasks[1] == t_pending_late
@@ -186,10 +195,10 @@ class TestTimelineCompressionSelector:
         today = date.today()
         wedding = WeddingFactory(user_context=user, date=today + timedelta(days=45))
 
-        diag = get_wedding_timeline_compression_selector(
-            company=user.company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(user.company):
+            diag = get_wedding_timeline_compression_selector(
+                wedding_uuid=wedding.uuid,
+            )
         assert diag["is_timeline_compressed"] is True
         assert diag["days_until_wedding"] == 45
         assert "Atenção: Cronograma comprimido" in diag["compressed_timeline_message"]
@@ -200,10 +209,25 @@ class TestTimelineCompressionSelector:
         today = date.today()
         wedding = WeddingFactory(user_context=user, date=today + timedelta(days=180))
 
-        diag = get_wedding_timeline_compression_selector(
-            company=user.company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(user.company):
+            diag = get_wedding_timeline_compression_selector(
+                wedding_uuid=wedding.uuid,
+            )
         assert diag["is_timeline_compressed"] is False
         assert diag["days_until_wedding"] == 180
         assert diag["compressed_timeline_message"] is None
+
+    def test_timeline_compression_isolation_and_fail_closed(self, user: Any) -> None:
+        from apps.scheduler.selectors import get_wedding_timeline_compression_selector
+
+        wedding = WeddingFactory(
+            user_context=user, date=date.today() + timedelta(days=45)
+        )
+        other_company = CompanyFactory()
+
+        with pytest.raises(ObjectNotFoundError):
+            get_wedding_timeline_compression_selector(wedding_uuid=wedding.uuid)
+
+        with tenant_context(other_company):
+            with pytest.raises(ObjectNotFoundError):
+                get_wedding_timeline_compression_selector(wedding_uuid=wedding.uuid)

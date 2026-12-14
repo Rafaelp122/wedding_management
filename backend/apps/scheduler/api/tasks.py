@@ -23,11 +23,7 @@ def list_tasks(
     """
     Lista tarefas e checklist.
     """
-    user = request.user
-    return task_list_selector(
-        company=user.company,
-        wedding_id=wedding_id,
-    )
+    return task_list_selector(wedding_id=wedding_id)
 
 
 @tasks_router.post(
@@ -39,9 +35,8 @@ def create_task(request: AuthRequest, payload: TaskIn) -> tuple[int, Task]:
     """
     Cria uma nova tarefa no checklist.
     """
-    user = request.user
-    created = TaskService.create(user.company, payload)
-    return 201, task_get_selector(company=user.company, uuid=created.uuid)
+    created = TaskService.create(payload)
+    return 201, task_get_selector(uuid=created.uuid)
 
 
 @tasks_router.patch(
@@ -53,10 +48,9 @@ def update_task(request: AuthRequest, uuid: UUID4, payload: TaskPatchIn) -> Task
     """
     Atualiza uma tarefa (incluindo marcação de conclusão se `is_completed` for passado).
     """
-    user = request.user
-    instance = task_get_selector(company=user.company, uuid=uuid)
-    updated = TaskService.update(user.company, instance, payload)
-    return task_get_selector(company=user.company, uuid=updated.uuid)
+    instance = task_get_selector(uuid=uuid)
+    updated = TaskService.update(instance, payload)
+    return task_get_selector(uuid=updated.uuid)
 
 
 @tasks_router.post(
@@ -68,10 +62,9 @@ def complete_task(request: AuthRequest, uuid: UUID4) -> Task:
     """
     Marca uma tarefa do checklist como concluída.
     """
-    user = request.user
-    instance = task_get_selector(company=user.company, uuid=uuid)
-    completed = TaskService.complete(user.company, instance)
-    return task_get_selector(company=user.company, uuid=completed.uuid)
+    instance = task_get_selector(uuid=uuid)
+    completed = TaskService.complete(instance)
+    return task_get_selector(uuid=completed.uuid)
 
 
 @tasks_router.post(
@@ -83,10 +76,9 @@ def reopen_task(request: AuthRequest, uuid: UUID4) -> Task:
     """
     Reabre uma tarefa concluída do checklist.
     """
-    user = request.user
-    instance = task_get_selector(company=user.company, uuid=uuid)
-    reopened = TaskService.reopen(user.company, instance)
-    return task_get_selector(company=user.company, uuid=reopened.uuid)
+    instance = task_get_selector(uuid=uuid)
+    reopened = TaskService.reopen(instance)
+    return task_get_selector(uuid=reopened.uuid)
 
 
 @tasks_router.delete(
@@ -98,7 +90,6 @@ def delete_task(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
     """
     Remove uma tarefa permanentemente.
     """
-    user = request.user
-    instance = task_get_selector(company=user.company, uuid=uuid)
-    TaskService.delete(user.company, instance)
+    instance = task_get_selector(uuid=uuid)
+    TaskService.delete(instance)
     return 204, None

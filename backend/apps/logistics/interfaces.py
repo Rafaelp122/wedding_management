@@ -5,17 +5,12 @@ Centraliza operações síncronas invocadas por outros contextos (ex: finances, 
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
-
-
-if TYPE_CHECKING:
-    from apps.tenants.models import Company
 
 
 def create_item_for_contract(
     *,
-    company: Company,
     payload: Any,
     contract_uuid: UUID | str | None = None,
     wedding_uuid: UUID | str | None = None,
@@ -50,7 +45,7 @@ def create_item_for_contract(
         contract=c_uuid,
         wedding=w_uuid,
     )
-    return ItemService.create(company=company, payload=item_in)
+    return ItemService.create(payload=item_in)
 
 
 __all__ = [

@@ -82,12 +82,11 @@ from apps.contracts.models import Contract
 from apps.tenants.models import Company
 
 def contract_list_selector(
-    company: Company,
     wedding_id: UUID4 | None = None,
     status: str | None = None,
 ) -> QuerySet[Contract]:
     """Retorna queryset chainable de contratos com select_related para fornecedor e casamento."""
-    qs = Contract.objects.for_tenant(company).select_related("supplier", "wedding")
+    qs = Contract.objects.select_related("supplier", "wedding")
     if wedding_id:
         qs = qs.filter(wedding__uuid=wedding_id)
     if status:

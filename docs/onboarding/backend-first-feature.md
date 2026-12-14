@@ -11,9 +11,9 @@ No **Wedding Management System**, o desenvolvimento de funcionalidades no backen
 
 1. **Nível 1 (Borda / Schemas):** Schemas Pydantic v2 sanitizam a entrada (`str_strip_whitespace=True`) e definem contratos DTO puros.
 2. **Nível 2 (Domínio / Rich Models):** Entidades herdam de `TenantModel` e mixins, encapsulam suas regras em métodos semânticos e validam invariantes locais em `clean()`.
-3. **Nível 3 (Orquestração / Service Layer):** Mutam o banco sob `@transaction.atomic`, resolvem dependências com `resolve_tenant_resource` e executam `instance.save(update_fields=[...])`.
-4. **Projeção de Leitura (Query Selectors):** Consultas `GET` e reidratação pós-mutação utilizam funções puras em `selectors/` baseadas em `objects.for_tenant(company)`.
-5. **Transporte HTTP (Routers):** Endpoints Django Ninja injetam `request.user.company`, delegam para a Service Layer e retornam via **Read-After-Write**.
+3. **Nível 3 (Orquestração / Service Layer):** Mutam o banco sob `@transaction.atomic`, resolvem dependências com `resolve_tenant_resource` (`apps.tenants.shortcuts`) e executam `instance.save(update_fields=[...])`.
+4. **Projeção de Leitura (Query Selectors):** Consultas `GET` e reidratação pós-mutação utilizam funções puras em `selectors/` baseadas em `Model.objects.*` sob `tenant_context` implícito.
+5. **Transporte HTTP (Routers):** Endpoints Django Ninja autenticados ativam `tenant_context` via `TenantJWTAuth`, delegam para a Service Layer e retornam via **Read-After-Write**.
 6. **Frontend Sync:** Um único comando (`just sync-api`) gera automaticamente a tipagem TypeScript, esquemas Zod e hooks TanStack Query.
 
 Neste tutorial, você construirá uma feature completa de anotações de casamento (**`Note`**), do modelo ao contrato gerado.
@@ -108,16 +108,15 @@ class NoteOut(Schema):
 
 ### Passo 3: Implementar a Service Layer (`services/note_service.py`)
 
-A Service Layer orquestra o caso de uso, delimita a transação atômica e garante o isolamento multi-tenant:
+A Service Layer orquestra o caso de uso, delimita a transação atômica e garante o isolamento multi-tenant implícito:
 
 ```python
 # apps/weddings/services/note_service.py
 import structlog
 from django.db import transaction
 
-from apps.core.shortcuts import resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
-from apps.tenants.models import Company
+from apps.tenants.context import require_current_tenant_id
+from apps.tenants.shortcuts import resolve_tenant_resource, validate_current_tenant_ownership
 from apps.weddings.models import Note, Wedding
 from apps.weddings.schemas.notes import NoteIn, NotePatchIn
 
@@ -129,26 +128,18 @@ class NoteService:
 
     @classmethod
     @transaction.atomic
-    def create(cls, *, company: Company, payload: NoteIn) -> Note:
-        """Cria uma nova anotação vinculada ao casamento do tenant.
+    def create(cls, *, payload: NoteIn) -> Note:
+        """Cria uma nova anotação vinculada ao casamento do tenant ativo."""
+        tenant_id = require_current_tenant_id()
 
-        Args:
-            company: Tenant proprietário.
-            payload: Dados sanitizados de entrada.
-
-        Returns:
-            Instância persistida da anotação.
-        """
-        # Resolve e valida que o casamento pertence à mesma empresa (prevenção de IDOR)
+        # Resolve e valida que o casamento pertence ao tenant ativo (prevenção de IDOR)
         wedding = resolve_tenant_resource(
             Wedding,
-            company=company,
-            resource_input=payload.wedding_uuid,
+            payload.wedding_uuid,
             detail="Casamento não encontrado ou acesso negado.",
         )
 
         note = Note(
-            company=company,
             wedding=wedding,
             title=payload.title,
             content=payload.content,
@@ -158,7 +149,7 @@ class NoteService:
 
         logger.info(
             "note_created",
-            company_id=str(company.id),
+            company_id=str(tenant_id),
             wedding_id=str(wedding.id),
             note_uuid=str(note.uuid),
         )
@@ -169,21 +160,11 @@ class NoteService:
     def update(
         cls,
         *,
-        company: Company,
         instance: Note,
         payload: NotePatchIn,
     ) -> Note:
-        """Atualiza campos pontuais com mutação cirúrgica.
-
-        Args:
-            company: Tenant proprietário.
-            instance: Instância pré-carregada pelo selector.
-            payload: Campos a atualizar.
-
-        Returns:
-            Instância atualizada.
-        """
-        validate_tenant_ownership(company, instance)
+        """Atualiza campos pontuais com mutação cirúrgica."""
+        validate_current_tenant_ownership(instance)
 
         update_fields: list[str] = ["updated_at"]
         data = payload.model_dump(exclude_unset=True)
@@ -204,37 +185,33 @@ Toda leitura deve residir em `selectors/`, mantendo queries otimizadas e encapsu
 
 ```python
 # apps/weddings/selectors/note_selectors.py
-from typing import cast
 from uuid import UUID
 
-from django.core.exceptions import ValidationError
 from django.db.models import QuerySet
 
-from apps.core.exceptions import ObjectNotFoundError
-from apps.tenants.models import Company
+from apps.tenants.shortcuts import get_object_or_404_scoped
 from apps.weddings.models import Note
 
 
 def note_list_selector(
     *,
-    company: Company,
     wedding_uuid: UUID | str | None = None,
 ) -> QuerySet[Note]:
-    """Retorna QuerySet lazy de anotações do tenant."""
-    qs = Note.objects.for_tenant(company).select_related("wedding")
+    """Retorna QuerySet lazy de anotações do tenant ativo."""
+    qs = Note.objects.select_related("wedding")
     if wedding_uuid:
-        qs = qs.filter(wedding__uuid=wedding_uuid)
+        qs = qs.for_wedding(wedding_uuid)
     return qs
 
 
-def note_get_selector(*, company: Company, uuid: UUID | str) -> Note:
-    """Busca anotação específica do tenant com reidratação segura."""
-    try:
-        return note_list_selector(company=company).get(uuid=uuid)
-    except (Note.DoesNotExist, ValueError, ValidationError) as exc:
-        raise ObjectNotFoundError(
-            detail="Anotação não encontrada ou acesso negado."
-        ) from exc
+def note_get_selector(*, uuid: UUID | str) -> Note:
+    """Busca anotação específica do tenant ativo com reidratação segura."""
+    return get_object_or_404_scoped(
+        Note,
+        uuid,
+        select_related=["wedding"],
+        detail="Anotação não encontrada ou acesso negado.",
+    )
 ```
 
 ---
@@ -267,7 +244,7 @@ notes_router = Router(tags=["Notes"])
 @paginate
 def list_notes(request: AuthRequest, wedding_uuid: UUID4 | None = None):
     """Lista anotações com paginação e filtro por casamento."""
-    return note_list_selector(company=request.user.company, wedding_uuid=wedding_uuid)
+    return note_list_selector(wedding_uuid=wedding_uuid)
 
 
 @notes_router.get(
@@ -277,7 +254,7 @@ def list_notes(request: AuthRequest, wedding_uuid: UUID4 | None = None):
 )
 def get_note(request: AuthRequest, uuid: UUID4) -> Note:
     """Lê uma anotação específica pelo identificador público."""
-    return note_get_selector(company=request.user.company, uuid=uuid)
+    return note_get_selector(uuid=uuid)
 
 
 @notes_router.post(
@@ -287,9 +264,8 @@ def get_note(request: AuthRequest, uuid: UUID4) -> Note:
 )
 def create_note(request: AuthRequest, payload: NoteIn) -> tuple[int, Note]:
     """Cria anotação e reidrata via Read-After-Write."""
-    company = request.user.company
-    note = NoteService.create(company=company, payload=payload)
-    return 201, note_get_selector(company=company, uuid=note.uuid)
+    note = NoteService.create(payload=payload)
+    return 201, note_get_selector(uuid=note.uuid)
 
 
 @notes_router.patch(
@@ -303,10 +279,9 @@ def update_note(
     payload: NotePatchIn,
 ) -> Note:
     """Atualiza anotação cirurgicamente e reidrata via Read-After-Write."""
-    company = request.user.company
-    instance = note_get_selector(company=company, uuid=uuid)
-    NoteService.update(company=company, instance=instance, payload=payload)
-    return note_get_selector(company=company, uuid=uuid)
+    instance = note_get_selector(uuid=uuid)
+    NoteService.update(instance=instance, payload=payload)
+    return note_get_selector(uuid=uuid)
 ```
 
 > [!TIP]
@@ -322,9 +297,11 @@ Use **sempre** factories de teste (`apps/*/tests/factories.py`) — o uso de `.o
 # apps/weddings/tests/notes/test_services.py
 import pytest
 from apps.core.exceptions import ObjectNotFoundError
+from apps.tenants.context import tenant_context
+from apps.tenants.tests.factories import CompanyFactory
 from apps.weddings.schemas.notes import NoteIn
 from apps.weddings.services.note_service import NoteService
-from apps.weddings.tests.factories import CompanyFactory, WeddingFactory
+from apps.weddings.tests.factories import WeddingFactory
 
 
 @pytest.mark.django_db
@@ -338,7 +315,8 @@ class TestNoteService:
             content="Fotógrafo, Buffet e DJ contratados.",
         )
 
-        note = NoteService.create(company=company, payload=payload)
+        with tenant_context(company):
+            note = NoteService.create(payload=payload)
 
         assert note.id is not None
         assert note.title == "Lista de Fornecedores"
@@ -356,8 +334,9 @@ class TestNoteService:
             content="Tentativa de associar ao casamento de outra empresa.",
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            NoteService.create(company=company_a, payload=payload)
+        with tenant_context(company_a):
+            with pytest.raises(ObjectNotFoundError):
+                NoteService.create(payload=payload)
 ```
 
 ---
@@ -405,7 +384,7 @@ export function WeddingNotes({ weddingUuid }: { weddingUuid: string }) {
 - [ ] **Modelo:** Herdando de `TenantModel` com métodos semânticos e `clean()` sem dirty tracking.
 - [ ] **Schemas:** Pydantic v2 com `model_config = {"extra": "ignore", "str_strip_whitespace": True}`.
 - [ ] **Service:** `@transaction.atomic`, `resolve_tenant_resource` e `save(update_fields=[...])`.
-- [ ] **Selector:** Filtro via `for_tenant(company)` e retorno de lazy QuerySet ou 404 tipado.
+- [ ] **Selector:** Isolamento via `tenant_context` (`Model.objects.*` / `get_object_or_404_scoped`), retorno de lazy QuerySet ou 404 tipado.
 - [ ] **Router:** Endpoints com `operation_id` explícito e retorno em **Read-After-Write**.
 - [ ] **Testes:** 100% de cobertura com factories (zero `.objects.create()`).
 - [ ] **Contrato:** `just sync-api` executado e hooks gerados no frontend.

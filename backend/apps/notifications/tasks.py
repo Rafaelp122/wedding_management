@@ -82,7 +82,6 @@ def dispatch_async_notification_task(
             return
 
         NotificationService.create_notification(
-            company=company,
             user=user,
             title=title,
             message=message,

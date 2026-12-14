@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from apps.finances.models.budget_category import BudgetCategory
     from apps.finances.models.expense import Expense
     from apps.finances.models.installment import Installment  # noqa: F401
-    from apps.tenants.models import Company
     from apps.weddings.models import Wedding
 
 
@@ -64,9 +63,6 @@ class BudgetManager(TenantManager["Budget"]):
 
     def get_queryset(self) -> BudgetQuerySet:
         return cast(BudgetQuerySet, super().get_queryset())
-
-    def for_tenant(self, company: Company) -> BudgetQuerySet:
-        return cast(BudgetQuerySet, super().for_tenant(company))
 
     def with_total_spent(self) -> BudgetQuerySet:
         """Anota cada orçamento com o total geral pago."""
@@ -124,9 +120,6 @@ class BudgetCategoryManager(TenantManager["BudgetCategory"]):
 
     def get_queryset(self) -> BudgetCategoryQuerySet:
         return cast(BudgetCategoryQuerySet, super().get_queryset())
-
-    def for_tenant(self, company: Company) -> BudgetCategoryQuerySet:
-        return cast(BudgetCategoryQuerySet, super().for_tenant(company))
 
     def with_total_spent(self) -> BudgetCategoryQuerySet:
         """Anota cada categoria com o total pago (soma de parcelas PAID)."""
@@ -220,9 +213,6 @@ class ExpenseManager(TenantManager["Expense"]):
 
     def get_queryset(self) -> ExpenseQuerySet:
         return cast(ExpenseQuerySet, super().get_queryset())
-
-    def for_tenant(self, company: Company) -> ExpenseQuerySet:
-        return cast(ExpenseQuerySet, super().for_tenant(company))
 
     def with_details(self) -> ExpenseQuerySet:
         """Anota cada despesa com contagem de parcelas e valores totais."""
@@ -318,9 +308,6 @@ class InstallmentManager(TenantManager["Installment"]):
 
     def get_queryset(self) -> InstallmentQuerySet:
         return cast(InstallmentQuerySet, super().get_queryset())
-
-    def for_tenant(self, company: Company) -> InstallmentQuerySet:
-        return cast(InstallmentQuerySet, super().for_tenant(company))
 
     def pending(self) -> InstallmentQuerySet:
         """Filtra parcelas com status pendente (PENDING)."""

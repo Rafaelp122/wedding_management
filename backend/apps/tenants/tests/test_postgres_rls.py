@@ -24,6 +24,13 @@ from pytest_django import DjangoDbBlocker
 
 from apps.clients.models import Client
 from apps.clients.tests.factories import ClientFactory
+from apps.contracts.models import Contract, ContractAddendum
+from apps.contracts.tests.factories import (
+    ContractAddendumFactory,
+    SupplierContractFactory,
+    SupplierFactory,
+)
+from apps.finances.interfaces import add_expense_adjustment_from_addendum
 from apps.finances.models import Budget, BudgetCategory, Expense, Installment
 from apps.finances.services.installment_service import InstallmentService
 from apps.finances.tests.factories import (
@@ -33,9 +40,10 @@ from apps.finances.tests.factories import (
     InstallmentFactory,
 )
 from apps.notifications.models import Notification, NotificationType
-from apps.scheduler.models import Task
+from apps.scheduler.models import Event, Task
 from apps.scheduler.services.tasks import TaskService
 from apps.scheduler.tests.factories import TaskFactory
+from apps.suppliers.models import Supplier
 from apps.tenants.context import (
     get_current_tenant_id,
     is_tenant_bypass_active,
@@ -444,28 +452,28 @@ class TestPostgresRLSPoliciesAndIsolation:
 
         with tenant_context(company_a):
             assert (
-                Notification.objects.for_tenant(company_a)
-                .filter(type=NotificationType.OVERDUE_INSTALLMENT)
-                .count()
+                Notification.objects.filter(
+                    type=NotificationType.OVERDUE_INSTALLMENT
+                ).count()
                 == 1
             )
             assert (
-                Notification.objects.for_tenant(company_a)
-                .filter(type=NotificationType.CHECKLIST_ITEM_OVERDUE)
-                .count()
+                Notification.objects.filter(
+                    type=NotificationType.CHECKLIST_ITEM_OVERDUE
+                ).count()
                 == 1
             )
         with tenant_context(company_b):
             assert (
-                Notification.objects.for_tenant(company_b)
-                .filter(type=NotificationType.OVERDUE_INSTALLMENT)
-                .count()
+                Notification.objects.filter(
+                    type=NotificationType.OVERDUE_INSTALLMENT
+                ).count()
                 == 1
             )
             assert (
-                Notification.objects.for_tenant(company_b)
-                .filter(type=NotificationType.CHECKLIST_ITEM_OVERDUE)
-                .count()
+                Notification.objects.filter(
+                    type=NotificationType.CHECKLIST_ITEM_OVERDUE
+                ).count()
                 == 1
             )
 
@@ -610,4 +618,162 @@ class TestPostgresRLSPersistentConnection:
                         if company_ids:
                             Company.objects.filter(id__in=company_ids).delete()
                 connection.settings_dict["CONN_MAX_AGE"] = orig_conn_max_age
+                connection.close()
+
+    @pytest.mark.postgres_rls
+    def test_add_expense_adjustment_from_addendum_on_commit_inserts_event_under_rls(
+        self,
+        django_db_setup: None,
+        django_db_blocker: DjangoDbBlocker,
+    ) -> None:
+        """on_commit de aditivo reabre transação e insere Event sob FORCE RLS sem vazar."""
+        with django_db_blocker.unblock():
+            company_a: Company | None = None
+            company_b: Company | None = None
+            user_a: User | None = None
+            user_b: User | None = None
+
+            try:
+                connection.close()
+                connection.ensure_connection()
+                assert connection.in_atomic_block is False
+
+                company_a = cast(Company, CompanyFactory())
+                company_b = cast(Company, CompanyFactory())
+                user_a = cast(User, UserFactory(company=company_a, is_active=True))
+                user_b = cast(User, UserFactory(company=company_b, is_active=True))
+                today = timezone.localdate()
+
+                with transaction.atomic(), tenant_context(company_a):
+                    wedding_a = cast(Wedding, WeddingFactory(user_context=user_a))
+                    supplier_a = cast(Supplier, SupplierFactory(company=company_a))
+                    contract_a = cast(
+                        Contract,
+                        SupplierContractFactory(
+                            company=company_a,
+                            wedding=wedding_a,
+                            supplier=supplier_a,
+                            total_amount=Decimal("2000.00"),
+                        ),
+                    )
+                    budget_a = cast(
+                        Budget,
+                        BudgetFactory(
+                            company=company_a,
+                            wedding=wedding_a,
+                            total_estimated=Decimal("10000.00"),
+                        ),
+                    )
+                    category_a = cast(
+                        BudgetCategory,
+                        BudgetCategoryFactory(
+                            company=company_a,
+                            wedding=wedding_a,
+                            budget=budget_a,
+                            allocated_budget=Decimal("5000.00"),
+                        ),
+                    )
+                    expense_a = cast(
+                        Expense,
+                        ExpenseFactory(
+                            company=company_a,
+                            wedding=wedding_a,
+                            category=category_a,
+                            contract=contract_a,
+                            actual_amount=Decimal("2000.00"),
+                            estimated_amount=Decimal("2000.00"),
+                        ),
+                    )
+                    due_1 = today + dt.timedelta(days=15)
+                    InstallmentFactory(
+                        company=company_a,
+                        wedding=wedding_a,
+                        expense=expense_a,
+                        installment_number=1,
+                        amount=Decimal("2000.00"),
+                        due_date=due_1,
+                        status=Installment.StatusChoices.PENDING,
+                    )
+                    ContractAddendumFactory(
+                        company=company_a,
+                        wedding=wedding_a,
+                        contract=contract_a,
+                        amount=Decimal("500.00"),
+                        status=ContractAddendum.StatusChoices.SIGNED,
+                        signed_date=today,
+                    )
+
+                with transaction.atomic(), tenant_context(company_b):
+                    WeddingFactory(user_context=user_b)
+
+                with override_settings(TENANCY_FAIL_CLOSED=True):
+                    with transaction.atomic(), tenant_context(company_a):
+                        updated = add_expense_adjustment_from_addendum(
+                            contract_uuid=contract_a.uuid,
+                            addendum_amount=Decimal("500.00"),
+                        )
+
+                    assert updated is not None
+                    assert updated.actual_amount == Decimal("2500.00")
+                    assert get_current_tenant_id() is None
+                    assert _fetch_current_guc("app.current_tenant_id") in (None, "")
+
+                    with connection.cursor() as cursor:
+                        cursor.execute("SELECT COUNT(*) FROM scheduler_event")
+                        row = cursor.fetchone()
+                        assert row is not None and int(row[0]) == 0
+
+                    with transaction.atomic(), tenant_context(company_a):
+                        adj_installment = Installment.objects.get(
+                            expense=expense_a,
+                            installment_number=2,
+                        )
+                        events_a = list(
+                            Event.objects.filter(
+                                wedding=wedding_a,
+                                event_type=Event.TypeChoices.PAYMENT,
+                                source_installment=adj_installment,
+                            )
+                        )
+                        assert len(events_a) == 1
+                        assert events_a[0].company_id == company_a.id
+                        with connection.cursor() as cursor:
+                            cursor.execute(
+                                "SELECT COUNT(*) FROM scheduler_event WHERE id = %s",
+                                [events_a[0].id],
+                            )
+                            row = cursor.fetchone()
+                            assert row is not None and int(row[0]) == 1
+
+                    with transaction.atomic(), tenant_context(company_b):
+                        assert Event.objects.filter(pk=events_a[0].pk).count() == 0
+                        with connection.cursor() as cursor:
+                            cursor.execute(
+                                "SELECT COUNT(*) FROM scheduler_event WHERE id = %s",
+                                [events_a[0].id],
+                            )
+                            row = cursor.fetchone()
+                            assert row is not None and int(row[0]) == 0
+            finally:
+                company_ids = [c.id for c in (company_a, company_b) if c is not None]
+                user_ids = [u.id for u in (user_a, user_b) if u is not None]
+                with transaction.atomic(), tenant_bypass():
+                    if company_ids:
+                        Event.unscoped.filter(company_id__in=company_ids).delete()
+                        Installment.unscoped.filter(company_id__in=company_ids).delete()
+                        Expense.unscoped.filter(company_id__in=company_ids).delete()
+                        BudgetCategory.unscoped.filter(
+                            company_id__in=company_ids
+                        ).delete()
+                        Budget.unscoped.filter(company_id__in=company_ids).delete()
+                        ContractAddendum.unscoped.filter(
+                            company_id__in=company_ids
+                        ).delete()
+                        Contract.unscoped.filter(company_id__in=company_ids).delete()
+                        Supplier.unscoped.filter(company_id__in=company_ids).delete()
+                        Wedding.unscoped.filter(company_id__in=company_ids).delete()
+                    if user_ids:
+                        User.objects.filter(id__in=user_ids).delete()
+                    if company_ids:
+                        Company.objects.filter(id__in=company_ids).delete()
                 connection.close()

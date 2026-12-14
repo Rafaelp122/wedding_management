@@ -118,22 +118,21 @@ flowchart TD
 #### A. Seletor do Painel de Operações (`dashboard_operations_selector`)
 
 ```python
-def dashboard_operations_selector(*, company: Company) -> dict[str, Any]:
+def dashboard_operations_selector() -> dict[str, Any]:
     today = timezone.localdate()
 
     # Top 5 casamentos futuros
     upcoming_weddings = (
-        Wedding.objects.for_tenant(company)
-        .filter(date__gte=today)
+        Wedding.objects.filter(date__gte=today)
         .exclude(status=Wedding.StatusChoices.CANCELED)
         .order_by("date")[:5]
     )
 
     # Top 5 tarefas urgentes com wedding_name projetado
-    urgent_tasks = TaskSummarySelector.urgent_tasks_list(company=company, limit=5)
+    urgent_tasks = TaskSummarySelector.urgent_tasks_list(limit=5)
 
     # Top 5 contratos pendentes com wedding_name e supplier_name
-    pending_contracts = ContractSummarySelector.pending_contracts_list(company=company, limit=5)
+    pending_contracts = ContractSummarySelector.pending_contracts_list(limit=5)
 
     return {
         "upcoming_weddings": upcoming_weddings,

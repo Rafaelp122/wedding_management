@@ -23,6 +23,7 @@ from apps.contracts.tests.factories import (
 )
 from apps.core.exceptions import AuthenticationFailedError
 from apps.core.services.social_auth.base import OAuthUserInfo
+from apps.finances.managers import BudgetQuerySet
 from apps.finances.models import Budget, Installment
 from apps.finances.tests.factories import (
     BudgetCategoryFactory,
@@ -289,7 +290,9 @@ class TestTenantContextAndScoping:
         assert get_current_tenant_id() is None
 
         annotated_budget: Any = (
-            Budget.objects.for_tenant(company).with_total_spent().get(pk=budget.pk)
+            cast(BudgetQuerySet, Budget.objects.for_tenant(company))
+            .with_total_spent()
+            .get(pk=budget.pk)
         )
         assert annotated_budget._total_allocated == Decimal("2000.00")
 
@@ -307,19 +310,22 @@ class TestTenantContextAndScoping:
         assert annotated_reporting_contract.expense_id == expense.uuid
         assert annotated_reporting_contract.total_paid == Decimal("600.00")
 
-        wedding_metric: Any = WeddingSummarySelector.list_weddings_with_metrics(
-            company=company
-        ).get(pk=wedding.pk)
-        assert wedding_metric.total_budget == Decimal("5000.00")
-        assert wedding_metric.overdue_installments == 1
-        assert wedding_metric.incomplete_tasks == 1
+        with tenant_context(company):
+            wedding_metric: Any = (
+                WeddingSummarySelector.list_weddings_with_metrics().get(pk=wedding.pk)
+            )
+            assert wedding_metric.total_budget == Decimal("5000.00")
+            assert wedding_metric.overdue_installments == 1
+            assert wedding_metric.incomplete_tasks == 1
 
-        critical_weddings = list(
-            WeddingSummarySelector.critical_weddings(company=company, today=today)
-        )
-        critical_wedding: Any = next(w for w in critical_weddings if w.pk == wedding.pk)
-        assert critical_wedding.overdue_tasks == 1
-        assert critical_wedding.overdue_installments == 1
+            critical_weddings = list(
+                WeddingSummarySelector.critical_weddings(today=today)
+            )
+            critical_wedding: Any = next(
+                w for w in critical_weddings if w.pk == wedding.pk
+            )
+            assert critical_wedding.overdue_tasks == 1
+            assert critical_wedding.overdue_installments == 1
 
     def test_require_current_tenant_id_raises_without_context_and_returns_active_id(
         self,

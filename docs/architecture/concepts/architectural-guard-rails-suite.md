@@ -61,7 +61,7 @@ flowchart TD
     AST_ENGINE -->|Valida @transaction.atomic| GATES
     RUNTIME_ENGINE -->|Valida operation_id & 401 shields| GATES
     SECURITY_ENGINE -->|Bloqueia passwords em outputs| GATES
-    TENANT_ENGINE -->|Força for_tenant em todos os modelos| GATES
+    TENANT_ENGINE -->|Impõe tenant_context, RLS & Allowlist| GATES
 ```
 
 ---

@@ -11,11 +11,13 @@ from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
 )
-from apps.core.shortcuts import resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
-from apps.logistics.models import Item
+from apps.logistics.models import SupplyItem
 from apps.logistics.schemas import ItemIn, ItemPatchIn
-from apps.tenants.models import Company
+from apps.tenants.context import require_current_tenant_id
+from apps.tenants.shortcuts import (
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 
 
 if TYPE_CHECKING:
@@ -32,11 +34,20 @@ class ItemService:
     """
 
     @staticmethod
+    def _validate_item_ownership(instance: SupplyItem) -> None:
+        """Valida se o item pertence ao tenant ativo no contexto."""
+        validate_current_tenant_ownership(
+            instance,
+            detail="Item de logística não encontrado ou acesso negado.",
+            code="item_not_found_or_denied",
+        )
+
+    @staticmethod
     def _resolve_wedding(
-        company: Company, wedding_input: UUID | str | Wedding | None
+        wedding_input: UUID | str | Wedding | None,
     ) -> Wedding | None:
         """
-        Resolve um casamento garantindo o isolamento multitenant.
+        Resolve um casamento garantindo o isolamento multitenant pelo contexto ativo.
 
         Aceita uma instância de Wedding, UUID ou string identificadora.
 
@@ -54,7 +65,6 @@ class ItemService:
             "Wedding | None",
             resolve_tenant_resource(
                 wedding_model,
-                company,
                 wedding_input,
                 detail="Casamento não encontrado ou acesso negado.",
                 code="wedding_not_found_or_denied",
@@ -63,10 +73,10 @@ class ItemService:
 
     @staticmethod
     def _resolve_contract(
-        company: Company, contract_input: UUID | str | Contract | None
+        contract_input: UUID | str | Contract | None,
     ) -> Contract | None:
         """
-        Resolve um contrato garantindo o isolamento multitenant.
+        Resolve um contrato garantindo o isolamento multitenant pelo contexto ativo.
 
         Aceita uma instância de Contract, UUID ou string identificadora.
 
@@ -84,7 +94,6 @@ class ItemService:
             "Contract | None",
             resolve_tenant_resource(
                 contract_model,
-                company,
                 contract_input,
                 detail="Contrato inválido ou acesso negado.",
                 code="contract_not_found_or_denied",
@@ -93,21 +102,23 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: ItemIn) -> Item:
+    def create(payload: ItemIn) -> SupplyItem:
         """
-        Cria um novo item de logística associado ao tenant.
+        Cria um novo item de logística associado ao tenant ativo.
 
         Garante que o item esteja vinculado a um casamento válido e,
         se houver contrato associado, valida a correspondência do
         casamento com o do contrato.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             DomainIntegrityError: Se o casamento do item não coincidir
                 com o casamento do contrato informado.
             BusinessRuleViolation: Se nem o casamento nem o contrato
                 forem informados.
         """
-        logger.info(f"Iniciando criação de Item para company_id={company.id}")
+        tenant_id = require_current_tenant_id()
+        logger.info(f"Iniciando criação de Item para company_id={tenant_id}")
 
         data = payload.model_dump(exclude_unset=True)
 
@@ -115,17 +126,17 @@ class ItemService:
 
         # 2. Tratamento de contrato
         contract_input = data.pop("contract", None)
-        contract = ItemService._resolve_contract(company, contract_input)
+        contract = ItemService._resolve_contract(contract_input)
 
         wedding: Wedding | None = None
         if contract:
             wedding = contract.wedding
             if wedding_input:
-                resolved_wedding = ItemService._resolve_wedding(company, wedding_input)
+                resolved_wedding = ItemService._resolve_wedding(wedding_input)
                 if resolved_wedding:
                     wedding = resolved_wedding
         else:
-            wedding = ItemService._resolve_wedding(company, wedding_input)
+            wedding = ItemService._resolve_wedding(wedding_input)
 
         # 3. Instanciação
         if wedding is None:
@@ -134,7 +145,7 @@ class ItemService:
                 code="item_missing_wedding",
             )
 
-        item = Item(company=company, wedding=wedding, contract=contract, **data)
+        item = SupplyItem(wedding=wedding, contract=contract, **data)
         try:
             item.save()
         except ValidationError as exc:
@@ -152,7 +163,7 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def update(company: Company, instance: Item, payload: ItemPatchIn) -> Item:
+    def update(instance: SupplyItem, payload: ItemPatchIn) -> SupplyItem:
         """
         Atualiza os dados de um item de logística existente.
 
@@ -164,14 +175,9 @@ class ItemService:
                 ao casamento do item.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         logger.info(
-            f"Atualizando Item uuid={instance.uuid} por company_id={company.id}"
+            f"Atualizando Item uuid={instance.uuid} por company_id={instance.company_id}"
         )
 
         updated_fields: set[str] = set()
@@ -180,7 +186,7 @@ class ItemService:
 
         if "contract" in data:
             contract_input = data.pop("contract")
-            contract = ItemService._resolve_contract(company, contract_input)
+            contract = ItemService._resolve_contract(contract_input)
             if contract:
                 instance.assign_contract(contract)
             else:
@@ -205,7 +211,7 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Item) -> None:
+    def delete(instance: SupplyItem) -> None:
         """
         Remove um item de logística do banco de dados.
 
@@ -214,25 +220,21 @@ class ItemService:
         Raises:
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
+        company_id = instance.company_id
         logger.info(
             f"Tentativa de deleção do Item uuid={instance.uuid} por "
-            f"company_id={company.id}"
+            f"company_id={company_id}"
         )
 
         instance.delete()
         logger.warning(
-            f"Item uuid={instance.uuid} DESTRUÍDO por company_id={company.id}"
+            f"Item uuid={instance.uuid} DESTRUÍDO por company_id={company_id}"
         )
 
     @staticmethod
     @transaction.atomic
-    def transition_status(company: Company, instance: Item, new_status: str) -> Item:
+    def transition_status(instance: SupplyItem, new_status: str) -> SupplyItem:
         """
         Realiza a transição do status de aquisição de um item.
 
@@ -243,12 +245,7 @@ class ItemService:
                 segundo as regras de validação do modelo.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         logger.info(
             f"Transição de status do Item uuid={instance.uuid}: "
             f"{instance.acquisition_status} -> {new_status}"
@@ -268,19 +265,14 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def start(company: Company, instance: Item) -> Item:
+    def start(instance: SupplyItem) -> SupplyItem:
         """Inicia a aquisição/execução do item, transitando para EM ANDAMENTO.
 
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.start()
         try:
             instance.save(update_fields=["acquisition_status", "updated_at"])
@@ -293,19 +285,14 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def complete(company: Company, instance: Item) -> Item:
+    def complete(instance: SupplyItem) -> SupplyItem:
         """Conclui a aquisição do item, transitando para CONCLUÍDO.
 
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.complete()
         try:
             instance.save(update_fields=["acquisition_status", "updated_at"])
@@ -318,19 +305,14 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def reopen(company: Company, instance: Item) -> Item:
+    def reopen(instance: SupplyItem) -> SupplyItem:
         """Reabre um item concluído, transitando de volta para EM ANDAMENTO.
 
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.reopen()
         try:
             instance.save(update_fields=["acquisition_status", "updated_at"])
@@ -343,19 +325,14 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def revert_to_pending(company: Company, instance: Item) -> Item:
+    def revert_to_pending(instance: SupplyItem) -> SupplyItem:
         """Reverte o item em andamento de volta para PENDENTE.
 
         Raises:
             BusinessRuleViolation: Se a transição for inválida.
             ObjectNotFoundError: Se o item não pertencer ao tenant.
         """
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.revert_to_pending()
         try:
             instance.save(update_fields=["acquisition_status", "updated_at"])
@@ -368,14 +345,9 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def discard(company: Company, instance: Item, reason: str) -> Item:
+    def discard(instance: SupplyItem, reason: str) -> SupplyItem:
         """Descarta o item do escopo registrando compulsoriamente a justificativa (RF-15)."""
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.discard(reason)
         instance.save(update_fields=["scope_status", "rejection_reason", "updated_at"])
         logger.info(f"Item uuid={instance.uuid} descartado com motivo: {reason}")
@@ -383,14 +355,9 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def include(company: Company, instance: Item) -> Item:
+    def include(instance: SupplyItem) -> SupplyItem:
         """Reintegra o item ao escopo aprovado do evento."""
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.include()
         instance.save(update_fields=["scope_status", "rejection_reason", "updated_at"])
         logger.info(f"Item uuid={instance.uuid} reintegrado ao escopo com sucesso.")
@@ -398,14 +365,9 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def deliver(company: Company, instance: Item) -> Item:
+    def deliver(instance: SupplyItem) -> SupplyItem:
         """Registra a conferência física e entrega do material no local (RF-15)."""
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.mark_as_delivered()
         instance.save(update_fields=["delivery_status", "updated_at"])
         logger.info(f"Item uuid={instance.uuid} marcado como entregue na portaria.")
@@ -413,14 +375,9 @@ class ItemService:
 
     @staticmethod
     @transaction.atomic
-    def mark_returned(company: Company, instance: Item) -> Item:
+    def mark_returned(instance: SupplyItem) -> SupplyItem:
         """Registra a devolução física do material após o evento."""
-        validate_tenant_ownership(
-            company,
-            instance,
-            detail="Item de logística não encontrado ou acesso negado.",
-            code="item_not_found_or_denied",
-        )
+        ItemService._validate_item_ownership(instance)
         instance.mark_as_returned()
         instance.save(update_fields=["delivery_status", "updated_at"])
         logger.info(f"Item uuid={instance.uuid} marcado como devolvido pós-evento.")

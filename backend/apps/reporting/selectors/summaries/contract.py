@@ -12,7 +12,6 @@ from apps.contracts.models import Contract
 if TYPE_CHECKING:
     from django.db.models import QuerySet
 
-    from apps.tenants.models import Company
     from apps.weddings.models import Wedding
 
 
@@ -22,28 +21,24 @@ class ContractSummarySelector:
     """
 
     @staticmethod
-    def pending_contracts_count(*, company: Company) -> int:
-        """Retorna a quantidade de contratos em rascunho ou pendentes do tenant."""
+    def pending_contracts_count() -> int:
+        """Retorna a quantidade de contratos em rascunho ou pendentes do tenant ativo."""
         return int(
-            Contract.objects.for_tenant(company)
-            .filter(
+            Contract.objects.filter(
                 status__in=[
                     Contract.StatusChoices.DRAFT,
                     Contract.StatusChoices.PENDING,
                 ]
-            )
-            .count()
+            ).count()
         )
 
     @staticmethod
-    def wedding_contract_stats(
-        *, company: Company, wedding: Wedding
-    ) -> tuple[int, int]:
+    def wedding_contract_stats(*, wedding: Wedding) -> tuple[int, int]:
         """Retorna as estatísticas de contratos assinados e totais de um casamento.
 
         Considera apenas contratos que não foram cancelados no cômputo total.
         """
-        contracts = Contract.objects.for_tenant(company).filter(wedding=wedding)
+        contracts = Contract.objects.filter(wedding=wedding)
         total = int(contracts.exclude(status=Contract.StatusChoices.CANCELED).count())
         signed = int(contracts.filter(status=Contract.StatusChoices.SIGNED).count())
         return signed, total
@@ -88,13 +83,11 @@ class ContractSummarySelector:
     @staticmethod
     def pending_contracts_detail(
         *,
-        company: Company,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """Retorna os Top N contratos pendentes ou em rascunho do tenant."""
+        """Retorna os Top N contratos pendentes ou em rascunho do tenant ativo."""
         contracts = (
-            Contract.objects.for_tenant(company)
-            .filter(
+            Contract.objects.filter(
                 status__in=[
                     Contract.StatusChoices.DRAFT,
                     Contract.StatusChoices.PENDING,

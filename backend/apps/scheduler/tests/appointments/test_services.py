@@ -3,6 +3,7 @@ from typing import Any, cast, no_type_check
 from uuid import uuid4
 
 import pytest
+from django.test import override_settings
 from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleViolation, ObjectNotFoundError
@@ -10,6 +11,8 @@ from apps.scheduler.models import Event
 from apps.scheduler.schemas import EventIn, EventPatchIn
 from apps.scheduler.services.events import EventService
 from apps.scheduler.tests.factories import EventFactory as _EventFactory
+from apps.tenants.context import tenant_context
+from apps.tenants.exceptions import TenantContextMissingError
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -44,14 +47,15 @@ class TestEventServiceCreate:
             "event_type": Event.TypeChoices.MEETING,
             "start_time": timezone.now() - timedelta(days=1),
         }
-        payload = data if use_dict else EventIn(**data)
+        payload: EventIn | dict[str, Any] = data if use_dict else EventIn(**data)
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.create(user.company, payload)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.create(payload)
 
-        assert exc_info.value.code == "event_start_time_in_past"
-        assert "não pode estar no passado" in exc_info.value.detail
-        assert Event.objects.for_tenant(user.company).count() == 0
+            assert exc_info.value.code == "event_start_time_in_past"
+            assert "não pode estar no passado" in exc_info.value.detail
+            assert Event.objects.count() == 0
 
     def test_create_event_success(self, user: Any) -> None:
         """Criação de evento vinculado ao casamento."""
@@ -65,7 +69,8 @@ class TestEventServiceCreate:
             "start_time": now + timedelta(days=30),
         }
 
-        event = EventService.create(user.company, EventIn(**data))
+        with tenant_context(user.company):
+            event = EventService.create(EventIn(**data))
 
         assert event.wedding == wedding
         assert event.title == "Prova de Vestido"
@@ -82,7 +87,8 @@ class TestEventServiceCreate:
             "start_time": timezone.now() + timedelta(days=15),
         }
 
-        event = EventService.create(user.company, data)
+        with tenant_context(user.company):
+            event = EventService.create(data)
         assert event.wedding == wedding
 
     def test_create_event_wedding_not_found(self, user: Any) -> None:
@@ -94,8 +100,9 @@ class TestEventServiceCreate:
             "start_time": timezone.now() + timedelta(days=1),
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            EventService.create(user.company, EventIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                EventService.create(EventIn(**data))
 
         assert "wedding_not_found_or_denied" in str(exc_info.value.code)
 
@@ -112,8 +119,9 @@ class TestEventServiceCreate:
             "start_time": timezone.now() + timedelta(days=1),
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            EventService.create(user_a.company, EventIn(**data))
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                EventService.create(EventIn(**data))
 
         assert "wedding_not_found_or_denied" in str(exc_info.value.code)
 
@@ -130,10 +138,25 @@ class TestEventServiceCreate:
             "start_time": timezone.now() + timedelta(days=1),
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            EventService.create(user_a.company, data)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                EventService.create(data)
 
         assert exc_info.value.code == "wedding_not_found_or_denied"
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_create_event_fails_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, create() falha ruidosamente."""
+        wedding = WeddingFactory(user_context=user)
+        payload = EventIn(
+            wedding=wedding.uuid,
+            title="Sem Contexto",
+            event_type=Event.TypeChoices.MEETING,
+            start_time=timezone.now() + timedelta(days=1),
+        )
+
+        with pytest.raises(TenantContextMissingError):
+            EventService.create(payload)
 
     def test_create_payment_event_blocked(self, user: Any) -> None:
         """BR-S01: Eventos PAYMENT não podem ser criados manualmente."""
@@ -146,11 +169,12 @@ class TestEventServiceCreate:
             "start_time": timezone.now() + timedelta(days=30),
         }
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.create(user.company, EventIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.create(EventIn(**data))
 
-        assert exc_info.value.code == "payment_event_readonly"
-        assert Event.objects.for_tenant(user.company).count() == 0
+            assert exc_info.value.code == "payment_event_readonly"
+            assert Event.objects.count() == 0
 
     def test_create_payment_event_internal_allowed(self, user: Any) -> None:
         """BR-S01: Chamadas internas (_caller_internal=True) podem criar PAYMENT."""
@@ -169,7 +193,8 @@ class TestEventServiceCreate:
             "start_time": start_time_today,
         }
 
-        event = EventService.create(user.company, data, _caller_internal=True)
+        with tenant_context(user.company):
+            event = EventService.create(data, _caller_internal=True)
 
         assert event.event_type == Event.TypeChoices.PAYMENT
         assert event.title == "Pagamento: Buffet - Parcela 1/3"
@@ -184,8 +209,9 @@ class TestEventServiceCreate:
             "start_time": timezone.now() - timedelta(days=1),
         }
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.create(user.company, data, _caller_internal=True)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.create(data, _caller_internal=True)
 
         assert exc_info.value.code == "event_start_time_in_past"
 
@@ -199,11 +225,11 @@ class TestEventServiceCreate:
             "start_time": timezone.now() - timedelta(days=1),
         }
 
-        event = EventService.create(
-            user.company,
-            data,
-            _allow_historical_start=True,
-        )
+        with tenant_context(user.company):
+            event = EventService.create(
+                data,
+                _allow_historical_start=True,
+            )
 
         assert event.start_time == data["start_time"]
 
@@ -229,8 +255,9 @@ class TestEventServiceCreate:
             force_overlap=False,
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.create(user.company, payload)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.create(payload)
 
         assert exc_info.value.code == "event_schedule_conflict"
         assert exc_info.value.status_code == 422
@@ -258,7 +285,8 @@ class TestEventServiceCreate:
             force_overlap=True,
         )
 
-        created = EventService.create(user.company, payload)
+        with tenant_context(user.company):
+            created = EventService.create(payload)
         assert created.uuid is not None
         assert created.title == "Reunião Concorrente"
 
@@ -282,7 +310,8 @@ class TestEventServiceCreate:
             force_overlap=False,
         )
 
-        created = EventService.create(user.company, payload)
+        with tenant_context(user.company):
+            created = EventService.create(payload)
         assert created.uuid is not None
 
     def test_create_event_overlap_ignores_different_wedding(self, user: Any) -> None:
@@ -306,7 +335,8 @@ class TestEventServiceCreate:
             force_overlap=False,
         )
 
-        created = EventService.create(user.company, payload)
+        with tenant_context(user.company):
+            created = EventService.create(payload)
         assert created.uuid is not None
 
 
@@ -320,11 +350,11 @@ class TestEventServiceUpdate:
         event = EventFactory(wedding=wedding)
         past_start_time = timezone.now() - timedelta(days=1)
 
-        updated = EventService.update(
-            user.company,
-            event,
-            EventPatchIn.model_construct(start_time=past_start_time),
-        )
+        with tenant_context(user.company):
+            updated = EventService.update(
+                event,
+                EventPatchIn.model_construct(start_time=past_start_time),
+            )
 
         assert updated.start_time == past_start_time
 
@@ -333,9 +363,10 @@ class TestEventServiceUpdate:
         wedding = WeddingFactory(user_context=user)
         event = EventFactory(wedding=wedding, title="Título Antigo")
 
-        updated = EventService.update(
-            user.company, event, EventPatchIn.model_construct(title="Título Novo")
-        )
+        with tenant_context(user.company):
+            updated = EventService.update(
+                event, EventPatchIn.model_construct(title="Título Novo")
+            )
 
         assert updated.title == "Título Novo"
 
@@ -345,9 +376,10 @@ class TestEventServiceUpdate:
         wedding2 = WeddingFactory(user_context=user)
         event = EventFactory(wedding=wedding1)
 
-        updated = EventService.update(
-            user.company, event, EventPatchIn.model_construct(wedding=wedding2.uuid)
-        )
+        with tenant_context(user.company):
+            updated = EventService.update(
+                event, EventPatchIn.model_construct(wedding=wedding2.uuid)
+            )
 
         assert updated.wedding == wedding1
 
@@ -356,15 +388,16 @@ class TestEventServiceUpdate:
         wedding = WeddingFactory(user_context=user)
         event = EventFactory(wedding=wedding, reminder_enabled=False)
 
-        updated = EventService.update(
-            user.company, event, EventPatchIn.model_construct(reminder_enabled=True)
-        )
+        with tenant_context(user.company):
+            updated = EventService.update(
+                event, EventPatchIn.model_construct(reminder_enabled=True)
+            )
 
-        assert updated.reminder_enabled is True
+            assert updated.reminder_enabled is True
 
-        disabled = EventService.update(
-            user.company, updated, EventPatchIn.model_construct(reminder_enabled=False)
-        )
+            disabled = EventService.update(
+                updated, EventPatchIn.model_construct(reminder_enabled=False)
+            )
 
         assert disabled.reminder_enabled is False
 
@@ -377,12 +410,12 @@ class TestEventServiceUpdate:
             title="Reunião Normal",
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.update(
-                user.company,
-                event,
-                EventPatchIn.model_construct(event_type=Event.TypeChoices.PAYMENT),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.update(
+                    event,
+                    EventPatchIn.model_construct(event_type=Event.TypeChoices.PAYMENT),
+                )
 
         assert exc_info.value.code == "payment_event_readonly"
 
@@ -395,12 +428,12 @@ class TestEventServiceUpdate:
             title="Pagamento: Buffet - Parcela 1/3",
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.update(
-                user.company,
-                event,
-                EventPatchIn.model_construct(title="Novo título"),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.update(
+                    event,
+                    EventPatchIn.model_construct(title="Novo título"),
+                )
 
         assert exc_info.value.code == "payment_event_readonly"
 
@@ -413,14 +446,14 @@ class TestEventServiceUpdate:
             title="Pagamento: Decoração - Parcela 2/5",
         )
 
-        with pytest.raises(BusinessRuleViolation):
-            EventService.update(
-                user.company,
-                event,
-                EventPatchIn.model_construct(
-                    start_time=timezone.now() + timedelta(days=10)
-                ),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation):
+                EventService.update(
+                    event,
+                    EventPatchIn.model_construct(
+                        start_time=timezone.now() + timedelta(days=10)
+                    ),
+                )
 
     def test_update_non_payment_event_allowed(self, user: Any) -> None:
         """Eventos não-PAYMENT podem ser editados normalmente."""
@@ -431,11 +464,11 @@ class TestEventServiceUpdate:
             title="Reunião com Buffet",
         )
 
-        updated = EventService.update(
-            user.company,
-            event,
-            EventPatchIn.model_construct(title="Reunião com Buffet Atualizada"),
-        )
+        with tenant_context(user.company):
+            updated = EventService.update(
+                event,
+                EventPatchIn.model_construct(title="Reunião com Buffet Atualizada"),
+            )
 
         assert updated.title == "Reunião com Buffet Atualizada"
 
@@ -445,11 +478,22 @@ class TestEventServiceUpdate:
         other_wedding = WeddingFactory(user_context=other_user)
         other_event = EventFactory(wedding=other_wedding)
 
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                EventService.update(
+                    other_event,
+                    EventPatchIn.model_construct(title="Hack"),
+                )
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_update_event_fails_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, update() levanta ObjectNotFoundError."""
+        wedding = WeddingFactory(user_context=user)
+        event = EventFactory(wedding=wedding)
+
         with pytest.raises(ObjectNotFoundError):
             EventService.update(
-                user.company,
-                other_event,
-                EventPatchIn.model_construct(title="Hack"),
+                event, EventPatchIn.model_construct(title="Sem Contexto")
             )
 
     def test_update_event_persists_with_update_fields(
@@ -462,11 +506,11 @@ class TestEventServiceUpdate:
         )
         spy_save = mocker.spy(event, "save")
 
-        updated = EventService.update(
-            user.company,
-            event,
-            EventPatchIn(title="Título Atualizado", location="Local B"),
-        )
+        with tenant_context(user.company):
+            updated = EventService.update(
+                event,
+                EventPatchIn(title="Título Atualizado", location="Local B"),
+            )
 
         assert updated.title == "Título Atualizado"
         assert updated.location == "Local B"
@@ -491,12 +535,12 @@ class TestEventServiceUpdate:
         # Passar end_time anterior ao start_time existente no banco
         invalid_end_time = now + timedelta(days=5)
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.update(
-                user.company,
-                event,
-                EventPatchIn(end_time=invalid_end_time),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.update(
+                    event,
+                    EventPatchIn(end_time=invalid_end_time),
+                )
 
         assert exc_info.value.code == "event_update_validation_error"
         assert "A hora de término não pode ser anterior à hora de início" in str(
@@ -528,8 +572,9 @@ class TestEventServiceUpdate:
             force_overlap=False,
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.update(user.company, event2, payload)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.update(event2, payload)
 
         assert exc_info.value.code == "event_schedule_conflict"
         assert exc_info.value.status_code == 422
@@ -560,7 +605,8 @@ class TestEventServiceUpdate:
             force_overlap=True,
         )
 
-        updated = EventService.update(user.company, event2, payload)
+        with tenant_context(user.company):
+            updated = EventService.update(event2, payload)
         assert updated.start_time == now + timedelta(hours=1)
 
     def test_update_event_does_not_conflict_with_itself(self, user: Any) -> None:
@@ -575,7 +621,8 @@ class TestEventServiceUpdate:
         )
 
         payload = EventPatchIn(title="Novo Título Sem Conflito", force_overlap=False)
-        updated = EventService.update(user.company, event, payload)
+        with tenant_context(user.company):
+            updated = EventService.update(event, payload)
         assert updated.title == "Novo Título Sem Conflito"
 
 
@@ -588,11 +635,9 @@ class TestEventServiceDelete:
         wedding = WeddingFactory(user_context=user)
         event = EventFactory(wedding=wedding)
 
-        EventService.delete(user.company, instance=event)
-
-        assert (
-            Event.objects.for_tenant(user.company).filter(uuid=event.uuid).count() == 0
-        )
+        with tenant_context(user.company):
+            EventService.delete(instance=event)
+            assert Event.objects.filter(uuid=event.uuid).count() == 0
 
     def test_delete_payment_event_blocked(self, user: Any) -> None:
         """BR-S01: Eventos PAYMENT não podem ser deletados manualmente."""
@@ -603,11 +648,12 @@ class TestEventServiceDelete:
             title="Pagamento: Buffet - Parcela 1/3",
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            EventService.delete(user.company, instance=event)
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.delete(instance=event)
 
-        assert exc_info.value.code == "payment_event_readonly"
-        assert Event.objects.for_tenant(user.company).filter(uuid=event.uuid).exists()
+            assert exc_info.value.code == "payment_event_readonly"
+            assert Event.objects.filter(uuid=event.uuid).exists()
 
     def test_delete_non_payment_event_allowed(self, user: Any) -> None:
         """Eventos não-PAYMENT podem ser deletados normalmente."""
@@ -617,11 +663,9 @@ class TestEventServiceDelete:
             event_type=Event.TypeChoices.MEETING,
         )
 
-        EventService.delete(user.company, instance=event)
-
-        assert (
-            Event.objects.for_tenant(user.company).filter(uuid=event.uuid).count() == 0
-        )
+        with tenant_context(user.company):
+            EventService.delete(instance=event)
+            assert Event.objects.filter(uuid=event.uuid).count() == 0
 
     def test_delete_event_cross_tenant(self, user: Any) -> None:
         """Evento de outro tenant não pode ser deletado."""
@@ -629,5 +673,15 @@ class TestEventServiceDelete:
         other_wedding = WeddingFactory(user_context=other_user)
         other_event = EventFactory(wedding=other_wedding)
 
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                EventService.delete(instance=other_event)
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_delete_event_fails_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, delete() levanta ObjectNotFoundError."""
+        wedding = WeddingFactory(user_context=user)
+        event = EventFactory(wedding=wedding)
+
         with pytest.raises(ObjectNotFoundError):
-            EventService.delete(user.company, instance=other_event)
+            EventService.delete(instance=event)

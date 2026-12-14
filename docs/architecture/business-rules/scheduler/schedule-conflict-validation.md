@@ -27,7 +27,7 @@ A plataforma implementa a regra canônica **BR-S03**, que estabelece a detecçã
 
 ### Invariantes Fundamentais da Regra (BR-S03):
 1. **Escopo Estrito por Casamento (`wedding=wedding`):** A verificação de sobreposição ocorre exclusivamente entre eventos do **mesmo casamento**. Compromissos pertencentes a casamentos distintos não geram conflito mútuo nesta validação.
-2. **Isolamento Multi-Tenant (`Company`):** Toda consulta de conflito é realizada obrigatoriamente através de `Event.objects.for_tenant(company)`.
+2. **Isolamento Multi-Tenant (`Company`):** Toda consulta de conflito executa sob `tenant_context` implícito com escopo explícito por casamento via `Event.objects.for_wedding(wedding)`.
 3. **Exclusão de Eventos de Pagamento (`event_type != 'pagamento'`):** Projeções de vencimento financeiro (`event_type="pagamento"`, regidas por [BR-S01](payment-event-readonly-guard.md)) são marcos contábeis e não ocupam tempo físico de agenda. Logo, são excluídas da checagem de colisão e nunca impedem nem são impedidas por outros compromissos.
 4. **Exclusão de Eventos sem Hora de Término (`end_time is None`):** Eventos pontuais ou marcos de dia inteiro que não especificam `end_time` não produzem intervalo fechado e não disparam colisão de horário.
 5. **Auto-Exclusão em Atualizações (`exclude(pk=instance.pk)`):** Durante operações de atualização (`EventService.update`), o próprio evento em edição é excluído da busca, impedindo falsos positivos de conflito consigo mesmo.
@@ -66,7 +66,7 @@ flowchart TD
     E -->|Não| F{"end_time is None?"}
 
     F -->|Sim| NOE["Ignorar overlap (Sem intervalo de término fechado)"]
-    F -->|Não| G["Buscar eventos conflitantes:<br/>Event.objects.for_tenant(company)<br/>.filter(wedding=wedding, start_time__lt=end_time, end_time__gt=start_time)<br/>.exclude(event_type='pagamento')<br/>.exclude(pk=instance.pk)"]
+    F -->|Não| G["Buscar eventos conflitantes:<br/>Event.objects.for_wedding(wedding)<br/>.filter(start_time__lt=end_time, end_time__gt=start_time)<br/>.exclude(event_type='pagamento')<br/>.exclude(pk=instance.pk)"]
 
     G --> H{"overlap_qs.exists()?"}
     H -->|Sim| ERR["Raise BusinessRuleViolation<br/>('event_schedule_conflict')<br/>HTTP 422"]
@@ -140,7 +140,6 @@ A validação de sobreposição exige conhecimento do banco de dados, isolamento
 @staticmethod
 def _validate_event_overlap(
     *,
-    company: Company,
     wedding: Wedding,
     start_time: Any,
     end_time: Any,
@@ -154,9 +153,8 @@ def _validate_event_overlap(
         and end_time is not None
     ):
         overlap_qs = (
-            Event.objects.for_tenant(company)
+            Event.objects.for_wedding(wedding)
             .filter(
-                wedding=wedding,
                 start_time__lt=end_time,
                 end_time__gt=start_time,
             )

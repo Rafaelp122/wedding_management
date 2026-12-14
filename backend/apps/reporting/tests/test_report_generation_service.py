@@ -33,6 +33,7 @@ from apps.logistics.tests.factories import (
 )
 from apps.reporting.services import ReportGenerationService
 from apps.scheduler.tests.factories import TaskFactory as _TaskFactory
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -95,10 +96,10 @@ class TestReportGenerationService:
         _TaskFactory(company=company, wedding=wedding, is_completed=True)
         _TaskFactory(company=company, wedding=wedding, is_completed=False)
 
-        pdf_bytes = ReportGenerationService.generate_wedding_pdf(
-            company=company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(company):
+            pdf_bytes = ReportGenerationService.generate_wedding_pdf(
+                wedding_uuid=wedding.uuid,
+            )
 
         assert isinstance(pdf_bytes, bytes)
         assert len(pdf_bytes) > 0
@@ -154,10 +155,10 @@ class TestReportGenerationService:
             description="Detalhes & Prazos <Urgentes>",
         )
 
-        pdf_bytes = ReportGenerationService.generate_wedding_pdf(
-            company=company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(company):
+            pdf_bytes = ReportGenerationService.generate_wedding_pdf(
+                wedding_uuid=wedding.uuid,
+            )
         assert isinstance(pdf_bytes, bytes)
         assert pdf_bytes.startswith(b"%PDF-")
 
@@ -167,10 +168,10 @@ class TestReportGenerationService:
         company = user.company
         wedding = WeddingFactory(company=company)
 
-        pdf_bytes = ReportGenerationService.generate_wedding_pdf(
-            company=company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(company):
+            pdf_bytes = ReportGenerationService.generate_wedding_pdf(
+                wedding_uuid=wedding.uuid,
+            )
 
         assert isinstance(pdf_bytes, bytes)
         assert pdf_bytes.startswith(b"%PDF-")
@@ -199,10 +200,10 @@ class TestReportGenerationService:
             status=Installment.StatusChoices.PAID,
         )
 
-        excel_bytes = ReportGenerationService.generate_wedding_excel(
-            company=company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(company):
+            excel_bytes = ReportGenerationService.generate_wedding_excel(
+                wedding_uuid=wedding.uuid,
+            )
 
         assert isinstance(excel_bytes, bytes)
         assert len(excel_bytes) > 0
@@ -268,10 +269,10 @@ class TestReportGenerationService:
             description="=HYPERLINK('http://malicious.com')",
         )
 
-        excel_bytes = ReportGenerationService.generate_wedding_excel(
-            company=company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(company):
+            excel_bytes = ReportGenerationService.generate_wedding_excel(
+                wedding_uuid=wedding.uuid,
+            )
         assert excel_bytes.startswith(b"PK\x03\x04")
 
         wb = load_workbook(io.BytesIO(excel_bytes))
@@ -297,10 +298,10 @@ class TestReportGenerationService:
         company = user.company
         wedding = WeddingFactory(company=company)
 
-        excel_bytes = ReportGenerationService.generate_wedding_excel(
-            company=company,
-            wedding_uuid=wedding.uuid,
-        )
+        with tenant_context(company):
+            excel_bytes = ReportGenerationService.generate_wedding_excel(
+                wedding_uuid=wedding.uuid,
+            )
 
         assert isinstance(excel_bytes, bytes)
         assert excel_bytes.startswith(b"PK\x03\x04")
@@ -311,17 +312,32 @@ class TestReportGenerationService:
         user_b = UserFactory()
         wedding_b = WeddingFactory(company=user_b.company)
 
-        with pytest.raises(ObjectNotFoundError):
+        with (
+            tenant_context(user_a.company),
+            pytest.raises(ObjectNotFoundError),
+        ):
             ReportGenerationService.generate_wedding_pdf(
-                company=user_a.company,
                 wedding_uuid=wedding_b.uuid,
             )
 
-        with pytest.raises(ObjectNotFoundError):
+        with (
+            tenant_context(user_a.company),
+            pytest.raises(ObjectNotFoundError),
+        ):
             ReportGenerationService.generate_wedding_excel(
-                company=user_a.company,
                 wedding_uuid=wedding_b.uuid,
             )
+
+    def test_generate_wedding_report_fail_closed_without_context(self) -> None:
+        """Fora de tenant_context, geração de relatório falha fechado com 404."""
+        user = UserFactory()
+        wedding = WeddingFactory(company=user.company)
+
+        with pytest.raises(ObjectNotFoundError):
+            ReportGenerationService.generate_wedding_pdf(wedding.uuid)
+
+        with pytest.raises(ObjectNotFoundError):
+            ReportGenerationService.generate_wedding_excel(wedding.uuid)
 
     def test_export_wedding_report_helper(self) -> None:
         """Valida método de serviço export_wedding_report para PDF e Excel."""
@@ -329,26 +345,26 @@ class TestReportGenerationService:
         company = user.company
         wedding = WeddingFactory(company=company)
 
-        # PDF
-        file_bytes, content_type, filename = (
-            ReportGenerationService.export_wedding_report(
-                company=company,
-                wedding_uuid=wedding.uuid,
-                report_format="pdf",
+        with tenant_context(company):
+            # PDF
+            file_bytes, content_type, filename = (
+                ReportGenerationService.export_wedding_report(
+                    wedding_uuid=wedding.uuid,
+                    report_format="pdf",
+                )
             )
-        )
         assert file_bytes.startswith(b"%PDF-")
         assert content_type == "application/pdf"
         assert filename == f"relatorio-casamento-{wedding.uuid}.pdf"
 
-        # Excel
-        file_bytes, content_type, filename = (
-            ReportGenerationService.export_wedding_report(
-                company=company,
-                wedding_uuid=wedding.uuid,
-                report_format="excel",
+        with tenant_context(company):
+            # Excel
+            file_bytes, content_type, filename = (
+                ReportGenerationService.export_wedding_report(
+                    wedding_uuid=wedding.uuid,
+                    report_format="excel",
+                )
             )
-        )
         assert file_bytes.startswith(b"PK\x03\x04")
         assert (
             content_type

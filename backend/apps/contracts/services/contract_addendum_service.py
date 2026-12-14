@@ -23,9 +23,9 @@ from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
 )
-from apps.core.shortcuts import resolve_tenant_resource
 from apps.finances.interfaces import add_expense_adjustment_from_addendum
-from apps.tenants.models import Company
+from apps.tenants.context import require_current_tenant_id
+from apps.tenants.shortcuts import resolve_tenant_resource
 
 
 logger = logging.getLogger(__name__)
@@ -37,31 +37,31 @@ class ContractAddendumService:
     @staticmethod
     @transaction.atomic
     def create(
-        company: Company,
         contract_id: UUID | str,
         payload: ContractAddendumIn,
     ) -> ContractAddendum:
         """Cria um novo termo aditivo vinculado ao contrato especificado.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
+            ObjectNotFoundError: Se o contrato não existir ou pertencer a outro tenant.
             BusinessRuleViolation: Se ocorrer falha de validação de modelo.
         """
+        tenant_id = require_current_tenant_id()
         contract = resolve_tenant_resource(
             Contract,
-            company,
             contract_id,
             detail="Contrato inválido ou acesso negado.",
             code="contract_not_found_or_denied",
         )
 
         pdf_file_key = (
-            ContractService.validate_storage_key(company, payload.pdf_file_key)
+            ContractService.validate_storage_key(payload.pdf_file_key)
             if payload.pdf_file_key is not None
             else None
         )
 
         addendum = ContractAddendum(
-            company=company,
             wedding=contract.wedding,
             contract=contract,
             amount=payload.amount,
@@ -84,14 +84,13 @@ class ContractAddendumService:
             "Termo aditivo uuid=%s criado para o contrato uuid=%s (empresa %s)",
             addendum.uuid,
             contract.uuid,
-            company.id,
+            tenant_id,
         )
         return addendum
 
     @staticmethod
     @transaction.atomic
     def sign(
-        company: Company,
         contract_id: UUID | str,
         addendum_id: UUID | str,
         payload: ContractAddendumSignIn | None = None,
@@ -102,12 +101,13 @@ class ContractAddendumService:
         Enfileira tarefa reativa assíncrona pós-commit (ADR-017).
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
+            ObjectNotFoundError: Se contrato ou aditivo não existir ou pertencer a outro tenant.
             DomainIntegrityError: Se o aditivo não pertencer ao contrato especificado.
             BusinessRuleViolation: Se ocorrer falha ao validar ou salvar o aditivo.
         """
         contract = resolve_tenant_resource(
             Contract,
-            company,
             contract_id,
             detail="Contrato inválido ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -115,7 +115,6 @@ class ContractAddendumService:
 
         addendum = resolve_tenant_resource(
             ContractAddendum,
-            company,
             addendum_id,
             detail="Termo aditivo não encontrado ou acesso negado.",
             code="contract_addendum_not_found_or_denied",
@@ -141,7 +140,6 @@ class ContractAddendumService:
 
         # 1. Integração síncrona com o domínio de Finanças (ADR-031)
         add_expense_adjustment_from_addendum(
-            company=company,
             contract_uuid=contract.uuid,
             addendum_amount=addendum.amount,
         )
@@ -149,12 +147,16 @@ class ContractAddendumService:
         # 2. Despacho reativo e assíncrono pós-commit (EDA / RFC-001 / ADR-017)
         from apps.contracts.tasks import on_contract_addendum_signed_task
 
+        company_id = require_current_tenant_id()
+        contract_uuid_str = str(contract.uuid)
+        addendum_uuid_str = str(addendum.uuid)
+        addendum_amount_str = str(addendum.amount)
         transaction.on_commit(
             lambda: on_contract_addendum_signed_task.enqueue(
-                company.id,
-                str(contract.uuid),
-                str(addendum.uuid),
-                str(addendum.amount),
+                company_id,
+                contract_uuid_str,
+                addendum_uuid_str,
+                addendum_amount_str,
             )
         )
 
@@ -169,25 +171,23 @@ class ContractAddendumService:
     @staticmethod
     @transaction.atomic
     def cancel(
-        company: Company,
         contract_id: UUID | str,
         addendum_id: UUID | str,
     ) -> ContractAddendum:
         """Cancela um termo aditivo previamente registrado.
 
         Raises:
+            ObjectNotFoundError: Se contrato ou aditivo não existir ou pertencer a outro tenant.
             DomainIntegrityError: Se o aditivo não pertencer ao contrato especificado.
         """
         contract = resolve_tenant_resource(
             Contract,
-            company,
             contract_id,
             detail="Contrato inválido ou acesso negado.",
             code="contract_not_found_or_denied",
         )
         addendum = resolve_tenant_resource(
             ContractAddendum,
-            company,
             addendum_id,
             detail="Termo aditivo não encontrado ou acesso negado.",
             code="contract_addendum_not_found_or_denied",
@@ -211,26 +211,24 @@ class ContractAddendumService:
     @staticmethod
     @transaction.atomic
     def delete(
-        company: Company,
         contract_id: UUID | str,
         addendum_id: UUID | str,
     ) -> None:
         """Exclui um termo aditivo pendente do banco de dados.
 
         Raises:
+            ObjectNotFoundError: Se contrato ou aditivo não existir ou pertencer a outro tenant.
             DomainIntegrityError: Se o aditivo não pertencer ao contrato informado.
             BusinessRuleViolation: Se tentar excluir um aditivo já assinado.
         """
         contract = resolve_tenant_resource(
             Contract,
-            company,
             contract_id,
             detail="Contrato inválido ou acesso negado.",
             code="contract_not_found_or_denied",
         )
         addendum = resolve_tenant_resource(
             ContractAddendum,
-            company,
             addendum_id,
             detail="Termo aditivo não encontrado ou acesso negado.",
             code="contract_addendum_not_found_or_denied",

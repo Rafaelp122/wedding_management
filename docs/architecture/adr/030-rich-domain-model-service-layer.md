@@ -36,7 +36,7 @@ flowchart TD
 
     N1 --> N2["Nível 3: Orquestração do Caso de Uso
     (Service Layer em services.py)
-    - Autenticação e Multi-Tenancy (validate_tenant_ownership)
+    - Autenticação e Multi-Tenancy (validate_current_tenant_ownership)
     - Transação Atômica (@transaction.atomic)
     - Resolução de Dependências entre Agregados"]
 

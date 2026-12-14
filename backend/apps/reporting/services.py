@@ -6,14 +6,13 @@ from typing import Literal
 from uuid import UUID
 
 from apps.reporting.selectors import wedding_report_data_selector
-from apps.tenants.models import Company
 
 
 class ReportGenerationService:
     """
     Serviço de orquestração e exportação de relatórios consolidados do casamento.
 
-    Delega a agregação de dados aos selectors multi-tenant e a diagramação
+    Delega a agregação de dados aos selectors do tenant ativo e a diagramação
     visual aos renderizadores especializados (PDF e Excel).
 
     Regras de Negócio e SSOT:
@@ -26,16 +25,12 @@ class ReportGenerationService:
     @classmethod
     def generate_wedding_pdf(
         cls,
-        company: Company,
         wedding_uuid: UUID | str,
     ) -> bytes:
         """Gera um relatório diagramado completo do casamento em formato PDF."""
         from apps.reporting.pdf_utils import render_wedding_pdf
 
-        data = wedding_report_data_selector(
-            company=company,
-            wedding_uuid=wedding_uuid,
-        )
+        data = wedding_report_data_selector(wedding_uuid=wedding_uuid)
         return render_wedding_pdf(
             wedding=data.wedding,
             overview=data.overview,
@@ -48,16 +43,12 @@ class ReportGenerationService:
     @classmethod
     def generate_wedding_excel(
         cls,
-        company: Company,
         wedding_uuid: UUID | str,
     ) -> bytes:
         """Gera um relatório operacional completo do casamento em planilha Excel (.xlsx)."""
         from apps.reporting.excel_utils import render_wedding_excel
 
-        data = wedding_report_data_selector(
-            company=company,
-            wedding_uuid=wedding_uuid,
-        )
+        data = wedding_report_data_selector(wedding_uuid=wedding_uuid)
         return render_wedding_excel(
             wedding=data.wedding,
             overview=data.overview,
@@ -70,26 +61,19 @@ class ReportGenerationService:
     @classmethod
     def export_wedding_report(
         cls,
-        company: Company,
         wedding_uuid: UUID | str,
         report_format: Literal["pdf", "excel"] = "pdf",
     ) -> tuple[bytes, str, str]:
         """Exporta o relatório consolidado do casamento com metadados de transporte HTTP."""
         uuid_str = str(wedding_uuid)
         if report_format == "excel":
-            file_bytes = cls.generate_wedding_excel(
-                company=company,
-                wedding_uuid=wedding_uuid,
-            )
+            file_bytes = cls.generate_wedding_excel(wedding_uuid=wedding_uuid)
             content_type = (
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
             filename = f"relatorio-casamento-{uuid_str}.xlsx"
         else:
-            file_bytes = cls.generate_wedding_pdf(
-                company=company,
-                wedding_uuid=wedding_uuid,
-            )
+            file_bytes = cls.generate_wedding_pdf(wedding_uuid=wedding_uuid)
             content_type = "application/pdf"
             filename = f"relatorio-casamento-{uuid_str}.pdf"
 

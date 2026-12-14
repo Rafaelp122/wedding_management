@@ -45,8 +45,7 @@ def dashboard_summary(request: AuthRequest) -> dict[str, object]:
     Gera um DashboardSummaryOut contendo parcelas pendentes (próximos 7 dias),
     tarefas urgentes, parcelas atrasadas, contratos pendentes e casamentos críticos.
     """
-    user = request.user
-    return dashboard_summary_selector(company=user.company)
+    return dashboard_summary_selector()
 
 
 @dashboard_router.get(
@@ -62,11 +61,7 @@ def wedding_dashboard(request: AuthRequest, uuid: UUID4) -> dict[str, object]:
     uso do orçamento, estatísticas de tarefas e contratos, parcelas a vencer,
     tarefas urgentes e distribuição de despesas por categoria.
     """
-    user = request.user
-    return wedding_overview_selector(
-        company=user.company,
-        wedding_uuid=uuid,
-    )
+    return wedding_overview_selector(wedding_uuid=uuid)
 
 
 @dashboard_router.get(
@@ -84,10 +79,7 @@ def dashboard_chart_cash_flow(
     Filtra as parcelas do tenant pelo ano especificado (padrão: ano corrente).
     """
     target_year = year if year is not None else datetime.date.today().year
-    return FinancialSummarySelector.cash_flow_by_month(
-        company=request.user.company,
-        year=target_year,
-    )
+    return FinancialSummarySelector.cash_flow_by_month(year=target_year)
 
 
 @dashboard_router.get(
@@ -104,10 +96,7 @@ def dashboard_chart_task_progress(
 
     Ordenado pelo volume total de tarefas, com filtro opcional por ano do evento.
     """
-    return TaskSummarySelector.tasks_progress_by_wedding(
-        company=request.user.company,
-        year=year,
-    )
+    return TaskSummarySelector.tasks_progress_by_wedding(year=year)
 
 
 @dashboard_router.get(
@@ -120,7 +109,7 @@ def dashboard_operations(request: AuthRequest) -> dict[str, Any]:
     Retorna o painel operacional consolidado com os Top 5 casamentos futuros,
     Top 5 tarefas urgentes e Top 5 contratos pendentes do tenant.
     """
-    return dashboard_operations_selector(company=request.user.company)
+    return dashboard_operations_selector()
 
 
 # ── Rotas de Relatórios (Exportações) ──
@@ -140,7 +129,6 @@ def export_wedding_report(
     Retorna o arquivo binário com Content-Disposition correspondente ao formato.
     """
     file_bytes, content_type, filename = ReportGenerationService.export_wedding_report(
-        company=request.user.company,
         wedding_uuid=uuid,
         report_format=format,
     )

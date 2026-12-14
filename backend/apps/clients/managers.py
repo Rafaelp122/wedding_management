@@ -13,7 +13,6 @@ from apps.tenants.managers import TenantManager, TenantQuerySet
 
 if TYPE_CHECKING:
     from apps.clients.models import Client  # noqa: F401
-    from apps.tenants.models import Company
 
 
 class ClientQuerySet(TenantQuerySet["Client"]):
@@ -39,9 +38,6 @@ class ClientManager(TenantManager["Client"]):
 
     def get_queryset(self) -> ClientQuerySet:
         return cast(ClientQuerySet, super().get_queryset())
-
-    def for_tenant(self, company: Company) -> ClientQuerySet:
-        return cast(ClientQuerySet, super().for_tenant(company))
 
     def search(self, query: str) -> ClientQuerySet:
         """Executa busca de clientes usando o QuerySet customizado."""

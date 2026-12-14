@@ -8,11 +8,13 @@ from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
 )
-from apps.core.shortcuts import resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
 from apps.finances.models import Budget, BudgetCategory, Expense
 from apps.finances.schemas import BudgetCategoryIn, BudgetCategoryPatchIn
-from apps.tenants.models import Company
+from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
+from apps.tenants.shortcuts import (
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 from apps.weddings.models import Wedding
 
 
@@ -30,7 +32,6 @@ class BudgetCategoryService:
     @staticmethod
     @transaction.atomic
     def create(
-        company: Company,
         payload: BudgetCategoryIn,
     ) -> BudgetCategory:
         """Cria uma nova categoria orçamentária vinculada a um orçamento mestre.
@@ -40,11 +41,13 @@ class BudgetCategoryService:
         via BaseModel.save().
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             ObjectNotFoundError: Se o orçamento mestre não for encontrado.
             BusinessRuleViolation: Se a soma das categorias exceder o orçamento.
         """
+        tenant_id = require_current_tenant_id()
         logger.info(
-            f"Iniciando criação de Categoria de Orçamento para company_id={company.id}"
+            f"Iniciando criação de Categoria de Orçamento para company_id={tenant_id}"
         )
 
         data = payload.model_dump(exclude_unset=True)
@@ -53,20 +56,15 @@ class BudgetCategoryService:
 
         budget = resolve_tenant_resource(
             Budget,
-            company,
             budget_input,
             detail="Orçamento mestre não encontrado ou acesso negado.",
             code="budget_not_found_or_denied",
         )
 
         # TRAVA DE SEGURANÇA (TOCTOU): lock no budget antes de persistir
-        budget = (
-            Budget.objects.for_tenant(company).select_for_update().get(pk=budget.pk)
-        )
+        budget = Budget.objects.select_for_update().get(pk=budget.pk)
 
-        category = BudgetCategory(
-            company=company, wedding=budget.wedding, budget=budget, **data
-        )
+        category = BudgetCategory(wedding=budget.wedding, budget=budget, **data)
 
         try:
             category.save()
@@ -82,26 +80,25 @@ class BudgetCategoryService:
     @staticmethod
     @transaction.atomic
     def update(
-        company: Company,
         instance: BudgetCategory,
         payload: BudgetCategoryPatchIn,
     ) -> BudgetCategory:
         """Atualiza uma categoria de orçamento existente.
 
-        Garante o isolamento do tenant e re-valida o teto do orçamento mestre
+        Garante o isolamento do tenant ativo e re-valida o teto do orçamento mestre
         sob lock (select_for_update) através do BaseModel.save().
 
         Raises:
             BusinessRuleViolation: Se exceder o teto do orçamento mestre.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Categoria de orçamento não encontrada ou acesso negado.",
             code="budget_category_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Atualizando Categoria uuid={instance.uuid} por company_id={company.id}"
+            f"Atualizando Categoria uuid={instance.uuid} por company_id={tenant_id}"
         )
 
         updated_fields: set[str] = set()
@@ -112,9 +109,7 @@ class BudgetCategoryService:
             updated_fields.add(field)
 
         # TRAVA DE SEGURANÇA (TOCTOU): lock no budget antes de re-validar teto
-        Budget.objects.for_tenant(company).select_for_update().get(
-            pk=instance.budget.pk
-        )
+        Budget.objects.select_for_update().get(pk=instance.budget.pk)
 
         if updated_fields:
             updated_fields.add("updated_at")
@@ -131,27 +126,27 @@ class BudgetCategoryService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: BudgetCategory) -> None:
+    def delete(instance: BudgetCategory) -> None:
         """Exclui uma categoria de orçamento existente.
 
-        Verifica se a categoria pertence ao tenant e se não possui despesas
+        Verifica se a categoria pertence ao tenant ativo e se não possui despesas
         ativas vinculadas, prevenindo quebras de integridade.
 
         Raises:
             DomainIntegrityError: Se a categoria possuir despesas vinculadas.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Categoria de orçamento não encontrada ou acesso negado.",
             code="budget_category_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             f"Tentativa de deleção da Categoria uuid={instance.uuid} "
-            f"por company_id={company.id}"
+            f"por company_id={tenant_id}"
         )
 
-        if Expense.objects.for_tenant(company).filter(category=instance).exists():
+        if Expense.objects.filter(category=instance).exists():
             logger.warning(
                 f"Falha de integridade ao deletar Categoria uuid={instance.uuid}: "
                 "Possui despesas ativas."
@@ -166,23 +161,27 @@ class BudgetCategoryService:
 
         instance.delete()
         logger.warning(
-            f"Categoria uuid={instance.uuid} DESTRUÍDA por company_id={company.id}"
+            f"Categoria uuid={instance.uuid} DESTRUÍDA por company_id={tenant_id}"
         )
 
     @staticmethod
     @transaction.atomic
-    def setup_defaults(company: Company, wedding: Wedding, budget: Budget) -> None:
+    def setup_defaults(wedding: Wedding, budget: Budget) -> None:
         """Cria as categorias iniciais obrigatórias para um novo casamento.
 
         Método idempotente. Espera-se que o budget esteja protegido por
         select_for_update() no chamador para evitar condições de corrida.
         """
+        tenant_id = require_current_tenant_id()
+        validate_current_tenant_ownership(
+            budget,
+            detail="Orçamento mestre não encontrado ou acesso negado.",
+            code="budget_not_found_or_denied",
+        )
         logger.info(f"Gerando categorias padrão para o casamento {wedding.uuid}")
 
         existing_names = set(
-            BudgetCategory.objects.for_tenant(company)
-            .filter(budget=budget)
-            .values_list("name", flat=True)
+            BudgetCategory.objects.filter(budget=budget).values_list("name", flat=True)
         )
 
         new_names = [n for n in BudgetCategory.DEFAULT_NAMES if n not in existing_names]
@@ -192,7 +191,7 @@ class BudgetCategoryService:
 
         categories = [
             BudgetCategory(
-                company=company,
+                company_id=tenant_id,
                 wedding=wedding,
                 budget=budget,
                 name=name,

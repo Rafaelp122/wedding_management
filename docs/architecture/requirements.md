@@ -232,7 +232,7 @@
 - **RNF-01 — Desempenho e Eficiência da API:**
   - Rotas transacionais de leitura e escrita da API REST (Django Ninja) devem apresentar tempo de resposta $P50 < 200\text{ ms}$ e $P95 < 400\text{ ms}$. Consultas analíticas e dashboards complexos devem responder em menos de $500\text{ ms}$ utilizando consultas otimizadas sem consultas $N+1$.
 - **RNF-02 — Segurança, Multi-Tenancy e Privacidade PII (LGPD):**
-  - O sistema deve garantir isolamento rígido de dados no nível de linha (Row-Level Tenancy) filtrado via `TenantQuerySet.for_tenant(company)`. As senhas devem utilizar hash PBKDF2 com SHA-256 e dados sensíveis de contato devem ser protegidos contra exposição pública.
+  - O sistema deve garantir isolamento rígido de dados no nível de linha (Row-Level Tenancy) via `tenant_context` implícito, `TenantManager` fail-closed e PostgreSQL `FORCE ROW LEVEL SECURITY`. As senhas devem utilizar hash PBKDF2 com SHA-256 e dados sensíveis de contato devem ser protegidos contra exposição pública.
 - **RNF-03 — Integridade e Confiabilidade Contábil:**
   - Todas as operações com valores monetários devem operar obrigatoriamente com o tipo `Decimal(12, 2)` do Python e colunas equivalentes no banco de dados. Mutações multi-entidade devem ser executadas compulsoriamente sob blocos transacionais `@transaction.atomic`.
 - **RNF-04 — Usabilidade, Responsividade e Padrão Frontend:**

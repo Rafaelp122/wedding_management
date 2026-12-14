@@ -107,3 +107,22 @@ class TestSuppliersAPI:
 
         delete_res = auth_client.delete(f"/api/v1/suppliers/{supplier.uuid}/")
         assert delete_res.status_code == 204
+
+    def test_update_and_delete_supplier_cross_tenant_returns_404(
+        self, auth_client: Client, user: Any
+    ) -> None:
+        """PATCH e DELETE de fornecedor de outro tenant retornam 404."""
+        other_user = UserFactory.create()
+        other = SupplierFactory.create(
+            company=other_user.company, name="Fornecedor Protegido"
+        )
+
+        patch_res = auth_client.patch(
+            f"/api/v1/suppliers/{other.uuid}/",
+            data={"name": "Tentativa"},
+            content_type="application/json",
+        )
+        assert patch_res.status_code == 404
+
+        delete_res = auth_client.delete(f"/api/v1/suppliers/{other.uuid}/")
+        assert delete_res.status_code == 404

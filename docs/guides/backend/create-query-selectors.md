@@ -63,23 +63,20 @@ from django.core.exceptions import ValidationError
 from apps.core.exceptions import ObjectNotFoundError
 from apps.meu_dominio.managers import ItemQuerySet
 from apps.meu_dominio.models import Item
-from apps.tenants.models import Company
 
 
-def item_list_selector(
-    *, company: Company, status: str | None = None
-) -> ItemQuerySet:
-    """Retorna o QuerySet encadeável de itens do tenant."""
-    qs = cast(ItemQuerySet, Item.objects.for_tenant(company))
+def item_list_selector(*, status: str | None = None) -> ItemQuerySet:
+    """Retorna o QuerySet encadeável de itens do tenant ativo."""
+    qs = cast(ItemQuerySet, Item.objects.all())
     if status:
         qs = qs.by_status(status)
     return qs
 
 
-def item_get_selector(*, company: Company, uuid: UUID | str) -> Item:
-    """Busca um item específico do tenant ou levanta 404."""
+def item_get_selector(*, uuid: UUID | str) -> Item:
+    """Busca um item específico do tenant ativo ou levanta 404."""
     try:
-        return item_list_selector(company=company).get(uuid=uuid)
+        return item_list_selector().get(uuid=uuid)
     except (Item.DoesNotExist, ValueError, ValidationError) as e:
         raise ObjectNotFoundError(
             detail="Item não encontrado ou acesso negado."
@@ -123,7 +120,7 @@ items_router = Router(tags=["MeuDominio"])
 @items_router.get("/", response=list[ItemOut], operation_id="meudominio_items_list")
 @paginate
 def list_items(request: AuthRequest):
-    return item_list_selector(company=request.user.company)
+    return item_list_selector()
 
 
 @items_router.get(
@@ -132,7 +129,7 @@ def list_items(request: AuthRequest):
     operation_id="meudominio_items_read",
 )
 def get_item(request: AuthRequest, uuid: UUID4) -> Item:
-    return item_get_selector(company=request.user.company, uuid=uuid)
+    return item_get_selector(uuid=uuid)
 
 
 @items_router.post(
@@ -141,9 +138,8 @@ def get_item(request: AuthRequest, uuid: UUID4) -> Item:
     operation_id="meudominio_items_create",
 )
 def create_item(request: AuthRequest, payload: ItemIn) -> tuple[int, Item]:
-    company = request.user.company
-    item = ItemService.create(company=company, payload=payload)
-    return 201, item_get_selector(company=company, uuid=item.uuid)
+    item = ItemService.create(payload=payload)
+    return 201, item_get_selector(uuid=item.uuid)
 
 
 @items_router.patch(
@@ -152,10 +148,9 @@ def create_item(request: AuthRequest, payload: ItemIn) -> tuple[int, Item]:
     operation_id="meudominio_items_update",
 )
 def update_item(request: AuthRequest, uuid: UUID4, payload: ItemPatchIn) -> Item:
-    company = request.user.company
-    instance = item_get_selector(company=company, uuid=uuid)
-    ItemService.update(company=company, instance=instance, payload=payload)
-    return item_get_selector(company=company, uuid=uuid)
+    instance = item_get_selector(uuid=uuid)
+    ItemService.update(instance=instance, payload=payload)
+    return item_get_selector(uuid=uuid)
 ```
 
 > [!TIP]

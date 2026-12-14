@@ -9,6 +9,7 @@ from apps.core.exceptions import (
     DomainIntegrityError,
     ObjectNotFoundError,
 )
+from apps.finances.managers import BudgetQuerySet
 from apps.finances.models import Budget, BudgetCategory, Expense
 from apps.finances.schemas import BudgetCategoryIn, BudgetCategoryPatchIn
 from apps.finances.services.budget_category_service import BudgetCategoryService
@@ -21,6 +22,8 @@ from apps.finances.tests.factories import (
 from apps.finances.tests.factories import (
     ExpenseFactory as _ExpenseFactory,
 )
+from apps.tenants.context import tenant_context
+from apps.tenants.exceptions import TenantContextMissingError
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -62,45 +65,58 @@ class TestBudgetCategoryServiceCreate:
         """Criação de categoria vinculada ao budget do casamento."""
         wedding, budget = _setup_budget(user)
 
-        category = BudgetCategoryService.create(
-            user.company,
-            BudgetCategoryIn(
-                budget=budget.uuid,
-                name="Decoração",
-                allocated_budget=Decimal("5000.00"),
-            ),
-        )
+        with tenant_context(user.company):
+            category = BudgetCategoryService.create(
+                BudgetCategoryIn(
+                    budget=budget.uuid,
+                    name="Decoração",
+                    allocated_budget=Decimal("5000.00"),
+                ),
+            )
 
         assert category.budget == budget
         assert category.wedding == wedding
         assert category.name == "Decoração"
         assert category.allocated_budget == Decimal("5000.00")
 
-    def test_create_category_with_budget_instance(self, user: Any) -> None:
-        """create() aceita instância de Budget, não só UUID."""
+    def test_create_category_requires_tenant_context(self, user: Any) -> None:
+        """Criação de categoria sem contexto de tenant falha ruidosamente."""
         _, budget = _setup_budget(user)
 
-        category = BudgetCategoryService.create(
-            user.company,
-            BudgetCategoryIn(
-                budget=budget.uuid,
-                name="Fotografia",
-                allocated_budget=Decimal("3000.00"),
-            ),
-        )
+        with pytest.raises(TenantContextMissingError):
+            BudgetCategoryService.create(
+                BudgetCategoryIn(
+                    budget=budget.uuid,
+                    name="Sem Contexto",
+                    allocated_budget=Decimal("1000.00"),
+                ),
+            )
+
+    def test_create_category_with_budget_instance(self, user: Any) -> None:
+        """create() vincula corretamente pelo UUID de Budget."""
+        _, budget = _setup_budget(user)
+
+        with tenant_context(user.company):
+            category = BudgetCategoryService.create(
+                BudgetCategoryIn(
+                    budget=budget.uuid,
+                    name="Fotografia",
+                    allocated_budget=Decimal("3000.00"),
+                ),
+            )
         assert category.budget == budget
 
     def test_create_category_budget_not_found(self, user: Any) -> None:
         """UUID de orçamento inexistente levanta ObjectNotFoundError."""
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            BudgetCategoryService.create(
-                user.company,
-                BudgetCategoryIn(
-                    budget=uuid4(),
-                    name="Fantasma",
-                    allocated_budget=Decimal("1000.00"),
-                ),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                BudgetCategoryService.create(
+                    BudgetCategoryIn(
+                        budget=uuid4(),
+                        name="Fantasma",
+                        allocated_budget=Decimal("1000.00"),
+                    ),
+                )
 
         assert "budget_not_found_or_denied" in str(exc_info.value.code)
 
@@ -110,15 +126,15 @@ class TestBudgetCategoryServiceCreate:
         user_b = UserFactory()
         _, budget_b = _setup_budget(user_b)
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            BudgetCategoryService.create(
-                user_a.company,
-                BudgetCategoryIn(
-                    budget=budget_b.uuid,
-                    name="Invasão",
-                    allocated_budget=Decimal("1000.00"),
-                ),
-            )
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                BudgetCategoryService.create(
+                    BudgetCategoryIn(
+                        budget=budget_b.uuid,
+                        name="Invasão",
+                        allocated_budget=Decimal("1000.00"),
+                    ),
+                )
 
         assert "budget_not_found_or_denied" in str(exc_info.value.code)
 
@@ -135,8 +151,9 @@ class TestBudgetCategoryServiceCreate:
             allocated_budget=Decimal("1000.00"),
         )
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            BudgetCategoryService.create(user_a.company, payload)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                BudgetCategoryService.create(payload)
 
         assert exc_info.value.code == "budget_not_found_or_denied"
 
@@ -152,15 +169,15 @@ class TestBudgetCategoryServiceCreate:
             allocated_budget=Decimal("9000.00"),
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            BudgetCategoryService.create(
-                user.company,
-                BudgetCategoryIn(
-                    budget=budget.uuid,
-                    name="Excedente",
-                    allocated_budget=Decimal("2000.00"),
-                ),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                BudgetCategoryService.create(
+                    BudgetCategoryIn(
+                        budget=budget.uuid,
+                        name="Excedente",
+                        allocated_budget=Decimal("2000.00"),
+                    ),
+                )
 
         assert "budget_cap_exceeded" in str(exc_info.value.code)
 
@@ -172,21 +189,18 @@ class TestBudgetCategoryServiceCreate:
         para evitar race condition na leitura da soma das categorias.
         """
         _, budget = _setup_budget(user)
-        mock_qs = mocker.MagicMock()
-        mock_qs.select_for_update.return_value = mock_qs
-        mock_qs.get.return_value = budget
-        mocker.patch.object(Budget.objects, "for_tenant", return_value=mock_qs)
+        spy_lock = mocker.spy(BudgetQuerySet, "select_for_update")
 
-        BudgetCategoryService.create(
-            user.company,
-            BudgetCategoryIn(
-                budget=budget.uuid,
-                name="Teste Lock",
-                allocated_budget=Decimal("1000.00"),
-            ),
-        )
+        with tenant_context(user.company):
+            BudgetCategoryService.create(
+                BudgetCategoryIn(
+                    budget=budget.uuid,
+                    name="Teste Lock",
+                    allocated_budget=Decimal("1000.00"),
+                ),
+            )
 
-        mock_qs.select_for_update.assert_called_once()
+        spy_lock.assert_called_once()
 
 
 @pytest.mark.django_db
@@ -202,9 +216,10 @@ class TestBudgetCategoryServiceUpdate:
             name="Antiga",
         )
 
-        updated = BudgetCategoryService.update(
-            user.company, category, BudgetCategoryPatchIn(name="Nova Categoria")
-        )
+        with tenant_context(user.company):
+            updated = BudgetCategoryService.update(
+                category, BudgetCategoryPatchIn(name="Nova Categoria")
+            )
 
         assert updated.name == "Nova Categoria"
 
@@ -228,14 +243,14 @@ class TestBudgetCategoryServiceUpdate:
             name="Outra",
         )
 
-        with pytest.raises(BusinessRuleViolation) as exc_info:
-            BudgetCategoryService.update(
-                user.company,
-                category2,
-                BudgetCategoryPatchIn(
-                    name="Outra", allocated_budget=Decimal("2000.00")
-                ),
-            )
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                BudgetCategoryService.update(
+                    category2,
+                    BudgetCategoryPatchIn(
+                        name="Outra", allocated_budget=Decimal("2000.00")
+                    ),
+                )
 
         assert "budget_cap_exceeded" in str(exc_info.value.code)
 
@@ -252,20 +267,16 @@ class TestBudgetCategoryServiceUpdate:
             wedding=wedding,
         )
 
-        mock_qs = mocker.MagicMock()
-        mock_qs.select_for_update.return_value = mock_qs
-        mock_qs.get.return_value = budget
-        mocker.patch.object(Budget.objects, "for_tenant", return_value=mock_qs)
+        spy_lock = mocker.spy(BudgetQuerySet, "select_for_update")
 
-        BudgetCategoryService.update(
-            user.company, category, BudgetCategoryPatchIn(name="Renomeada")
-        )
-        mock_qs.select_for_update.assert_called_once()
+        with tenant_context(user.company):
+            BudgetCategoryService.update(
+                category, BudgetCategoryPatchIn(name="Renomeada")
+            )
+        spy_lock.assert_called_once()
 
     def test_update_category_cross_tenant(self, user: Any) -> None:
         """Categoria de outro tenant não pode ser atualizada."""
-        from apps.users.tests.factories import UserFactory
-
         other_user = UserFactory()
         other_wedding = WeddingFactory(company=other_user.company)
         other_budget = BudgetFactory(wedding=other_wedding)
@@ -273,16 +284,16 @@ class TestBudgetCategoryServiceUpdate:
             budget=other_budget, wedding=other_wedding
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            BudgetCategoryService.update(
-                user.company, other_category, BudgetCategoryPatchIn(name="Hack")
-            )
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                BudgetCategoryService.update(
+                    other_category, BudgetCategoryPatchIn(name="Hack")
+                )
 
     def test_update_category_persists_with_update_fields(
         self, user: Any, mocker: Any
     ) -> None:
-        """Verifica que update() persiste cirurgicamente apenas campos
-        alterados com skip_clean=True."""
+        """Verifica que update() persiste cirurgicamente apenas campos alterados."""
         wedding, budget = _setup_budget(user)
         category = BudgetCategoryFactory(
             budget=budget,
@@ -291,9 +302,10 @@ class TestBudgetCategoryServiceUpdate:
         )
         spy_save = mocker.spy(category, "save")
 
-        updated = BudgetCategoryService.update(
-            user.company, category, BudgetCategoryPatchIn(name="Decoração Floral")
-        )
+        with tenant_context(user.company):
+            updated = BudgetCategoryService.update(
+                category, BudgetCategoryPatchIn(name="Decoração Floral")
+            )
 
         assert updated.name == "Decoração Floral"
         spy_save.assert_called_once()
@@ -314,14 +326,9 @@ class TestBudgetCategoryServiceDelete:
             wedding=wedding,
         )
 
-        BudgetCategoryService.delete(user.company, category)
-
-        assert (
-            BudgetCategory.objects.for_tenant(user.company)
-            .filter(uuid=category.uuid)
-            .count()
-            == 0
-        )
+        with tenant_context(user.company):
+            BudgetCategoryService.delete(category)
+            assert BudgetCategory.objects.filter(uuid=category.uuid).count() == 0
 
     def test_delete_category_with_expenses_fails(self, user: Any) -> None:
         """Categoria com despesas vinculadas não pode ser deletada (PROTECT)."""
@@ -336,16 +343,12 @@ class TestBudgetCategoryServiceDelete:
             contract=None,
         )
 
-        with pytest.raises(DomainIntegrityError) as exc_info:
-            BudgetCategoryService.delete(user.company, category)
+        with tenant_context(user.company):
+            with pytest.raises(DomainIntegrityError) as exc_info:
+                BudgetCategoryService.delete(category)
 
-        assert "category_protected_error" in str(exc_info.value.code)
-        assert (
-            BudgetCategory.objects.for_tenant(user.company)
-            .filter(uuid=category.uuid)
-            .count()
-            == 1
-        )
+            assert "category_protected_error" in str(exc_info.value.code)
+            assert BudgetCategory.objects.filter(uuid=category.uuid).count() == 1
 
     def test_delete_category_cross_tenant(self, user: Any) -> None:
         """Categoria de outro tenant não pode ser deletada."""
@@ -356,8 +359,9 @@ class TestBudgetCategoryServiceDelete:
             budget=other_budget, wedding=other_wedding
         )
 
-        with pytest.raises(ObjectNotFoundError):
-            BudgetCategoryService.delete(user.company, instance=other_category)
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                BudgetCategoryService.delete(instance=other_category)
 
 
 @pytest.mark.django_db
@@ -368,24 +372,22 @@ class TestBudgetCategoryServiceSetupDefaults:
         """setup_defaults() deve criar 6 categorias padrão."""
         wedding, budget = _setup_budget(user)
 
-        BudgetCategoryService.setup_defaults(user.company, wedding, budget)
-
-        categories = BudgetCategory.objects.for_tenant(user.company).filter(
-            budget=budget
-        )
-        assert categories.count() == 6
+        with tenant_context(user.company):
+            BudgetCategoryService.setup_defaults(wedding, budget)
+            categories = BudgetCategory.objects.filter(budget=budget)
+            assert categories.count() == 6
 
     def test_setup_defaults_expected_names(self, user: Any) -> None:
         """Categorias padrão devem ter os nomes esperados."""
         wedding, budget = _setup_budget(user)
 
-        BudgetCategoryService.setup_defaults(user.company, wedding, budget)
-
-        names = set(
-            BudgetCategory.objects.for_tenant(user.company)
-            .filter(budget=budget)
-            .values_list("name", flat=True)
-        )
+        with tenant_context(user.company):
+            BudgetCategoryService.setup_defaults(wedding, budget)
+            names = set(
+                BudgetCategory.objects.filter(budget=budget).values_list(
+                    "name", flat=True
+                )
+            )
         expected = {
             "Espaço e Buffet",
             "Decoração e Flores",
@@ -400,11 +402,9 @@ class TestBudgetCategoryServiceSetupDefaults:
         """Categorias padrão são criadas com allocated_budget = 0."""
         wedding, budget = _setup_budget(user)
 
-        BudgetCategoryService.setup_defaults(user.company, wedding, budget)
-
-        categories = BudgetCategory.objects.for_tenant(user.company).filter(
-            budget=budget
-        )
+        with tenant_context(user.company):
+            BudgetCategoryService.setup_defaults(wedding, budget)
+            categories = list(BudgetCategory.objects.filter(budget=budget))
         for cat in categories:
             assert cat.allocated_budget == Decimal("0.00")
 
@@ -415,18 +415,16 @@ class TestBudgetCategoryServiceSetupDefaults:
         """
         wedding, budget = _setup_budget(user)
 
-        BudgetCategoryService.setup_defaults(user.company, wedding, budget)
-        assert (
-            BudgetCategory.objects.for_tenant(user.company)
-            .filter(budget=budget)
-            .count()
-            == 6
-        )
+        with tenant_context(user.company):
+            BudgetCategoryService.setup_defaults(wedding, budget)
+            assert BudgetCategory.objects.filter(budget=budget).count() == 6
 
-        BudgetCategoryService.setup_defaults(user.company, wedding, budget)
-        assert (
-            BudgetCategory.objects.for_tenant(user.company)
-            .filter(budget=budget)
-            .count()
-            == 6
-        )
+            BudgetCategoryService.setup_defaults(wedding, budget)
+            assert BudgetCategory.objects.filter(budget=budget).count() == 6
+
+    def test_setup_defaults_requires_tenant_context(self, user: Any) -> None:
+        """setup_defaults() exige contexto de tenant ativo para bulk_create seguro."""
+        wedding, budget = _setup_budget(user)
+
+        with pytest.raises(TenantContextMissingError):
+            BudgetCategoryService.setup_defaults(wedding, budget)

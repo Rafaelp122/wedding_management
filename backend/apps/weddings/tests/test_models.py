@@ -6,6 +6,8 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleViolation
+from apps.tenants.context import tenant_context
+from apps.tenants.models import Company
 from apps.weddings.models import Wedding, WeddingClient
 from apps.weddings.tests.factories import WeddingClientFactory, WeddingFactory
 
@@ -42,9 +44,9 @@ class TestWeddingModelMetadata:
         # Casamento mais próximo (deve ser o 3º)
         w_soon = WeddingFactory(company=user.company, date=today + timedelta(days=5))
 
-        # 2. Execução: Buscar todos
-        # Como definimos ordering = ["-date"] no Meta, o Django já deve sortear
-        queryset = list(Wedding.objects.for_tenant(user.company))
+        # 2. Execução: Buscar todos no contexto do tenant
+        with tenant_context(user.company):
+            queryset = list(Wedding.objects.all())
 
         # 3. Asserção da ordem lógica
         assert queryset == [
@@ -494,11 +496,14 @@ class TestWeddingRichOperations:
                 status=Wedding.StatusChoices.IN_PROGRESS,
             ),
         )
-        Wedding.objects.bulk_create([wedding])
-        wedding.refresh_from_db()
-        wedding.clean()  # Não deve levantar ValidationError
+        with tenant_context(user.company):
+            Wedding.objects.bulk_create([wedding])
+            wedding.refresh_from_db()
+            wedding.clean()  # Não deve levantar ValidationError
 
-    def test_primary_signatory_client_property(self, user: Any) -> None:
+    def test_primary_signatory_client_property(
+        self, user: Any, tenant_ctx: Company
+    ) -> None:
         """primary_signatory_client retorna o Client marcado como is_primary_signatory=True."""
         from apps.clients.models import Client
         from apps.clients.tests.factories import ClientFactory
@@ -542,3 +547,18 @@ class TestWeddingRichOperations:
         )
         wedding.convert_to_planning()
         assert wedding.status == Wedding.StatusChoices.PLANNING
+
+    def test_planner_contract_property_without_prefetch(
+        self, user: Any, tenant_ctx: Company
+    ) -> None:
+        """planner_contract resolve o contrato PLANNER via interface sem prefetch."""
+        from apps.contracts.tests.factories import PlannerContractFactory
+
+        wedding = cast(Wedding, WeddingFactory(company=user.company))
+        assert wedding.planner_contract is None
+
+        # Limpa cache da propriedade para consultar após criação do contrato.
+        wedding.__dict__.pop("_planner_contract_cache", None)
+        contract = PlannerContractFactory(wedding=wedding, company=user.company)
+
+        assert wedding.planner_contract == contract

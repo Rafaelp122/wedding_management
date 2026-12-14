@@ -6,29 +6,23 @@ Consultas otimizadas e encapsuladas de leitura para Event.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import UUID
 
 from django.utils import timezone
 
-from apps.core.shortcuts import get_object_or_404_for_tenant
 from apps.scheduler.managers import EventQuerySet
 from apps.scheduler.models import Event
-
-
-if TYPE_CHECKING:
-    from apps.tenants.models import Company
+from apps.tenants.shortcuts import get_object_or_404_scoped
 
 
 def event_list_selector(
-    *,
-    company: Company,
     wedding_id: UUID | str | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
 ) -> EventQuerySet:
-    """Lista eventos do calendário vinculados ao tenant, com filtros opcionais."""
-    qs = Event.objects.for_tenant(company).select_related("wedding", "company")
+    """Lista eventos do calendário vinculados ao tenant ativo, com filtros opcionais."""
+    qs = Event.objects.select_related("wedding", "company")
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
     if start_date is not None or end_date is not None:
@@ -36,27 +30,27 @@ def event_list_selector(
     return qs.chronological()
 
 
-def event_get_selector(*, company: Company, uuid: UUID | str) -> Event:
+def event_get_selector(uuid: UUID | str) -> Event:
     """
     Recupera um evento específico pelo UUID, garantindo o isolamento multitenant.
 
     Raises:
-        ObjectNotFoundError: Se o evento não existir ou pertencer a outro tenant.
+        ObjectNotFoundError: Se o evento não existir, pertencer a outro tenant
+            ou não houver contexto de tenant ativo.
     """
-    return get_object_or_404_for_tenant(
+    return get_object_or_404_scoped(
         Event,
-        company,
         uuid,
         select_related=["wedding", "company"],
         code="event_not_found_or_denied",
     )
 
 
-def scheduler_summary_selector(*, company: Company) -> dict[str, Any]:
-    """Retorna contagens e métricas consolidadas dos eventos do tenant."""
+def scheduler_summary_selector() -> dict[str, Any]:
+    """Retorna contagens e métricas consolidadas dos eventos do tenant ativo."""
     today = timezone.localdate()
     end_7_days = today + timedelta(days=7)
-    tenant_events = Event.objects.for_tenant(company)
+    tenant_events = Event.objects.all()
 
     total = tenant_events.count()
     upcoming_7_days = tenant_events.filter(

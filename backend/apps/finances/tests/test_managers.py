@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import Any, Protocol, cast
 
 import pytest
+from django.test import override_settings
 
 from apps.finances.managers import (
     BudgetCategoryQuerySet,
@@ -23,6 +24,9 @@ from apps.finances.tests.factories import (
 from apps.finances.tests.factories import (
     InstallmentFactory as _InstallmentFactory,
 )
+from apps.tenants.context import tenant_context
+from apps.users.models import User
+from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
@@ -41,6 +45,10 @@ def ExpenseFactory(*args: Any, **kwargs: Any) -> Expense:
 
 def InstallmentFactory(*args: Any, **kwargs: Any) -> Installment:
     return cast(Installment, _InstallmentFactory(*args, **kwargs))
+
+
+def UserFactory(*args: Any, **kwargs: Any) -> User:
+    return cast(User, _UserFactory(*args, **kwargs))
 
 
 def WeddingFactory(*args: Any, **kwargs: Any) -> Wedding:
@@ -68,6 +76,41 @@ def _setup_expense(user: Any) -> tuple[Any, Expense]:
 class TestBudgetQuerySet:
     """Testes para os métodos encadeáveis do BudgetQuerySet."""
 
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_implicit_tenant_isolation(self) -> None:
+        """Managers financeiros isolam dados pelo tenant ativo e falham fechado fora de contexto."""
+        user_a = UserFactory()
+        user_b = UserFactory()
+
+        w_a = WeddingFactory(user_context=user_a)
+        b_a = BudgetFactory(wedding=w_a)
+        c_a = BudgetCategoryFactory(budget=b_a, wedding=w_a)
+        e_a = ExpenseFactory(wedding=w_a, category=c_a, contract=None)
+        i_a = InstallmentFactory(expense=e_a, wedding=w_a, company=user_a.company)
+
+        w_b = WeddingFactory(user_context=user_b)
+        b_b = BudgetFactory(wedding=w_b)
+        c_b = BudgetCategoryFactory(budget=b_b, wedding=w_b)
+        e_b = ExpenseFactory(wedding=w_b, category=c_b, contract=None)
+        i_b = InstallmentFactory(expense=e_b, wedding=w_b, company=user_b.company)
+
+        assert list(Budget.objects.all()) == []
+        assert list(BudgetCategory.objects.all()) == []
+        assert list(Expense.objects.all()) == []
+        assert list(Installment.objects.all()) == []
+
+        with tenant_context(user_a.company):
+            assert list(Budget.objects.all()) == [b_a]
+            assert list(BudgetCategory.objects.all()) == [c_a]
+            assert list(Expense.objects.all()) == [e_a]
+            assert list(Installment.objects.all()) == [i_a]
+
+        with tenant_context(user_b.company):
+            assert list(Budget.objects.all()) == [b_b]
+            assert list(BudgetCategory.objects.all()) == [c_b]
+            assert list(Expense.objects.all()) == [e_b]
+            assert list(Installment.objects.all()) == [i_b]
+
     def test_for_wedding_filters_correctly(self, user: Any) -> None:
         w1 = WeddingFactory(user_context=user)
         w2 = WeddingFactory(user_context=user)
@@ -75,20 +118,21 @@ class TestBudgetQuerySet:
         b1 = BudgetFactory(wedding=w1)
         BudgetFactory(wedding=w2)
 
-        qs_inst = Budget.objects.for_tenant(user.company).for_wedding(w1)
-        assert list(qs_inst) == [b1]
+        with tenant_context(user.company):
+            qs_inst = Budget.objects.for_wedding(w1)
+            assert list(qs_inst) == [b1]
 
-        qs_uuid = Budget.objects.for_tenant(user.company).for_wedding(w1.uuid)
-        assert list(qs_uuid) == [b1]
+            qs_uuid = Budget.objects.for_wedding(w1.uuid)
+            assert list(qs_uuid) == [b1]
 
-        qs_str = Budget.objects.for_tenant(user.company).for_wedding(str(w1.uuid))
-        assert list(qs_str) == [b1]
+            qs_str = Budget.objects.for_wedding(str(w1.uuid))
+            assert list(qs_str) == [b1]
 
-        qs_int = Budget.objects.for_tenant(user.company).for_wedding(w1.id)
-        assert list(qs_int) == [b1]
+            qs_int = Budget.objects.for_wedding(w1.id)
+            assert list(qs_int) == [b1]
 
-        qs_none = Budget.objects.for_tenant(user.company).for_wedding(None)
-        assert qs_none.count() == 2
+            qs_none = Budget.objects.for_wedding(None)
+            assert qs_none.count() == 2
 
     def test_with_total_spent(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -113,10 +157,11 @@ class TestBudgetQuerySet:
             status=Installment.StatusChoices.PENDING,
         )
 
-        qs = Budget.objects.for_tenant(user.company).with_total_spent()
-        assert isinstance(qs, BudgetQuerySet)
-        res = qs.get(uuid=b.uuid)
-        assert res.total_overall_spent == Decimal("400.00")
+        with tenant_context(user.company):
+            qs = Budget.objects.with_total_spent()
+            assert isinstance(qs, BudgetQuerySet)
+            res = qs.get(uuid=b.uuid)
+            assert res.total_overall_spent == Decimal("400.00")
 
 
 @pytest.mark.django_db
@@ -132,18 +177,19 @@ class TestBudgetCategoryQuerySet:
         b2 = BudgetFactory(wedding=w2)
         BudgetCategoryFactory(budget=b2, wedding=w2, name="Cat W2")
 
-        qs_b = BudgetCategory.objects.for_tenant(user.company).for_budget(b1)
-        assert isinstance(qs_b, BudgetCategoryQuerySet)
-        assert list(qs_b) == [c1]
+        with tenant_context(user.company):
+            qs_b = BudgetCategory.objects.for_budget(b1)
+            assert isinstance(qs_b, BudgetCategoryQuerySet)
+            assert list(qs_b) == [c1]
 
-        qs_b_uuid = BudgetCategory.objects.for_tenant(user.company).for_budget(b1.uuid)
-        assert list(qs_b_uuid) == [c1]
+            qs_b_uuid = BudgetCategory.objects.for_budget(b1.uuid)
+            assert list(qs_b_uuid) == [c1]
 
-        qs_w = BudgetCategory.objects.for_tenant(user.company).for_wedding(w1)
-        assert list(qs_w) == [c1]
+            qs_w = BudgetCategory.objects.for_wedding(w1)
+            assert list(qs_w) == [c1]
 
-        qs_w_uuid = BudgetCategory.objects.for_tenant(user.company).for_wedding(w1.uuid)
-        assert list(qs_w_uuid) == [c1]
+            qs_w_uuid = BudgetCategory.objects.for_wedding(w1.uuid)
+            assert list(qs_w_uuid) == [c1]
 
     def test_with_total_spent(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -161,20 +207,21 @@ class TestBudgetCategoryQuerySet:
             paid_date=date.today(),
         )
 
-        qs = BudgetCategory.objects.for_tenant(user.company).with_total_spent()
-        res = qs.get(uuid=c.uuid)
-        assert res.total_spent == Decimal("200.00")
-        assert res._expenses_count == 1  # type: ignore[attr-defined]
-        assert res.expenses_count == 1
+        with tenant_context(user.company):
+            qs = BudgetCategory.objects.with_total_spent()
+            res = qs.get(uuid=c.uuid)
+            assert res.total_spent == Decimal("200.00")
+            assert res._expenses_count == 1  # type: ignore[attr-defined]
+            assert res.expenses_count == 1
 
-        # Adiciona uma segunda despesa para validar contagem distinta
-        ExpenseFactory(
-            wedding=w, category=c, actual_amount=Decimal("300.00"), contract=None
-        )
-        qs2 = BudgetCategory.objects.for_tenant(user.company).with_total_spent()
-        res2 = qs2.get(uuid=c.uuid)
-        assert res2._expenses_count == 2  # type: ignore[attr-defined]
-        assert res2.expenses_count == 2
+            # Adiciona uma segunda despesa para validar contagem distinta
+            ExpenseFactory(
+                wedding=w, category=c, actual_amount=Decimal("300.00"), contract=None
+            )
+            qs2 = BudgetCategory.objects.with_total_spent()
+            res2 = qs2.get(uuid=c.uuid)
+            assert res2._expenses_count == 2  # type: ignore[attr-defined]
+            assert res2.expenses_count == 2
 
 
 @pytest.mark.django_db
@@ -182,10 +229,10 @@ class TestExpenseQuerySet:
     def test_with_details_returns_expense_queryset(self, user: Any) -> None:
         _setup_expense(user)
 
-        qs = Expense.objects.for_tenant(user.company).with_details()
-
-        assert isinstance(qs, ExpenseQuerySet)
-        assert qs.count() == 1
+        with tenant_context(user.company):
+            qs = Expense.objects.with_details()
+            assert isinstance(qs, ExpenseQuerySet)
+            assert qs.count() == 1
 
     def test_with_details_counts_mixed_installment_statuses(self, user: Any) -> None:
         wedding, expense = _setup_expense(user)
@@ -212,14 +259,11 @@ class TestExpenseQuerySet:
             status=Installment.StatusChoices.OVERDUE,
         )
 
-        result = cast(
-            _ExpenseDetails,
-            (
-                Expense.objects.for_tenant(user.company)
-                .with_details()
-                .get(uuid=expense.uuid)
-            ),
-        )
+        with tenant_context(user.company):
+            result = cast(
+                _ExpenseDetails,
+                Expense.objects.with_details().get(uuid=expense.uuid),
+            )
 
         assert result.installments_count == 3
         assert result.paid_installments_count == 1
@@ -237,14 +281,11 @@ class TestExpenseQuerySet:
             paid_date=date.today(),
         )
 
-        result = cast(
-            _ExpenseDetails,
-            (
-                Expense.objects.for_tenant(user.company)
-                .with_details()
-                .get(uuid=expense.uuid)
-            ),
-        )
+        with tenant_context(user.company):
+            result = cast(
+                _ExpenseDetails,
+                Expense.objects.with_details().get(uuid=expense.uuid),
+            )
 
         assert result.installments_count == 1
         assert result.paid_installments_count == 1
@@ -261,14 +302,11 @@ class TestExpenseQuerySet:
             status=Installment.StatusChoices.PENDING,
         )
 
-        result = cast(
-            _ExpenseDetails,
-            (
-                Expense.objects.for_tenant(user.company)
-                .with_details()
-                .get(uuid=expense.uuid)
-            ),
-        )
+        with tenant_context(user.company):
+            result = cast(
+                _ExpenseDetails,
+                Expense.objects.with_details().get(uuid=expense.uuid),
+            )
 
         assert result.total_paid == Decimal("0.00")
         assert result.total_pending == Decimal("1000.00")
@@ -276,14 +314,11 @@ class TestExpenseQuerySet:
     def test_with_details_no_installments(self, user: Any) -> None:
         _, expense = _setup_expense(user)
 
-        result = cast(
-            _ExpenseDetails,
-            (
-                Expense.objects.for_tenant(user.company)
-                .with_details()
-                .get(uuid=expense.uuid)
-            ),
-        )
+        with tenant_context(user.company):
+            result = cast(
+                _ExpenseDetails,
+                Expense.objects.with_details().get(uuid=expense.uuid),
+            )
 
         assert result.installments_count == 0
         assert result.paid_installments_count == 0
@@ -303,17 +338,18 @@ class TestExpenseQuerySet:
         c3 = BudgetCategoryFactory(budget=b2, wedding=w2)
         ExpenseFactory(wedding=w2, category=c3, contract=None)
 
-        qs_cat = Expense.objects.for_tenant(user.company).by_category(c1)
-        assert list(qs_cat) == [e1]
+        with tenant_context(user.company):
+            qs_cat = Expense.objects.by_category(c1)
+            assert list(qs_cat) == [e1]
 
-        qs_cat_uuid = Expense.objects.for_tenant(user.company).by_category(c1.uuid)
-        assert list(qs_cat_uuid) == [e1]
+            qs_cat_uuid = Expense.objects.by_category(c1.uuid)
+            assert list(qs_cat_uuid) == [e1]
 
-        qs_wed = Expense.objects.for_tenant(user.company).for_wedding(w1)
-        assert set(qs_wed) == {e1, e2}
+            qs_wed = Expense.objects.for_wedding(w1)
+            assert set(qs_wed) == {e1, e2}
 
-        qs_wed_uuid = Expense.objects.for_tenant(user.company).for_wedding(w1.uuid)
-        assert set(qs_wed_uuid) == {e1, e2}
+            qs_wed_uuid = Expense.objects.for_wedding(w1.uuid)
+            assert set(qs_wed_uuid) == {e1, e2}
 
     def test_in_date_range(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -322,17 +358,18 @@ class TestExpenseQuerySet:
         e = ExpenseFactory(wedding=w, category=c, contract=None)
 
         today = date.today()
-        qs_in = Expense.objects.for_tenant(user.company).in_date_range(
-            start_date=today - timedelta(days=1),
-            end_date=today + timedelta(days=1),
-        )
-        assert list(qs_in) == [e]
+        with tenant_context(user.company):
+            qs_in = Expense.objects.in_date_range(
+                start_date=today - timedelta(days=1),
+                end_date=today + timedelta(days=1),
+            )
+            assert list(qs_in) == [e]
 
-        qs_out = Expense.objects.for_tenant(user.company).in_date_range(
-            start_date=today + timedelta(days=5),
-            end_date=today + timedelta(days=10),
-        )
-        assert list(qs_out) == []
+            qs_out = Expense.objects.in_date_range(
+                start_date=today + timedelta(days=5),
+                end_date=today + timedelta(days=10),
+            )
+            assert list(qs_out) == []
 
 
 @pytest.mark.django_db
@@ -365,11 +402,12 @@ class TestInstallmentQuerySet:
             status=Installment.StatusChoices.OVERDUE,
         )
 
-        qs = Installment.objects.for_tenant(user.company)
-        assert isinstance(qs, InstallmentQuerySet)
-        assert list(qs.pending()) == [inst_pending]
-        assert list(qs.paid()) == [inst_paid]
-        assert list(qs.overdue()) == [inst_overdue]
+        with tenant_context(user.company):
+            qs = Installment.objects.all()
+            assert isinstance(qs, InstallmentQuerySet)
+            assert list(qs.pending()) == [inst_pending]
+            assert list(qs.paid()) == [inst_paid]
+            assert list(qs.overdue()) == [inst_overdue]
 
     def test_due_in_next_days(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -391,10 +429,9 @@ class TestInstallmentQuerySet:
             due_date=today + timedelta(days=15),
         )
 
-        qs = Installment.objects.for_tenant(user.company).due_in_next_days(
-            days=7, today=today
-        )
-        assert list(qs) == [inst_near]
+        with tenant_context(user.company):
+            qs = Installment.objects.due_in_next_days(days=7, today=today)
+            assert list(qs) == [inst_near]
 
     def test_due_in_range(self, user: Any) -> None:
         w = WeddingFactory(user_context=user)
@@ -421,11 +458,12 @@ class TestInstallmentQuerySet:
             due_date=date(2026, 8, 25),
         )
 
-        qs = Installment.objects.for_tenant(user.company).due_in_range(
-            start_date=date(2026, 8, 10),
-            end_date=date(2026, 8, 20),
-        )
-        assert list(qs) == [inst_mid]
+        with tenant_context(user.company):
+            qs = Installment.objects.due_in_range(
+                start_date=date(2026, 8, 10),
+                end_date=date(2026, 8, 20),
+            )
+            assert list(qs) == [inst_mid]
 
     def test_for_wedding_and_for_expense(self, user: Any) -> None:
         w1 = WeddingFactory(user_context=user)
@@ -437,8 +475,9 @@ class TestInstallmentQuerySet:
         inst1 = InstallmentFactory(expense=exp1, wedding=w1, company=user.company)
         inst2 = InstallmentFactory(expense=exp2, wedding=w1, company=user.company)
 
-        qs_exp = Installment.objects.for_tenant(user.company).for_expense(exp1)
-        assert list(qs_exp) == [inst1]
+        with tenant_context(user.company):
+            qs_exp = Installment.objects.for_expense(exp1)
+            assert list(qs_exp) == [inst1]
 
-        qs_wed = Installment.objects.for_tenant(user.company).for_wedding(w1)
-        assert set(qs_wed) == {inst1, inst2}
+            qs_wed = Installment.objects.for_wedding(w1)
+            assert set(qs_wed) == {inst1, inst2}

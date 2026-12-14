@@ -4,7 +4,6 @@ Seletores de leitura e agregação do Bounded Context de Contratos (apps.contrac
 
 from __future__ import annotations
 
-from contextlib import nullcontext
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -15,26 +14,23 @@ from django.db.models import Prefetch, Sum
 from apps.contracts.managers import ContractAddendumQuerySet, ContractQuerySet
 from apps.contracts.models import Contract, ContractAddendum
 from apps.core.exceptions import ObjectNotFoundError
-from apps.core.tenant import validate_tenant_ownership
 from apps.tenants.context import (
     get_current_tenant_id,
     is_tenant_bypass_active,
-    tenant_context,
 )
-from apps.tenants.models import Company
+from apps.tenants.shortcuts import validate_current_tenant_ownership
 
 
 if TYPE_CHECKING:
     from apps.weddings.models import Wedding
 
 
-def contract_queryset_for_tenant(company: Company) -> ContractQuerySet:
-    """Retorna o QuerySet de contratos escopado ao tenant para prefetch seguro."""
-    return Contract.objects.for_tenant(company)
+def contract_queryset_for_tenant() -> ContractQuerySet:
+    """Retorna o QuerySet de contratos escopado ao tenant ativo para prefetch seguro."""
+    return Contract.objects.all()
 
 
 def contract_list_selector(
-    company: Company,
     wedding_id: UUID | str | None = None,
     status: str | None = None,
     contract_type: str | None = None,
@@ -42,18 +38,16 @@ def contract_list_selector(
     client_id: UUID | str | None = None,
     parent_id: UUID | str | None = None,
 ) -> ContractQuerySet:
-    """Lista os contratos pertencentes ao tenant com filtros aplicados.
+    """Lista os contratos pertencentes ao tenant ativo com filtros aplicados.
 
     Retorna o QuerySet anotado com totais e dados consolidados evitando N+1.
     """
-    qs = (
-        Contract.objects.for_tenant(company)
-        .with_totals()
-        .prefetch_related(
-            Prefetch(
-                "addendums",
-                queryset=ContractAddendum.objects.for_tenant(company),
-            )
+    if get_current_tenant_id() is None and not is_tenant_bypass_active():
+        return Contract.objects.none()
+    qs = Contract.objects.with_totals().prefetch_related(
+        Prefetch(
+            "addendums",
+            queryset=ContractAddendum.objects.all(),
         )
     )
     if wedding_id:
@@ -71,20 +65,22 @@ def contract_list_selector(
     return qs
 
 
-def contract_get_selector(company: Company, uuid: UUID | str) -> Contract:
-    """Busca um contrato específico pertencente ao tenant com totais anotados.
+def contract_get_selector(uuid: UUID | str) -> Contract:
+    """Busca um contrato específico pertencente ao tenant ativo com totais anotados.
 
     Raises:
-        ObjectNotFoundError: Se o contrato não for encontrado ou pertencer a outro tenant.
+        ObjectNotFoundError: Se o contrato não for encontrado, pertencer a outro tenant
+            ou não houver contexto de tenant ativo.
     """
+    if get_current_tenant_id() is None and not is_tenant_bypass_active():
+        raise ObjectNotFoundError(detail="Contrato não encontrado.")
     try:
         return (
-            Contract.objects.for_tenant(company)
-            .with_totals()
+            Contract.objects.with_totals()
             .prefetch_related(
                 Prefetch(
                     "addendums",
-                    queryset=ContractAddendum.objects.for_tenant(company),
+                    queryset=ContractAddendum.objects.all(),
                 )
             )
             .get(uuid=uuid)
@@ -94,18 +90,18 @@ def contract_get_selector(company: Company, uuid: UUID | str) -> Contract:
 
 
 def contract_pending_count_selector(
-    company: Company,
     wedding_id: UUID | str | Wedding | None = None,
 ) -> int:
-    """Retorna a contagem de contratos pendentes de assinatura para o tenant."""
-    qs = Contract.objects.for_tenant(company).by_status(Contract.StatusChoices.PENDING)
+    """Retorna a contagem de contratos pendentes de assinatura para o tenant ativo."""
+    if get_current_tenant_id() is None and not is_tenant_bypass_active():
+        return 0
+    qs = Contract.objects.by_status(Contract.StatusChoices.PENDING)
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
     return qs.count()
 
 
 def contract_consolidated_total_selector(
-    company: Company,
     contract: Contract,
 ) -> Decimal:
     """Calcula o valor efetivo do contrato (face + aditivos SIGNED).
@@ -114,17 +110,14 @@ def contract_consolidated_total_selector(
     Aditivos PENDING são expectativa futura (ver `addendums_pending_total`
     em `with_totals()`) e CANCELED nunca compõem.
     """
-    validate_tenant_ownership(
-        company,
+    validate_current_tenant_ownership(
         contract,
         detail="Contrato não encontrado ou acesso negado.",
         code="contract_not_found_or_denied",
     )
-    addendums_sum = (
-        contract.addendums.for_tenant(company)
-        .filter(status=ContractAddendum.StatusChoices.SIGNED)
-        .aggregate(total=Sum("amount"))["total"]
-    )
+    addendums_sum = contract.addendums.filter(
+        status=ContractAddendum.StatusChoices.SIGNED
+    ).aggregate(total=Sum("amount"))["total"]
     return (contract.total_amount or Decimal("0.00")) + (
         addendums_sum or Decimal("0.00")
     )
@@ -132,36 +125,31 @@ def contract_consolidated_total_selector(
 
 def contract_detail_aggregate_selector(
     *,
-    company: Company,
     contract_uuid: UUID | str,
 ) -> dict[str, Any]:
     """Busca o contrato com totais anotados, seus itens associados e termos aditivos.
 
     Raises:
-        ObjectNotFoundError: Se o contrato não for encontrado ou pertencer a outro tenant.
+        ObjectNotFoundError: Se o contrato não for encontrado, pertencer a outro tenant
+            ou não houver contexto de tenant ativo.
     """
-    ctx: Any = (
-        tenant_context(company)
-        if get_current_tenant_id() is None and not is_tenant_bypass_active()
-        else nullcontext()
-    )
+    if get_current_tenant_id() is None and not is_tenant_bypass_active():
+        raise ObjectNotFoundError(detail="Contrato não encontrado.")
     try:
-        with ctx:
-            qs = (
-                Contract.objects.for_tenant(company)
-                .with_totals()
-                .select_related("wedding", "supplier", "client")
-                .prefetch_related(
-                    Prefetch(
-                        "addendums",
-                        queryset=ContractAddendum.objects.for_tenant(company),
-                    ),
-                    "items",
-                )
+        qs = (
+            Contract.objects.with_totals()
+            .select_related("wedding", "supplier", "client")
+            .prefetch_related(
+                Prefetch(
+                    "addendums",
+                    queryset=ContractAddendum.objects.all(),
+                ),
+                "items",
             )
-            contract = qs.get(uuid=contract_uuid)
-            items_list = list(contract.items.all())
-            addendums_list = list(contract.addendums.all())
+        )
+        contract = qs.get(uuid=contract_uuid)
+        items_list = list(contract.items.all())
+        addendums_list = list(contract.addendums.all())
     except (Contract.DoesNotExist, ValueError, ValidationError) as e:
         raise ObjectNotFoundError(detail="Contrato não encontrado.") from e
 
@@ -173,34 +161,34 @@ def contract_detail_aggregate_selector(
 
 
 def contract_addendum_list_selector(
-    company: Company,
     contract_uuid: UUID | str,
 ) -> ContractAddendumQuerySet:
     """Lista todos os termos aditivos pertencentes a um contrato."""
+    if get_current_tenant_id() is None and not is_tenant_bypass_active():
+        return ContractAddendum.objects.none()
     return (
-        ContractAddendum.objects.for_tenant(company)
-        .filter(contract__uuid=contract_uuid)
+        ContractAddendum.objects.filter(contract__uuid=contract_uuid)
         .select_related("contract")
         .order_by("-created_at")
     )
 
 
 def contract_addendum_get_selector(
-    company: Company,
     contract_uuid: UUID | str,
     addendum_uuid: UUID | str,
 ) -> ContractAddendum:
     """Busca um termo aditivo específico validando posse e pertinência ao contrato.
 
     Raises:
-        ObjectNotFoundError: Se o aditivo não existir ou pertencer a outro tenant/contrato.
+        ObjectNotFoundError: Se o aditivo não existir, pertencer a outro tenant/contrato
+            ou não houver contexto de tenant ativo.
     """
+    if get_current_tenant_id() is None and not is_tenant_bypass_active():
+        raise ObjectNotFoundError(detail="Termo aditivo não encontrado.")
     try:
-        addendum: ContractAddendum = (
-            ContractAddendum.objects.for_tenant(company)
-            .select_related("contract")
-            .get(uuid=addendum_uuid, contract__uuid=contract_uuid)
-        )
+        addendum: ContractAddendum = ContractAddendum.objects.select_related(
+            "contract"
+        ).get(uuid=addendum_uuid, contract__uuid=contract_uuid)
         return addendum
     except (ContractAddendum.DoesNotExist, ValueError, ValidationError) as e:
         raise ObjectNotFoundError(detail="Termo aditivo não encontrado.") from e

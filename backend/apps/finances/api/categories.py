@@ -31,8 +31,7 @@ def list_categories(
     """
     Exibe todos os módulos separadores de custos, como Buffet e Cerimonial.
     """
-    user = request.user
-    return budget_category_list_selector(company=user.company, wedding_id=wedding_id)
+    return budget_category_list_selector(wedding_id=wedding_id)
 
 
 @budget_categories_router.get(
@@ -45,8 +44,7 @@ def get_category(request: AuthRequest, uuid: UUID4) -> BudgetCategory:
     Acessa os detalhamentos da categoria isolada de forma simples e visual.
     Garante a segurança contábil sem vazar detalhes restritos a terceiros.
     """
-    user = request.user
-    return budget_category_get_selector(company=user.company, uuid=uuid)
+    return budget_category_get_selector(uuid=uuid)
 
 
 @budget_categories_router.post(
@@ -61,9 +59,8 @@ def create_category(
     Abre mais um bloco de centro de custo em conta específica da festa.
     Associa devidamente ao orçamento atrelado em tela.
     """
-    user = request.user
-    created = BudgetCategoryService.create(user.company, payload)
-    return 201, budget_category_get_selector(company=user.company, uuid=created.uuid)
+    created = BudgetCategoryService.create(payload)
+    return 201, budget_category_get_selector(uuid=created.uuid)
 
 
 @budget_categories_router.patch(
@@ -78,10 +75,9 @@ def update_category(
     Corrige o título, ou altera o valor dos gastos planejados.
     Evita sobrescrições acidentais errôneas em outras rotas.
     """
-    user = request.user
-    instance = budget_category_get_selector(company=user.company, uuid=uuid)
-    BudgetCategoryService.update(user.company, instance, payload)
-    return budget_category_get_selector(company=user.company, uuid=instance.uuid)
+    instance = budget_category_get_selector(uuid=uuid)
+    BudgetCategoryService.update(instance, payload)
+    return budget_category_get_selector(uuid=instance.uuid)
 
 
 @budget_categories_router.delete(
@@ -94,7 +90,6 @@ def delete_category(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
     Fecha um agrupamento no orçamento permanentemente.
     Exclui anotações de faturas de modo destrutivo para balanceamento.
     """
-    user = request.user
-    instance = budget_category_get_selector(company=user.company, uuid=uuid)
-    BudgetCategoryService.delete(user.company, instance)
+    instance = budget_category_get_selector(uuid=uuid)
+    BudgetCategoryService.delete(instance)
     return 204, None

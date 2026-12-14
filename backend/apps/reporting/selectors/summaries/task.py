@@ -14,7 +14,6 @@ from apps.scheduler.models import Task
 
 
 if TYPE_CHECKING:
-    from apps.tenants.models import Company
     from apps.weddings.models import Wedding
 
 
@@ -25,30 +24,26 @@ class TaskSummarySelector:
     """
     Camada de consulta para consolidação de resumos e estatísticas de tarefas.
     Agrega informações sobre tarefas atrasadas, totais por casamento
-    e listagens de pendências urgentes do tenant.
+    e listagens de pendências urgentes do tenant ativo.
     """
 
     @staticmethod
-    def urgent_tasks_count(*, company: Company, today: date | None = None) -> int:
-        """Retorna a quantidade de tarefas não concluídas e atrasadas do tenant."""
+    def urgent_tasks_count(*, today: date | None = None) -> int:
+        """Retorna a quantidade de tarefas não concluídas e atrasadas do tenant ativo."""
         today = today or date.today()
-        return int(
-            Task.objects.for_tenant(company)
-            .filter(is_completed=False, due_date__lte=today)
-            .count()
-        )
+        return int(Task.objects.filter(is_completed=False, due_date__lte=today).count())
 
     @staticmethod
-    def wedding_task_stats(*, company: Company, wedding: Wedding) -> tuple[int, int]:
+    def wedding_task_stats(*, wedding: Wedding) -> tuple[int, int]:
         """Retorna as estatísticas de tarefas concluídas e totais de um casamento."""
-        tasks = Task.objects.for_tenant(company).filter(wedding=wedding)
+        tasks = Task.objects.filter(wedding=wedding)
         total = int(tasks.count())
         completed = int(tasks.filter(is_completed=True).count())
         return completed, total
 
     @staticmethod
     def urgent_tasks(
-        *, company: Company, wedding: Wedding, today: date | None = None, limit: int = 3
+        *, wedding: Wedding, today: date | None = None, limit: int = 3
     ) -> list[dict[str, Any]]:
         """
         Retorna as tarefas urgentes (atrasadas ou sem prazo) de um casamento.
@@ -58,8 +53,7 @@ class TaskSummarySelector:
         """
         today = today or date.today()
         urgent = (
-            Task.objects.for_tenant(company)
-            .filter(wedding=wedding, is_completed=False)
+            Task.objects.filter(wedding=wedding, is_completed=False)
             .filter(Q(due_date__lte=today) | Q(due_date__isnull=True))
             .order_by(F("due_date").asc(nulls_last=True))[:limit]
         )
@@ -74,13 +68,13 @@ class TaskSummarySelector:
 
     @staticmethod
     def tasks_progress_by_wedding(
-        company: Company, year: int | None = None, limit: int = 10
+        year: int | None = None, limit: int = 10
     ) -> list[dict[str, Any]]:
         """
-        Agrupa tarefas por casamento no tenant via SQL Count("id") e
+        Agrupa tarefas por casamento no tenant ativo via SQL Count("id") e
         Count("id", filter=Q(is_completed=True)).
         """
-        qs = Task.objects.for_tenant(company)
+        qs = Task.objects.all()
         if year is not None:
             qs = qs.filter(wedding__date__year=year)
 
@@ -119,16 +113,14 @@ class TaskSummarySelector:
     @staticmethod
     def urgent_tasks_detail(
         *,
-        company: Company,
         today: date | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """Retorna as Top N tarefas atrasadas do tenant."""
+        """Retorna as Top N tarefas atrasadas do tenant ativo."""
         today = today or date.today()
 
         tasks = (
-            Task.objects.for_tenant(company)
-            .filter(is_completed=False, due_date__lte=today)
+            Task.objects.filter(is_completed=False, due_date__lte=today)
             .select_related("wedding")
             .order_by("due_date", "created_at")[:limit]
         )

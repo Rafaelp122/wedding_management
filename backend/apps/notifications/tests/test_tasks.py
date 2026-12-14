@@ -9,7 +9,7 @@ from django.test import override_settings
 
 from apps.notifications.models import Notification, NotificationType
 from apps.notifications.tasks import dispatch_async_notification_task
-from apps.tenants.context import get_current_tenant_id
+from apps.tenants.context import get_current_tenant_id, tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory
 from apps.users.models import User
@@ -31,9 +31,8 @@ class TestNotificationTasks:
             notification_type=NotificationType.GENERAL,
         )
 
-        notification = Notification.objects.for_tenant(user.company).get(
-            user=user, title="Async Task Title"
-        )
+        with tenant_context(user.company):
+            notification = Notification.objects.get(user=user, title="Async Task Title")
         assert notification.message == "Async Task Message"
         assert notification.company == user.company
 
@@ -53,9 +52,8 @@ class TestNotificationTasks:
             wedding_id=wedding_uuid,
         )
 
-        notification = Notification.objects.for_tenant(user.company).get(
-            user=user, title="Async UUID Title"
-        )
+        with tenant_context(user.company):
+            notification = Notification.objects.get(user=user, title="Async UUID Title")
         assert str(notification.target_id) == target_uuid
         assert str(notification.wedding_id) == wedding_uuid
 
@@ -78,9 +76,10 @@ class TestNotificationTasks:
             wedding_id=str(wedding.uuid),
         )
 
-        notification = Notification.objects.for_tenant(user.company).get(
-            user=user, title="Notificação Fail-Closed"
-        )
+        with tenant_context(user.company):
+            notification = Notification.objects.get(
+                user=user, title="Notificação Fail-Closed"
+            )
         assert notification.wedding_name == wedding.display_name
         assert get_current_tenant_id() is None
 

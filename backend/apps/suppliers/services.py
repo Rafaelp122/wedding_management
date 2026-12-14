@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING
 
 from django.db import transaction
 
-from apps.core.tenant import validate_tenant_ownership
 from apps.suppliers.models import Supplier
+from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
+from apps.tenants.shortcuts import validate_current_tenant_ownership
 
 
 if TYPE_CHECKING:
     from apps.suppliers.schemas import SupplierIn, SupplierPatchIn
-    from apps.tenants.models import Company
 
 logger = logging.getLogger(__name__)
 
@@ -28,16 +28,20 @@ class SupplierService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: SupplierIn) -> Supplier:
-        """Cria um novo fornecedor para o tenant.
+    def create(payload: SupplierIn) -> Supplier:
+        """Cria um novo fornecedor para o tenant ativo.
 
         Aplica as validações do modelo ao salvar.
+
+        Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
         """
-        logger.info("Iniciando criação de Fornecedor para company_id=%s", company.id)
+        tenant_id = require_current_tenant_id()
+        logger.info("Iniciando criação de Fornecedor para company_id=%s", tenant_id)
 
         data = payload.model_dump(exclude_unset=True)
 
-        supplier = Supplier(company=company, **data)
+        supplier = Supplier(**data)
 
         # Validação Estrita no Model (BaseModel.full_clean no save)
         supplier.save()
@@ -47,26 +51,25 @@ class SupplierService:
 
     @staticmethod
     @transaction.atomic
-    def update(
-        company: Company, instance: Supplier, payload: SupplierPatchIn
-    ) -> Supplier:
+    def update(instance: Supplier, payload: SupplierPatchIn) -> Supplier:
         """Atualiza os dados de um fornecedor existente.
 
-        Valida a propriedade do tenant antes de aplicar e salvar as alterações.
+        Valida a propriedade do tenant ativo antes de aplicar e salvar as alterações.
 
         Raises:
-            ObjectNotFoundError: Se o fornecedor não pertencer ao tenant.
+            ObjectNotFoundError: Se o fornecedor não pertencer ao tenant ativo ou
+                não houver contexto de tenant ativo.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Fornecedor não encontrado ou acesso negado.",
             code="supplier_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             "Atualizando Fornecedor uuid=%s por company_id=%s",
             instance.uuid,
-            company.id,
+            tenant_id,
         )
 
         updated_fields: set[str] = set()
@@ -93,29 +96,30 @@ class SupplierService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Supplier) -> None:
+    def delete(instance: Supplier) -> None:
         """Remove um fornecedor do banco de dados.
 
-        Valida a propriedade do tenant antes da exclusão.
+        Valida a propriedade do tenant ativo antes da exclusão.
 
         Raises:
-            ObjectNotFoundError: Se o fornecedor não pertencer ao tenant.
+            ObjectNotFoundError: Se o fornecedor não pertencer ao tenant ativo ou
+                não houver contexto de tenant ativo.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Fornecedor não encontrado ou acesso negado.",
             code="supplier_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             "Tentativa de deleção do Fornecedor uuid=%s pela company_id=%s",
             instance.uuid,
-            company.id,
+            tenant_id,
         )
 
         instance.delete()
         logger.warning(
             "Fornecedor uuid=%s DESTRUÍDO pela company_id=%s",
             instance.uuid,
-            company.id,
+            tenant_id,
         )

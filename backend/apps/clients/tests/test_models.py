@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 
 from apps.clients.models import Client
 from apps.clients.tests.factories import ClientFactory as _ClientFactory
+from apps.tenants.context import tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.weddings.models import Wedding, WeddingClient
@@ -106,19 +107,25 @@ class TestClientModel:
         assert client.phone == "11988887777"
         assert client.notes == "Novo telefone"
 
-    def test_manager_for_tenant_isolation(self) -> None:
-        """Garante que for_tenant filtra estritamente pela empresa."""
+    def test_manager_implicit_tenant_isolation(self) -> None:
+        """Garante que o manager padrão filtra estritamente pelo tenant ativo."""
         company1 = CompanyFactory()
         company2 = CompanyFactory()
 
         c1 = ClientFactory(company=company1, name="Cliente C1")
-        ClientFactory(company=company2, name="Cliente C2")
+        c2 = ClientFactory(company=company2, name="Cliente C2")
 
-        from apps.clients.models import Client
+        assert list(Client.objects.all()) == []
 
-        qs1 = Client.objects.for_tenant(company1)
-        assert qs1.count() == 1
-        assert qs1.first() == c1
+        with tenant_context(company1):
+            qs1 = Client.objects.all()
+            assert qs1.count() == 1
+            assert qs1.first() == c1
+
+        with tenant_context(company2):
+            qs2 = Client.objects.all()
+            assert qs2.count() == 1
+            assert qs2.first() == c2
 
     def test_manager_search(self) -> None:
         """Garante que a busca textual localiza por nome, e-mail, cpf ou telefone."""
@@ -129,12 +136,11 @@ class TestClientModel:
         c2 = ClientFactory(company=company, name="Pedro Santos", phone="11911112222")
         c3 = ClientFactory(company=company, name="Lucas Oliveira", cpf="98765432100")
 
-        from apps.clients.models import Client
-
-        qs = Client.objects.for_tenant(company)
-        assert qs.search("Mariana").first() == c1
-        assert qs.search("11112222").first() == c2
-        assert qs.search("98765432100").first() == c3
+        with tenant_context(company):
+            assert Client.objects.search("Mariana").first() == c1
+            assert Client.objects.search("11112222").first() == c2
+            assert Client.objects.search("98765432100").first() == c3
+            assert Client.objects.search("  ").count() == 3
 
 
 @pytest.mark.django_db

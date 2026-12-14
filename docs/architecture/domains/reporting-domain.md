@@ -59,7 +59,7 @@ flowchart TD
 | **`BR-R01`** | **Isolamento de Renderização via DTO Imutável** | Os motores ReportLab e OpenPyXL são estritamente isolados do ORM: todos os dados necessários são pré-extraídos via `wedding_report_data_selector` em um `WeddingReportDataDTO(frozen=True)` para garantir Zero N+1. | `WeddingReportDataDTO`, `report_selectors.py` | [query-selectors-pattern.md](../concepts/query-selectors-pattern.md) |
 | **`BR-R02`** | **Identidade Visual e Layout PDF em Dois Passos** | Relatórios PDF seguem a paleta oficial (`#7C3AED`, `#F5F3FF`, `#1A1C1E`), margens A4 de 36pt e `NumberedCanvas` com callback de dois passos para cálculo exato do total de páginas ("Página X de Y"). | `pdf_utils.py`, ReportLab | [DESIGN.md](../../../DESIGN.md) |
 | **`BR-R03`** | **Planilha Multi-Aba com Formatação Monetária** | Arquivos Excel geram 5 abas padronizadas (*Resumo Executivo*, *Categorias*, *Parcelas*, *Contratos*, *Tarefas*) com cabeçalho roxo, fontes brancas em negrito, auto-ajuste de colunas e máscara monetária `R$ #,##0.00`. | `excel_utils.py`, OpenPyXL | [ADR-006](../adr/006-service-layer.md) |
-| **`BR-R04`** | **Isolamento Multi-Tenant na Extração de Relatórios** | A extração de dados valida o tenant autenticado (`request.user.company`), restringindo todo o escopo de leitura aos registros do casamento pertencentes à empresa ativa via `objects.for_tenant()`. | `wedding_report_data_selector`, `Company` | [ADR-009](../adr/009-multitenancy.md) · [ADR-016](../adr/016-pragmatic-multi-tenancy.md) |
+| **`BR-R04`** | **Isolamento Multi-Tenant na Extração de Relatórios** | A extração de dados executa sob `tenant_context` (`TenantJWTAuth`), restringindo todo o escopo de leitura aos registros do casamento pertencentes à empresa ativa via `TenantManager` fail-closed. | `wedding_report_data_selector`, `Company` | [ADR-009](../adr/009-multitenancy.md) · [ADR-016](../adr/016-pragmatic-multi-tenancy.md) |
 
 ---
 
@@ -92,17 +92,17 @@ class WeddingReportDataDTO:
     contracts: list[Contract]
     tasks: list[Task]
 
-def wedding_report_data_selector(*, company: Company, wedding_uuid: UUID | str) -> WeddingReportDataDTO:
+def wedding_report_data_selector(*, wedding_uuid: UUID | str) -> WeddingReportDataDTO:
     uuid_obj = UUID(str(wedding_uuid)) if not isinstance(wedding_uuid, UUID) else wedding_uuid
-    wedding = wedding_get_selector(company=company, uuid=uuid_obj)
-    overview = wedding_overview_selector(company=company, wedding_uuid=uuid_obj)
+    wedding = wedding_get_selector(uuid=uuid_obj)
+    overview = wedding_overview_selector(wedding_uuid=uuid_obj)
     return WeddingReportDataDTO(
         wedding=wedding,
         overview=overview,
-        categories=list(budget_category_list_selector(company=company, wedding=wedding)),
-        installments=list(installment_list_selector(company=company, wedding_id=wedding.uuid)),
-        contracts=list(contract_list_selector(company=company, wedding_id=wedding.uuid)),
-        tasks=list(task_list_selector(company=company, wedding_id=wedding.uuid)),
+        categories=list(budget_category_list_selector(wedding=wedding)),
+        installments=list(installment_list_selector(wedding_id=wedding.uuid)),
+        contracts=list(contract_list_selector(wedding_id=wedding.uuid)),
+        tasks=list(task_list_selector(wedding_id=wedding.uuid)),
     )
 ```
 
@@ -111,8 +111,8 @@ def wedding_report_data_selector(*, company: Company, wedding_uuid: UUID | str) 
 ```python
 class ReportGenerationService:
     @classmethod
-    def generate_wedding_pdf(cls, company: Company, wedding_uuid: UUID | str) -> bytes:
-        data = wedding_report_data_selector(company=company, wedding_uuid=wedding_uuid)
+    def generate_wedding_pdf(cls, wedding_uuid: UUID | str) -> bytes:
+        data = wedding_report_data_selector(wedding_uuid=wedding_uuid)
         return render_wedding_pdf(
             wedding=data.wedding,
             overview=data.overview,
@@ -123,8 +123,8 @@ class ReportGenerationService:
         )
 
     @classmethod
-    def generate_wedding_excel(cls, company: Company, wedding_uuid: UUID | str) -> bytes:
-        data = wedding_report_data_selector(company=company, wedding_uuid=wedding_uuid)
+    def generate_wedding_excel(cls, wedding_uuid: UUID | str) -> bytes:
+        data = wedding_report_data_selector(wedding_uuid=wedding_uuid)
         return render_wedding_excel(
             wedding=data.wedding,
             overview=data.overview,

@@ -15,7 +15,11 @@ from apps.finances.tests.factories import (
 )
 from apps.notifications.models import Notification, NotificationType
 from apps.scheduler.tests.factories import TaskFactory
-from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
+from apps.tenants.context import (
+    get_current_tenant_id,
+    is_tenant_bypass_active,
+    tenant_context,
+)
 from apps.users.tests.factories import UserFactory
 from apps.weddings.tests.factories import WeddingFactory
 
@@ -160,9 +164,10 @@ class TestCronApiFailClosed:
         installment.refresh_from_db()
         assert installment.status == Installment.StatusChoices.OVERDUE
 
-        notifications = Notification.objects.for_tenant(user.company)
-        assert notifications.count() == 2
-        types = set(notifications.values_list("type", flat=True))
+        with tenant_context(user.company):
+            notifications = Notification.objects.all()
+            assert notifications.count() == 2
+            types = set(notifications.values_list("type", flat=True))
         assert types == {
             NotificationType.OVERDUE_INSTALLMENT,
             NotificationType.CHECKLIST_ITEM_OVERDUE,

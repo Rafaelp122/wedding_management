@@ -23,6 +23,7 @@ from apps.finances.schemas import ExpenseIn
 from apps.finances.services.expense_service import ExpenseService
 from apps.finances.tests.factories import BudgetCategoryFactory
 from apps.suppliers.models import Supplier
+from apps.tenants.context import tenant_context
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory
 
@@ -51,14 +52,12 @@ class TestWritePerformance:
             num_installments=12,
         )
 
-        with CaptureQueriesContext(connection) as ctx:
-            expense = ExpenseService.create(company, payload)
+        with tenant_context(company):
+            with CaptureQueriesContext(connection) as ctx:
+                expense = ExpenseService.create(payload)
 
-        assert expense is not None
-        assert (
-            Installment.objects.for_tenant(company).filter(expense=expense).count()
-            == 12
-        )
+            assert expense is not None
+            assert Installment.objects.filter(expense=expense).count() == 12
 
         # Analisa as queries capturadas para Company e Wedding
         queries_text = [q["sql"].lower() for q in ctx.captured_queries]
@@ -102,8 +101,9 @@ class TestWritePerformance:
             description="Contrato de teste",
         )
 
-        with CaptureQueriesContext(connection) as ctx:
-            contract = ContractService.create_full_from_payload(company, payload)
+        with tenant_context(company):
+            with CaptureQueriesContext(connection) as ctx:
+                contract = ContractService.create_full_from_payload(payload)
 
         assert contract is not None
         assert contract.company_id == company.id

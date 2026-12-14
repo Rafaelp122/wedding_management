@@ -2,12 +2,14 @@
 Suíte de testes de isolamento multi-tenant para os modelos principais.
 
 Utiliza a classe base BaseTenantIsolationTest para aplicar testes parametrizados
-garantindo que cada modelo de tenant filtra seus objetos via Manager (for_tenant)
-e via shortcuts de busca (get_object_or_404_for_tenant).
+garantindo que cada modelo de tenant aplica isolamento implícito via ContextVar
+(tenant_context), modo fail-closed (TENANCY_FAIL_CLOSED) e atalhos scoped
+(get_object_or_404_scoped e resolve_tenant_resource).
 
 Destaques Técnicos:
 - NUNCA utiliza .objects.create() diretamente, respeitando as factories.
-- Cobre modelos de weddings, finances, logistics e scheduler.
+- Cobre modelos de clients, weddings, finances, contracts, suppliers, logistics,
+  scheduler e notifications.
 """
 
 from typing import Any

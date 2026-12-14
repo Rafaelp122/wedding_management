@@ -22,13 +22,18 @@ from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
 )
-from apps.core.shortcuts import get_object_or_404_for_tenant
-from apps.core.tenant import validate_tenant_ownership
 from apps.finances.interfaces import (
     create_expense_from_planner_contract,
     freeze_budget_baseline_for_wedding,
 )
-from apps.tenants.models import Company
+from apps.tenants.context import (
+    get_current_tenant_id,
+    require_current_tenant_id,
+)
+from apps.tenants.shortcuts import (
+    get_object_or_404_scoped,
+    validate_current_tenant_ownership,
+)
 from apps.weddings.models import Wedding, WeddingClient
 from apps.weddings.schemas import (
     PlannerContractIn,
@@ -59,20 +64,21 @@ class WeddingService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: WeddingIn) -> Wedding:
+    def create(payload: WeddingIn) -> Wedding:
         """
         Cria um novo casamento diretamente em andamento e opcionalmente aplica template.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             BusinessRuleViolation: Se houver erro de validação nos dados fornecidos.
         """
-        logger.info(f"Criando casamento para company_id={company.id}")
+        tenant_id = require_current_tenant_id()
+        logger.info(f"Criando casamento para company_id={tenant_id}")
 
         data = payload.model_dump(exclude_unset=True)
         template_name = data.get("template")
 
         wedding = Wedding(
-            company=company,
             groom_name=payload.groom_name,
             bride_name=payload.bride_name,
             date=payload.date,
@@ -91,7 +97,7 @@ class WeddingService:
             wedding.save()
         except DjangoValidationError as e:
             logger.warning(
-                f"Falha de validação ao criar casamento para company_id={company.id}: {e}"
+                f"Falha de validação ao criar casamento para company_id={tenant_id}: {e}"
             )
             detail = "; ".join(e.messages) if e.messages else str(e)
             raise BusinessRuleViolation(
@@ -103,14 +109,14 @@ class WeddingService:
             logger.info(
                 f"Aplicando template '{template_name}' ao casamento uuid={wedding.uuid}"
             )
-            _apply_template_events(company, wedding, template_name)
+            _apply_template_events(wedding, template_name)
 
         logger.info(f"Casamento criado com sucesso: uuid={wedding.uuid}")
         return wedding
 
     @staticmethod
     @transaction.atomic
-    def create_proposal(company: Company, payload: WeddingProposalIn) -> Wedding:
+    def create_proposal(payload: WeddingProposalIn) -> Wedding:
         """
         Cria uma proposta comercial de casamento no status preliminar PROPOSAL.
 
@@ -118,14 +124,15 @@ class WeddingService:
         da assinatura do contrato oficial de prestação de serviços.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             BusinessRuleViolation: Se houver erro de validação cadastral.
         """
+        tenant_id = require_current_tenant_id()
         logger.info(
-            f"Criando proposta comercial de casamento para company_id={company.id}"
+            f"Criando proposta comercial de casamento para company_id={tenant_id}"
         )
 
         wedding = Wedding(
-            company=company,
             groom_name=payload.groom_name,
             bride_name=payload.bride_name,
             date=payload.date,
@@ -144,7 +151,7 @@ class WeddingService:
             wedding.save()
         except DjangoValidationError as e:
             logger.warning(
-                f"Falha de validação ao criar proposta para company_id={company.id}: {e}"
+                f"Falha de validação ao criar proposta para company_id={tenant_id}: {e}"
             )
             detail = "; ".join(e.messages) if e.messages else str(e)
             raise BusinessRuleViolation(
@@ -154,19 +161,18 @@ class WeddingService:
 
         if payload.client_name:
             client = get_or_create_client_for_proposal(
-                company=company,
                 name=payload.client_name,
                 cpf=payload.client_cpf or "",
                 email=payload.client_email or "",
                 phone=payload.client_phone or "",
             )
-            WeddingClient.objects.for_tenant(company).create(
-                company=company,
+            participant = WeddingClient(
                 wedding=wedding,
                 client=client,
                 role=WeddingClient.RoleChoices.FINANCIAL_PAYER,
                 is_primary_signatory=True,
             )
+            participant.save()
 
         logger.info(f"Proposta de casamento criada com sucesso: uuid={wedding.uuid}")
         return wedding
@@ -176,7 +182,6 @@ class WeddingService:
     @staticmethod
     @transaction.atomic
     def save_planner_contract(
-        company: Company,
         wedding: Wedding,
         payload: PlannerContractIn,
     ) -> tuple[Any, bool]:
@@ -184,10 +189,10 @@ class WeddingService:
         Cria ou atualiza o contrato de honorários da assessoria cerimonial.
 
         Raises:
+            ObjectNotFoundError: Se o casamento não pertencer ao tenant ativo.
             BusinessRuleViolation: Se os dados violarem as regras do contrato.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             wedding,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
@@ -195,7 +200,6 @@ class WeddingService:
 
         data = payload.model_dump(exclude_unset=True)
         return save_planner_contract_for_wedding(
-            company=company,
             wedding=wedding,
             service_tier=data.get("service_tier"),
             total_amount=data.get("effective_amount"),
@@ -207,7 +211,6 @@ class WeddingService:
     @staticmethod
     @transaction.atomic
     def convert_wedding_to_planning(
-        company: Company,
         wedding_id: UUID | str,
         category_id: UUID | str | None = None,
     ) -> Wedding:
@@ -215,7 +218,7 @@ class WeddingService:
         Converte uma proposta de casamento para a fase ativa de planejamento (PLANNING).
 
         Executa as seguintes etapas atomicamente:
-        1. Valida a existência do casamento sob o tenant;
+        1. Valida a existência do casamento sob o tenant ativo;
         2. Valida e garante a assinatura do contrato de honorários via interface de contratos;
         3. Transiciona a máquina de estados do casamento para PLANNING;
         4. Congela a linha de base original do orçamento mestre (freeze_baseline);
@@ -224,28 +227,26 @@ class WeddingService:
         7. Enfileira a tarefa assíncrona pós-commit on_wedding_activated_task.
 
         Raises:
+            ObjectNotFoundError: Se o casamento não existir ou pertencer a outro tenant.
             BusinessRuleViolation: Se o contrato de assessoria estiver ausente
                 ou se a conversão violar regras de negócio.
         """
-        wedding = get_object_or_404_for_tenant(
+        wedding = get_object_or_404_scoped(
             Wedding,
-            company,
             wedding_id,
             select_related=["company"],
             code="wedding_not_found_or_denied",
         )
 
-        contract = get_planner_contract_for_wedding(company=company, wedding=wedding)
+        contract = get_planner_contract_for_wedding(wedding=wedding)
         if not contract:
             raise BusinessRuleViolation(
                 detail="O casamento deve possuir um contrato de assessoria para iniciar o planejamento.",
                 code="planner_contract_required",
             )
 
-        if not is_planner_contract_signed(company=company, wedding=wedding):
-            contract = sign_planner_contract_for_wedding(
-                company=company, wedding=wedding
-            )
+        if not is_planner_contract_signed(wedding=wedding):
+            contract = sign_planner_contract_for_wedding(wedding=wedding)
 
         wedding.convert_to_planning()
         try:
@@ -258,11 +259,10 @@ class WeddingService:
             ) from e
 
         # Congela a linha de base original do orçamento mestre (Pacote 3)
-        freeze_budget_baseline_for_wedding(company=company, wedding=wedding)
+        freeze_budget_baseline_for_wedding(wedding=wedding)
 
         # Integração síncrona com o Bounded Context de Finanças (ADR-031)
         create_expense_from_planner_contract(
-            company=company,
             wedding=wedding,
             planner_contract=contract,
             category_id=category_id,
@@ -270,14 +270,17 @@ class WeddingService:
 
         # Aplicação de template de cronograma se configurado
         if wedding.template:
-            _apply_template_events(company, wedding, wedding.template)
+            _apply_template_events(wedding, wedding.template)
 
         # Despacho reativo e assíncrono pós-commit (RFC-001)
         from apps.weddings.tasks import on_wedding_activated_task
 
+        company_id = require_current_tenant_id()
+        wedding_uuid = str(wedding.uuid)
+        wedding_template = wedding.template
         transaction.on_commit(
             lambda: on_wedding_activated_task.enqueue(
-                company.id, str(wedding.uuid), wedding.template
+                company_id, wedding_uuid, wedding_template
             )
         )
 
@@ -287,45 +290,44 @@ class WeddingService:
         return wedding
 
     @staticmethod
-    def _handle_status_update(
-        company: Company, instance: Wedding, status_input: str | None
-    ) -> bool:
+    def _handle_status_update(instance: Wedding, status_input: str | None) -> bool:
         if status_input is None or status_input == instance.status:
             return False
         instance.transition_to(status_input)
         if instance.status == Wedding.StatusChoices.CANCELED:
             from apps.weddings.tasks import on_wedding_canceled_task
 
+            company_id = require_current_tenant_id()
+            wedding_uuid = str(instance.uuid)
             transaction.on_commit(
-                lambda: on_wedding_canceled_task.enqueue(company.id, str(instance.uuid))
+                lambda: on_wedding_canceled_task.enqueue(company_id, wedding_uuid)
             )
         return True
 
     @staticmethod
     @transaction.atomic
-    def update(company: Company, instance: Wedding, payload: WeddingPatchIn) -> Wedding:
+    def update(instance: Wedding, payload: WeddingPatchIn) -> Wedding:
         """
         Atualiza dados de um casamento existente delegando mutações ao modelo.
 
         Raises:
+            ObjectNotFoundError: Se o casamento não pertencer ao tenant ativo.
             BusinessRuleViolation: Se a atualização violar regras de negócio.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Atualizando casamento uuid={instance.uuid} pela company_id={company.id}"
+            f"Atualizando casamento uuid={instance.uuid} pela company_id={tenant_id}"
         )
 
         data = payload.model_dump(exclude_unset=True)
         updated_fields: set[str] = set()
 
-        if WeddingService._handle_status_update(
-            company, instance, data.pop("status", None)
-        ):
+        if WeddingService._handle_status_update(instance, data.pop("status", None)):
             updated_fields.add("status")
 
         new_date = data.pop("date", None)
@@ -363,7 +365,7 @@ class WeddingService:
             except DjangoValidationError as e:
                 logger.warning(
                     f"Falha de validação ao atualizar casamento uuid={instance.uuid} "
-                    f"pela company_id={company.id}: {e}"
+                    f"pela company_id={tenant_id}: {e}"
                 )
                 detail = "; ".join(e.messages) if e.messages else str(e)
                 raise BusinessRuleViolation(
@@ -375,7 +377,7 @@ class WeddingService:
             from apps.contracts.interfaces import enqueue_guest_count_evaluation
 
             enqueue_guest_count_evaluation(
-                company_id=company.id,
+                company_id=require_current_tenant_id(),
                 wedding_uuid=instance.uuid,
                 old_count=old_guests,
                 new_count=new_guests,
@@ -386,10 +388,9 @@ class WeddingService:
 
     @staticmethod
     @transaction.atomic
-    def complete(company: Company, instance: Wedding) -> Wedding:
+    def complete(instance: Wedding) -> Wedding:
         """Caso de uso: Conclui um casamento existente delegando a regra para a entidade."""
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
@@ -409,10 +410,9 @@ class WeddingService:
 
     @staticmethod
     @transaction.atomic
-    def cancel(company: Company, instance: Wedding) -> Wedding:
+    def cancel(instance: Wedding) -> Wedding:
         """Caso de uso: Cancela um casamento existente delegando a regra para a entidade."""
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
@@ -429,8 +429,10 @@ class WeddingService:
 
         from apps.weddings.tasks import on_wedding_canceled_task
 
+        company_id = require_current_tenant_id()
+        wedding_uuid = str(instance.uuid)
         transaction.on_commit(
-            lambda: on_wedding_canceled_task.enqueue(company.id, str(instance.uuid))
+            lambda: on_wedding_canceled_task.enqueue(company_id, wedding_uuid)
         )
 
         logger.info(f"Casamento uuid={instance.uuid} cancelado com sucesso.")
@@ -438,10 +440,9 @@ class WeddingService:
 
     @staticmethod
     @transaction.atomic
-    def reopen(*, company: Company, instance: Wedding) -> Wedding:
+    def reopen(instance: Wedding) -> Wedding:
         """Reabre um casamento previamente cancelado voltando para EM ANDAMENTO."""
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
@@ -461,28 +462,29 @@ class WeddingService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Wedding) -> None:
+    def delete(instance: Wedding) -> None:
         """
         Deleta um casamento existente validando a propriedade de tenant.
 
         Raises:
+            ObjectNotFoundError: Se o casamento não pertencer ao tenant ativo.
             DomainIntegrityError: Se houver violação de integridade ou se
                 o casamento possuir relacionamentos protegidos.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Tentativa de deleção do casamento uuid={instance.uuid} pela company_id={company.id}"
+            f"Tentativa de deleção do casamento uuid={instance.uuid} pela company_id={tenant_id}"
         )
 
         try:
             instance.delete()
             logger.warning(
-                f"Casamento uuid={instance.uuid} e dependências removidos pela company_id={company.id}"
+                f"Casamento uuid={instance.uuid} e dependências removidos pela company_id={tenant_id}"
             )
         except ProtectedError as e:
             logger.exception(
@@ -496,7 +498,6 @@ class WeddingService:
 
     @staticmethod
     def add_participant(
-        company: Company,
         wedding_id: UUID | str,
         client_id: UUID | str,
         role: str,
@@ -505,7 +506,6 @@ class WeddingService:
     ) -> WeddingClient:
         """Adiciona um participante ao casamento delegando para a função pública de domínio."""
         return add_wedding_participant(
-            company=company,
             wedding_id=wedding_id,
             client_id=client_id,
             role=role,
@@ -515,13 +515,11 @@ class WeddingService:
 
     @staticmethod
     def remove_participant(
-        company: Company,
         wedding_id: UUID | str,
         participant_id: UUID | str,
     ) -> None:
         """Remove um participante do casamento delegando para a função pública de domínio."""
         remove_wedding_participant(
-            company=company,
             wedding_id=wedding_id,
             participant_id=participant_id,
         )
@@ -529,7 +527,6 @@ class WeddingService:
 
 @transaction.atomic
 def add_wedding_participant(
-    company: Company,
     wedding_id: UUID | str,
     client_id: UUID | str,
     role: str,
@@ -540,24 +537,19 @@ def add_wedding_participant(
     Adiciona um cliente como participante vinculado a um casamento.
 
     Raises:
-        ObjectNotFoundError: Se o casamento ou cliente não pertencerem ao tenant.
+        ObjectNotFoundError: Se o casamento ou cliente não pertencerem ao tenant ativo.
         BusinessRuleViolation: Se o participante já estiver com o mesmo papel.
     """
-    wedding = get_object_or_404_for_tenant(Wedding, company, uuid=wedding_id)
-    client = get_client_for_tenant(company=company, client_id=client_id)
+    wedding = get_object_or_404_scoped(Wedding, wedding_id)
+    client = get_client_for_tenant(client_id=client_id)
 
-    if (
-        WeddingClient.objects.for_tenant(company)
-        .filter(wedding=wedding, client=client, role=role)
-        .exists()
-    ):
+    if WeddingClient.objects.filter(wedding=wedding, client=client, role=role).exists():
         raise BusinessRuleViolation(
             detail=f"O cliente já está cadastrado como '{role}' neste casamento.",
             code="wedding_participant_already_exists",
         )
 
     participant = WeddingClient(
-        company=company,
         wedding=wedding,
         client=client,
         role=role,
@@ -578,7 +570,6 @@ def add_wedding_participant(
 
 @transaction.atomic
 def remove_wedding_participant(
-    company: Company,
     wedding_id: UUID | str,
     participant_id: UUID | str,
 ) -> None:
@@ -586,13 +577,11 @@ def remove_wedding_participant(
     Remove um participante vinculado a um casamento.
 
     Raises:
-        ObjectNotFoundError: Se o casamento ou participante não existirem no tenant.
+        ObjectNotFoundError: Se o casamento ou participante não existirem no tenant ativo.
         BusinessRuleViolation: Se o participante não pertencer ao casamento informado.
     """
-    wedding = get_object_or_404_for_tenant(Wedding, company, uuid=wedding_id)
-    participant = get_object_or_404_for_tenant(
-        WeddingClient, company, uuid=participant_id
-    )
+    wedding = get_object_or_404_scoped(Wedding, wedding_id)
+    participant = get_object_or_404_scoped(WeddingClient, participant_id)
 
     if participant.wedding_id != wedding.id:
         raise BusinessRuleViolation(
@@ -603,26 +592,23 @@ def remove_wedding_participant(
     participant.delete()
 
 
-def create_wedding_proposal(company: Company, payload: WeddingProposalIn) -> Wedding:
+def create_wedding_proposal(payload: WeddingProposalIn) -> Wedding:
     """Função pública de fachada para criação de proposta de casamento."""
-    return WeddingService.create_proposal(company=company, payload=payload)
+    return WeddingService.create_proposal(payload=payload)
 
 
 def convert_wedding_to_planning(
-    company: Company,
     wedding_id: UUID | str,
     category_id: UUID | str | None = None,
 ) -> Wedding:
     """Função pública de fachada para ativação/conversão de casamento para planejamento."""
     return WeddingService.convert_wedding_to_planning(
-        company=company, wedding_id=wedding_id, category_id=category_id
+        wedding_id=wedding_id, category_id=category_id
     )
 
 
 @transaction.atomic
-def _apply_template_events(
-    company: Company, wedding: Wedding, template_name: str
-) -> None:
+def _apply_template_events(wedding: Wedding, template_name: str) -> None:
     """
     Aplica um template de cronograma criando eventos para o casamento.
     Delega para a fachada pública de interfaces do módulo scheduler.
@@ -630,7 +616,6 @@ def _apply_template_events(
     from apps.scheduler.interfaces import apply_wedding_schedule_template
 
     apply_wedding_schedule_template(
-        company=company,
         wedding=wedding,
         template_name=template_name,
     )

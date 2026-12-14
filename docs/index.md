@@ -108,7 +108,7 @@ A arquitetura estabelece contratos tipados onde o frontend consome diretamente o
     )
     def create_budget(request: AuthRequest, payload: BudgetIn) -> tuple[int, Budget]:
         """Cria um novo orçamento mestre para o casamento (relação 1:1)."""
-        budget = BudgetService.create(company=request.user.company, payload=payload)
+        budget = BudgetService.create(payload=payload)
         return 201, budget
     ```
 
@@ -119,10 +119,10 @@ A arquitetura estabelece contratos tipados onde o frontend consome diretamente o
     import logging
     from django.db import transaction
     from apps.core.exceptions import DomainIntegrityError
-    from apps.core.shortcuts import get_object_or_404_for_tenant
     from apps.finances.models import Budget
     from apps.finances.schemas import BudgetIn
-    from apps.tenants.models import Company
+    from apps.tenants.context import require_current_tenant_id
+    from apps.tenants.shortcuts import get_object_or_404_scoped
     from apps.weddings.models import Wedding
 
     logger = logging.getLogger(__name__)
@@ -132,19 +132,18 @@ A arquitetura estabelece contratos tipados onde o frontend consome diretamente o
 
         @staticmethod
         @transaction.atomic
-        def create(company: Company, payload: BudgetIn) -> Budget:
-            """Cria orçamento garantindo isolamento de tenant e integridade de negócio."""
-            wedding = get_object_or_404_for_tenant(Wedding, company, uuid=payload.wedding)
+        def create(payload: BudgetIn) -> Budget:
+            """Cria orçamento garantindo isolamento de tenant ativo e integridade."""
+            tenant_id = require_current_tenant_id()
+            wedding = get_object_or_404_scoped(Wedding, payload.wedding)
 
-            if Budget.objects.for_tenant(company).filter(wedding=wedding).exists():
+            if Budget.objects.filter(wedding=wedding).exists():
                 raise DomainIntegrityError("Este casamento já possui um orçamento configurado.")
 
-            logger.info("Criando orçamento mestre para o casamento %s (Tenant: %s)", wedding.uuid, company.uuid)
-            return Budget.objects.create(
-                company=company,
-                wedding=wedding,
-                total_estimated=payload.total_estimated,
-            )
+            logger.info("Criando orçamento mestre para wedding=%s (company_id=%s)", wedding.uuid, tenant_id)
+            budget = Budget(wedding=wedding, total_estimated=payload.total_estimated)
+            budget.save()
+            return budget
     ```
 
 === "Frontend: React Hook"

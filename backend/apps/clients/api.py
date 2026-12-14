@@ -29,8 +29,7 @@ def list_clients(
     """
     Lista todos os clientes cadastrados pela assessoria com paginação e busca textual.
     """
-    user = request.user
-    return client_list_selector(company=user.company, q=q)
+    return client_list_selector(q=q)
 
 
 @clients_router.post(
@@ -45,8 +44,7 @@ def create_client(
     """
     Cadastra um novo cliente/contato no tenant autenticado.
     """
-    user = request.user
-    client = ClientService.create(company=user.company, payload=payload)
+    client = ClientService.create(payload=payload)
     return 201, client
 
 
@@ -59,8 +57,7 @@ def get_client(request: AuthRequest, uuid: UUID4) -> Client:
     """
     Recupera os detalhes de um cliente específico pelo UUID.
     """
-    user = request.user
-    return client_get_selector(company=user.company, uuid=uuid)
+    return client_get_selector(uuid=uuid)
 
 
 @clients_router.patch(
@@ -76,11 +73,8 @@ def update_client(
     """
     Atualiza parcialmente os dados de um cliente existente.
     """
-    user = request.user
-    instance = client_get_selector(company=user.company, uuid=uuid)
-    return ClientService.update(
-        company=user.company, instance=instance, payload=payload
-    )
+    instance = client_get_selector(uuid=uuid)
+    return ClientService.update(instance=instance, payload=payload)
 
 
 @clients_router.delete(
@@ -92,7 +86,6 @@ def delete_client(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
     """
     Remove um cliente garantindo que não esteja vinculado a casamentos.
     """
-    user = request.user
-    instance = client_get_selector(company=user.company, uuid=uuid)
-    ClientService.delete(company=user.company, instance=instance)
+    instance = client_get_selector(uuid=uuid)
+    ClientService.delete(instance=instance)
     return 204, None

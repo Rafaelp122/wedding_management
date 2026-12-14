@@ -18,7 +18,6 @@ from apps.finances.models import Budget, BudgetCategory, Installment
 
 
 if TYPE_CHECKING:
-    from apps.tenants.models import Company
     from apps.weddings.models import Wedding
 
 
@@ -44,31 +43,23 @@ class FinancialSummarySelector:
     """
     Camada de consulta para consolidação de resumos e relatórios financeiros.
     Agrega informações sobre parcelas pendentes, vencidas, uso de orçamento
-    e distribuição de gastos por categorias de orçamento do tenant.
+    e distribuição de gastos por categorias de orçamento do tenant ativo.
     """
 
     @staticmethod
-    def pending_installments_7d(
-        *, company: Company, today: date | None = None
-    ) -> Decimal:
+    def pending_installments_7d(*, today: date | None = None) -> Decimal:
         """Retorna o valor total de parcelas pendentes que vencem nos próximos 7 dias."""
         today = today or timezone.localdate()
         seven_days = today + timedelta(days=7)
-        total = (
-            Installment.objects.for_tenant(company)
-            .filter(
-                status=Installment.StatusChoices.PENDING,
-                due_date__gte=today,
-                due_date__lte=seven_days,
-            )
-            .aggregate(total=Sum("amount"))["total"]
-        )
+        total = Installment.objects.filter(
+            status=Installment.StatusChoices.PENDING,
+            due_date__gte=today,
+            due_date__lte=seven_days,
+        ).aggregate(total=Sum("amount"))["total"]
         return total or Decimal("0.00")
 
     @staticmethod
-    def overdue_installments(
-        *, company: Company, today: date | None = None
-    ) -> tuple[Decimal, int]:
+    def overdue_installments(*, today: date | None = None) -> tuple[Decimal, int]:
         """
         Retorna o valor total acumulado e a quantidade de parcelas atrasadas.
 
@@ -76,7 +67,7 @@ class FinancialSummarySelector:
         pendentes com vencimento anterior à data de referência.
         """
         today = today or timezone.localdate()
-        qs = Installment.objects.for_tenant(company).filter(
+        qs = Installment.objects.filter(
             Q(status=Installment.StatusChoices.OVERDUE)
             | Q(status=Installment.StatusChoices.PENDING, due_date__lt=today)
         )
@@ -84,18 +75,14 @@ class FinancialSummarySelector:
         return amount, qs.count()
 
     @staticmethod
-    def budget_percentage_used(*, company: Company, wedding: Wedding) -> float:
+    def budget_percentage_used(*, wedding: Wedding) -> float:
         """
         Calcula o percentual do orçamento estimado consumido até o momento.
 
         O percentual retornado é limitado ao teto máximo de 100%.
         """
         try:
-            budget = (
-                Budget.objects.for_tenant(company)
-                .with_total_spent()
-                .get(wedding=wedding)
-            )
+            budget = Budget.objects.with_total_spent().get(wedding=wedding)
             total_spent = budget.total_overall_spent
             total_est = budget.total_estimated
             if total_est > 0:
@@ -107,7 +94,7 @@ class FinancialSummarySelector:
 
     @staticmethod
     def upcoming_installments(
-        *, company: Company, wedding: Wedding, today: date | None = None
+        *, wedding: Wedding, today: date | None = None
     ) -> list[_UpcomingInstallment]:
         """
         Retorna até 5 parcelas a vencer nos próximos 30 dias de um casamento.
@@ -118,8 +105,7 @@ class FinancialSummarySelector:
         date_limit = today + timedelta(days=30)
 
         installments = (
-            Installment.objects.for_tenant(company)
-            .filter(
+            Installment.objects.filter(
                 wedding=wedding,
                 due_date__lte=date_limit,
             )
@@ -144,15 +130,12 @@ class FinancialSummarySelector:
         ]
 
     @staticmethod
-    def categories_summary(
-        *, company: Company, wedding: Wedding
-    ) -> list[_CategorySummary]:
+    def categories_summary(*, wedding: Wedding) -> list[_CategorySummary]:
         """Gera um resumo de categorias de orçamento com alocação e gastos."""
         categories = (
-            BudgetCategory.objects.for_tenant(company)
+            BudgetCategory.objects.with_total_spent()
             .filter(wedding=wedding)
             .select_related("budget")
-            .with_total_spent()
         )
         result: list[_CategorySummary] = []
         for cat in categories:
@@ -173,14 +156,13 @@ class FinancialSummarySelector:
         return result
 
     @staticmethod
-    def cash_flow_by_month(company: Company, year: int) -> list[dict[str, Any]]:
+    def cash_flow_by_month(year: int) -> list[dict[str, Any]]:
         """
         Calcula em SQL agrupado por mês (1 a 12) a soma de parcelas PAID e PENDING
         no ano especificado (due_date__year=year).
         """
         monthly_qs = (
-            Installment.objects.for_tenant(company)
-            .filter(due_date__year=year)
+            Installment.objects.filter(due_date__year=year)
             .annotate(month=ExtractMonth("due_date"))
             .values("month")
             .annotate(
@@ -216,17 +198,15 @@ class FinancialSummarySelector:
     @staticmethod
     def upcoming_installments_detail(
         *,
-        company: Company,
         today: date | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """Retorna as Top N parcelas a vencer nos próximos 7 dias do tenant."""
+        """Retorna as Top N parcelas a vencer nos próximos 7 dias do tenant ativo."""
         today = today or timezone.localdate()
         seven_days = today + timedelta(days=7)
 
         installments = (
-            Installment.objects.for_tenant(company)
-            .filter(
+            Installment.objects.filter(
                 status=Installment.StatusChoices.PENDING,
                 due_date__gte=today,
                 due_date__lte=seven_days,
@@ -254,16 +234,14 @@ class FinancialSummarySelector:
     @staticmethod
     def overdue_installments_detail(
         *,
-        company: Company,
         today: date | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """Retorna as Top N parcelas atrasadas do tenant."""
+        """Retorna as Top N parcelas atrasadas do tenant ativo."""
         today = today or timezone.localdate()
 
         installments = (
-            Installment.objects.for_tenant(company)
-            .filter(
+            Installment.objects.filter(
                 Q(status=Installment.StatusChoices.OVERDUE)
                 | Q(status=Installment.StatusChoices.PENDING, due_date__lt=today)
             )

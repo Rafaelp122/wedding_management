@@ -38,10 +38,7 @@ def list_suppliers(
 
     Aceita filtros de busca textual e status ativo.
     """
-    user = request.user
-    return supplier_list_selector(
-        company=user.company, search=search, is_active=is_active
-    )
+    return supplier_list_selector(search=search, is_active=is_active)
 
 
 @suppliers_router.get(
@@ -51,8 +48,7 @@ def list_suppliers(
 )
 def retrieve_supplier(request: AuthRequest, uuid: UUID4) -> Supplier:
     """Retorna os detalhes de um fornecedor específico."""
-    user = request.user
-    return supplier_get_selector(company=user.company, uuid=uuid)
+    return supplier_get_selector(uuid=uuid)
 
 
 @suppliers_router.post(
@@ -62,8 +58,7 @@ def retrieve_supplier(request: AuthRequest, uuid: UUID4) -> Supplier:
 )
 def create_supplier(request: AuthRequest, payload: SupplierIn) -> tuple[int, Supplier]:
     """Cadastra um novo fornecedor no sistema."""
-    user = request.user
-    supplier = SupplierService.create(company=user.company, payload=payload)
+    supplier = SupplierService.create(payload=payload)
     return 201, supplier
 
 
@@ -76,11 +71,8 @@ def update_supplier(
     request: AuthRequest, uuid: UUID4, payload: SupplierPatchIn
 ) -> Supplier:
     """Atualiza informações específicas de um fornecedor (nome, contato, endereço, status)."""
-    user = request.user
-    supplier = supplier_get_selector(company=user.company, uuid=uuid)
-    return SupplierService.update(
-        company=user.company, instance=supplier, payload=payload
-    )
+    supplier = supplier_get_selector(uuid=uuid)
+    return SupplierService.update(instance=supplier, payload=payload)
 
 
 @suppliers_router.delete(
@@ -90,7 +82,6 @@ def update_supplier(
 )
 def delete_supplier(request: AuthRequest, uuid: UUID4) -> tuple[int, None]:
     """Remove o cadastro de um fornecedor do sistema."""
-    user = request.user
-    supplier = supplier_get_selector(company=user.company, uuid=uuid)
-    SupplierService.delete(company=user.company, instance=supplier)
+    supplier = supplier_get_selector(uuid=uuid)
+    SupplierService.delete(instance=supplier)
     return 204, None

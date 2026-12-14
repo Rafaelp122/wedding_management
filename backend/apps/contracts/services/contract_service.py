@@ -39,11 +39,14 @@ from apps.core.services.storage import (
     StorageService,
     get_storage_service,
 )
-from apps.core.shortcuts import get_object_or_404_for_tenant, resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
 from apps.finances.interfaces import ExpenseIn, create_expense_from_contract
 from apps.logistics.interfaces import create_item_for_contract
-from apps.tenants.models import Company
+from apps.tenants.context import require_current_company, require_current_tenant_id
+from apps.tenants.shortcuts import (
+    get_object_or_404_scoped,
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 from apps.weddings.models import Wedding
 
 
@@ -85,13 +88,15 @@ class ContractService:
     _storage_service: StorageService | None = None
 
     @staticmethod
-    def validate_storage_key(company: Company, pdf_file_key: str) -> str:
-        """Valida se a chave de storage pertence ao prefixo seguro do tenant.
+    def validate_storage_key(pdf_file_key: str) -> str:
+        """Valida se a chave de storage pertence ao prefixo seguro do tenant ativo.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             BusinessRuleViolation: Se a chave estiver fora do prefixo do tenant
                 ou contiver segmentos inválidos.
         """
+        company = require_current_company()
         key = pdf_file_key.strip()
         expected_prefix = f"contracts/{company.uuid}/"
         parts = key.split("/") if key else []
@@ -121,9 +126,7 @@ class ContractService:
 
         if (
             legacy_wedding_uuid is not None
-            and Wedding.objects.for_tenant(company)
-            .filter(uuid=legacy_wedding_uuid)
-            .exists()
+            and Wedding.objects.filter(uuid=legacy_wedding_uuid).exists()
         ):
             logger.warning(
                 "Chave R2 legada aceita para company_id=%s wedding_uuid=%s "
@@ -153,7 +156,6 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def create_full_from_payload(
-        company: Company,
         payload: ContractFullCreateIn,
     ) -> Contract:
         """Cria um contrato completo a partir do payload HTTP validado."""
@@ -175,7 +177,6 @@ class ContractService:
         expense_data = ContractService._build_full_expense_payload(payload)
 
         return ContractService.create_full(
-            company=company,
             contract_data=contract_data,
             items_data=items_data,
             expense_data=expense_data,
@@ -240,13 +241,16 @@ class ContractService:
 
     @staticmethod
     @transaction.atomic
-    def create(company: Company, payload: ContractIn) -> Contract:
+    def create(payload: ContractIn) -> Contract:
         """Cria um contrato no banco de dados validando isolamento multitenant.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
+            ObjectNotFoundError: Se wedding, supplier ou client não pertencerem ao tenant.
             BusinessRuleViolation: Se ocorrer erro de validação de modelo.
         """
-        logger.info("Iniciando criação de Contrato para company_id=%s", company.id)
+        tenant_id = require_current_tenant_id()
+        logger.info("Iniciando criação de Contrato para company_id=%s", tenant_id)
 
         data = payload.model_dump(exclude_unset=True)
 
@@ -258,7 +262,6 @@ class ContractService:
 
         wedding = resolve_tenant_resource(
             Wedding,
-            company,
             wedding_input,
             detail="Casamento não encontrado ou acesso negado.",
             code="wedding_not_found_or_denied",
@@ -266,19 +269,16 @@ class ContractService:
 
         supplier: Any | None = None
         if supplier_input:
-            supplier = get_supplier_for_company(
-                company=company, supplier_uuid_or_id=supplier_input
-            )
+            supplier = get_supplier_for_company(supplier_uuid_or_id=supplier_input)
 
         client: Any | None = None
         if client_input:
-            client = get_client_for_tenant(company=company, client_id=client_input)
+            client = get_client_for_tenant(client_id=client_input)
 
         if isinstance(pdf_file_key, str):
-            pdf_file_key = ContractService.validate_storage_key(company, pdf_file_key)
+            pdf_file_key = ContractService.validate_storage_key(pdf_file_key)
 
         contract = Contract(
-            company=company,
             wedding=wedding,
             supplier=supplier,
             client=client,
@@ -301,7 +301,6 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def create_full(
-        company: Company,
         *,
         contract_data: ContractIn,
         items_data: list[Any] | None = None,
@@ -309,17 +308,16 @@ class ContractService:
         pdf_file_key: str | None = None,
     ) -> Contract:
         """Orquestra a criação completa de um contrato com itens e despesa opcional."""
-        contract = ContractService.create(company=company, payload=contract_data)
+        contract = ContractService.create(payload=contract_data)
 
         if pdf_file_key:
-            validated_key = ContractService.validate_storage_key(company, pdf_file_key)
+            validated_key = ContractService.validate_storage_key(pdf_file_key)
             contract.attach_file(validated_key)
             contract.save(update_fields=["pdf_file", "updated_at"])
 
         if items_data:
             for item in items_data:
                 create_item_for_contract(
-                    company=company,
                     payload=item,
                     contract_uuid=contract.uuid,
                     wedding_uuid=contract.wedding.uuid,
@@ -327,7 +325,6 @@ class ContractService:
 
         if expense_data:
             create_expense_from_contract(
-                company=company,
                 payload=expense_data,
                 contract_uuid=contract.uuid,
             )
@@ -337,17 +334,16 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def update(
-        company: Company,
         instance: Contract,
         payload: ContractPatchIn,
     ) -> Contract:
         """Atualiza parcialmente um contrato validando regras de domínio.
 
         Raises:
+            ObjectNotFoundError: Se o contrato não pertencer ao tenant ativo.
             BusinessRuleViolation: Se ocorrer violação de regras de validação.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -370,7 +366,7 @@ class ContractService:
         if "supplier" in data:
             sup_val = data.pop("supplier")
             instance.supplier = (
-                get_supplier_for_company(company=company, supplier_uuid_or_id=sup_val)
+                get_supplier_for_company(supplier_uuid_or_id=sup_val)
                 if sup_val
                 else None
             )
@@ -379,15 +375,13 @@ class ContractService:
         if "client" in data:
             cli_val = data.pop("client")
             instance.client = (
-                get_client_for_tenant(company=company, client_id=cli_val)
-                if cli_val
-                else None
+                get_client_for_tenant(client_id=cli_val) if cli_val else None
             )
             updated_fields.add("client")
 
         pdf_key = data.pop("pdf_file_key", None)
         if pdf_key is not None:
-            validated_key = ContractService.validate_storage_key(company, pdf_key)
+            validated_key = ContractService.validate_storage_key(pdf_key)
             instance.attach_file(validated_key)
             updated_fields.add("pdf_file")
 
@@ -414,14 +408,14 @@ class ContractService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Contract) -> None:
+    def delete(instance: Contract) -> None:
         """Exclui um contrato do banco de dados garantindo a integridade.
 
         Raises:
+            ObjectNotFoundError: Se o contrato não pertencer ao tenant ativo.
             BusinessRuleViolation: Se o contrato estiver assinado ou houver vínculo protegido.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -444,7 +438,6 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def sign(
-        company: Company,
         instance: Contract,
         signed_date: date | None = None,
         pdf_file: Any = None,
@@ -452,8 +445,7 @@ class ContractService:
         pdf_file_key: str | None = None,
     ) -> Contract:
         """Formaliza a assinatura do contrato."""
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -461,9 +453,7 @@ class ContractService:
 
         effective_file = pdf_file if pdf_file is not None else pdf_file_key
         if isinstance(effective_file, str):
-            effective_file = ContractService.validate_storage_key(
-                company, effective_file
-            )
+            effective_file = ContractService.validate_storage_key(effective_file)
         instance.sign(signed_date=signed_date, pdf_file=effective_file)
 
         updated_fields = {"status", "signed_date", "updated_at"}
@@ -484,7 +474,6 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def transition_status(
-        company: Company,
         instance: Contract,
         target_status: str | Contract.StatusChoices | None = None,
         *,
@@ -493,10 +482,10 @@ class ContractService:
         """Transita o status do contrato pelo autômato de estados.
 
         Raises:
+            ObjectNotFoundError: Se o contrato não pertencer ao tenant ativo.
             BusinessRuleViolation: Se a transição for inválida ou o status não for informado.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -524,14 +513,14 @@ class ContractService:
 
     @staticmethod
     @transaction.atomic
-    def send_to_pending(company: Company, instance: Contract) -> Contract:
+    def send_to_pending(instance: Contract) -> Contract:
         """Transita o contrato para pendente de assinaturas externas.
 
         Raises:
+            ObjectNotFoundError: Se o contrato não pertencer ao tenant ativo.
             BusinessRuleViolation: Se a transição de status for inválida.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -548,14 +537,14 @@ class ContractService:
 
     @staticmethod
     @transaction.atomic
-    def cancel(company: Company, instance: Contract) -> Contract:
+    def cancel(instance: Contract) -> Contract:
         """Cancela o contrato formalizado ou em negociação.
 
         Raises:
+            ObjectNotFoundError: Se o contrato não pertencer ao tenant ativo.
             BusinessRuleViolation: Se a transição de status for inválida.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -572,14 +561,14 @@ class ContractService:
 
     @staticmethod
     @transaction.atomic
-    def revert_to_draft(company: Company, instance: Contract) -> Contract:
+    def revert_to_draft(instance: Contract) -> Contract:
         """Reverte o contrato para minuta.
 
         Raises:
+            ObjectNotFoundError: Se o contrato não pertencer ao tenant ativo.
             BusinessRuleViolation: Se a transição de status for inválida.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -597,19 +586,17 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def attach_file(
-        company: Company,
         instance: Contract,
         file: Any,
     ) -> Contract:
         """Anexa um arquivo ao contrato."""
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
         )
         if isinstance(file, str):
-            file = ContractService.validate_storage_key(company, file)
+            file = ContractService.validate_storage_key(file)
         instance.attach_file(file)
         instance.save(update_fields=["pdf_file", "updated_at"])
         return instance
@@ -617,12 +604,10 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def detach_file(
-        company: Company,
         instance: Contract,
     ) -> Contract:
         """Desanexa o arquivo do contrato caso não esteja assinado."""
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Contrato não encontrado ou acesso negado.",
             code="contract_not_found_or_denied",
@@ -637,13 +622,13 @@ class ContractService:
 
     @staticmethod
     def generate_upload_url(
-        company: Company,
         wedding_id: Any = None,
         filename: Any = None,
         storage_service: StorageService | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Gera URL pré-assinada para upload de arquivo de contrato no Storage."""
+        company = require_current_company()
         raw_wedding_id = kwargs.get("wedding_id", wedding_id)
         raw_filename = kwargs.get("filename", filename)
         storage_svc = kwargs.get("storage_service", storage_service)
@@ -665,9 +650,8 @@ class ContractService:
             actual_wedding_id = raw_wedding_id
             actual_filename = raw_filename
 
-        wedding = get_object_or_404_for_tenant(
+        wedding = get_object_or_404_scoped(
             Wedding,
-            company,
             actual_wedding_id,
             code="wedding_not_found_or_denied",
         )
@@ -705,7 +689,6 @@ class ContractService:
     @staticmethod
     @transaction.atomic
     def upload_file(
-        company: Company,
         instance: Contract | UUID | str | None = None,
         pdf_file_key: str = "",
         *,
@@ -719,32 +702,31 @@ class ContractService:
             instance = None
 
         if instance is not None:
-            validate_tenant_ownership(
-                company,
+            validate_current_tenant_ownership(
                 instance,
                 detail="Contrato não encontrado ou acesso negado.",
                 code="contract_not_found_or_denied",
             )
             target = instance
         elif target_uuid is not None:
-            target = contract_get_selector(company, target_uuid)
+            target = contract_get_selector(target_uuid)
         else:
             raise BusinessRuleViolation(
                 detail="Contrato não informado para upload.",
                 code="missing_contract",
             )
 
-        validated_key = ContractService.validate_storage_key(company, pdf_file_key)
+        validated_key = ContractService.validate_storage_key(pdf_file_key)
         target.pdf_file = validated_key
         target.save(update_fields=["pdf_file", "updated_at"])
         return target
 
     @staticmethod
     @transaction.atomic
-    def delete_file(company: Company, uuid: UUID | str) -> None:
+    def delete_file(uuid: UUID | str) -> None:
         """Remove a associação de arquivo físico do contrato."""
         logger.info("Removendo arquivo do contrato uuid=%s", uuid)
-        contract = contract_get_selector(company, uuid)
+        contract = contract_get_selector(uuid)
         old_storage = contract.pdf_file.storage if contract.pdf_file else None
         old_name = contract.pdf_file.name if contract.pdf_file else None
         contract.detach_file()

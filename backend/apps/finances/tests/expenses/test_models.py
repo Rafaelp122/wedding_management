@@ -11,6 +11,7 @@ from apps.finances.tests.factories import (
 from apps.finances.tests.factories import BudgetFactory as _BudgetFactory
 from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.finances.tests.factories import InstallmentFactory as _InstallmentFactory
+from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
@@ -61,7 +62,8 @@ class TestExpenseModelMetadata:
         e1 = _make_expense(user, category, description="Despesa Antiga")
         e2 = _make_expense(user, category, description="Despesa Nova")
 
-        expenses = list(Expense.objects.for_tenant(user.company))
+        with tenant_context(user.company):
+            expenses = list(Expense.objects.all())
         assert expenses[0] == e2
         assert expenses[1] == e1
 

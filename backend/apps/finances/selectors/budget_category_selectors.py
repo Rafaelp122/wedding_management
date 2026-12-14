@@ -5,31 +5,22 @@ Consultas otimizadas e encapsuladas de leitura para BudgetCategory.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
 
 from apps.core.exceptions import ObjectNotFoundError
+from apps.finances.managers import BudgetCategoryQuerySet
 from apps.finances.models import BudgetCategory
 
 
-if TYPE_CHECKING:
-    from apps.finances.managers import BudgetCategoryQuerySet
-    from apps.tenants.models import Company
-
-
 def budget_category_list_selector(
-    *,
-    company: Company,
     budget_id: UUID | str | None = None,
     wedding_id: UUID | str | None = None,
 ) -> BudgetCategoryQuerySet:
-    """Lista categorias de orçamento vinculadas ao tenant com filtros opcionais."""
+    """Lista categorias de orçamento vinculadas ao tenant ativo com filtros opcionais."""
     qs: BudgetCategoryQuerySet = (
-        BudgetCategory.objects.for_tenant(company)
-        .with_total_spent()
-        .select_related("budget", "wedding")
+        BudgetCategory.objects.with_total_spent().select_related("budget", "wedding")
     )
     if budget_id:
         qs = qs.for_budget(budget_id)
@@ -39,21 +30,18 @@ def budget_category_list_selector(
 
 
 def budget_category_get_selector(
-    *,
-    company: Company,
     uuid: UUID | str,
 ) -> BudgetCategory:
     """
     Recupera uma categoria de orçamento específica pelo UUID.
 
     Raises:
-        ObjectNotFoundError: Se a categoria não for encontrada ou
-            não pertencer ao tenant.
+        ObjectNotFoundError: Se a categoria não for encontrada, não pertencer
+            ao tenant ativo ou não houver contexto de tenant.
     """
     try:
         return (
-            BudgetCategory.objects.for_tenant(company)
-            .with_total_spent()
+            BudgetCategory.objects.with_total_spent()
             .select_related("budget", "wedding")
             .get(uuid=uuid)
         )

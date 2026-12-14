@@ -8,11 +8,13 @@ from django.utils import timezone
 from apps.core.exceptions import (
     BusinessRuleViolation,
 )
-from apps.core.shortcuts import resolve_tenant_resource
-from apps.core.tenant import validate_tenant_ownership
 from apps.scheduler.models import Event
 from apps.scheduler.schemas import EventIn, EventPatchIn, EventUpdateIn
-from apps.tenants.models import Company
+from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
+from apps.tenants.shortcuts import (
+    resolve_tenant_resource,
+    validate_current_tenant_ownership,
+)
 from apps.weddings.models import Wedding
 
 
@@ -38,7 +40,6 @@ class EventService:
     @staticmethod
     def _validate_event_overlap(
         *,
-        company: Company,
         wedding: Wedding,
         start_time: Any,
         end_time: Any,
@@ -52,9 +53,8 @@ class EventService:
             and end_time is not None
         ):
             overlap_qs = (
-                Event.objects.for_tenant(company)
+                Event.objects.for_wedding(wedding)
                 .filter(
-                    wedding=wedding,
                     start_time__lt=end_time,
                     end_time__gt=start_time,
                 )
@@ -74,23 +74,24 @@ class EventService:
     @staticmethod
     @transaction.atomic
     def create(
-        company: Company,
         payload: EventIn | dict[str, Any],
         *,
         _caller_internal: bool = False,
         _allow_historical_start: bool = False,
     ) -> Event:
         """
-        Cria um novo evento para o tenant especificado.
+        Cria um novo evento para o tenant ativo no contexto.
 
         Raises:
+            TenantContextMissingError: Se não houver contexto de tenant ativo.
             BusinessRuleViolation: Se o início estiver no passado ou for tentada
                 a criação manual de um evento de pagamento
                 (_caller_internal=False).
             ObjectNotFoundError: Se o casamento associado não for encontrado ou
                 pertencer a outro tenant.
         """
-        logger.info(f"Iniciando criação de Evento para company_id={company.id}")
+        tenant_id = require_current_tenant_id()
+        logger.info(f"Iniciando criação de Evento para company_id={tenant_id}")
 
         if isinstance(payload, dict):
             data = payload.copy()
@@ -111,6 +112,7 @@ class EventService:
             )
 
         wedding_input = data.pop("wedding", None)
+        data.pop("company", None)
 
         if not _caller_internal:
             data.pop("source_installment", None)
@@ -128,14 +130,12 @@ class EventService:
 
         wedding = resolve_tenant_resource(
             Wedding,
-            company,
             wedding_input,
             code="wedding_not_found_or_denied",
             detail="Acesso negado ao casamento.",
         )
 
         EventService._validate_event_overlap(
-            company=company,
             wedding=wedding,
             start_time=data["start_time"],
             end_time=data.get("end_time"),
@@ -143,7 +143,7 @@ class EventService:
             force_overlap=force_overlap,
         )
 
-        event = Event(company=company, wedding=wedding, **data)
+        event = Event(wedding=wedding, **data)
         event.save()
 
         logger.info(
@@ -192,7 +192,6 @@ class EventService:
     @staticmethod
     @transaction.atomic
     def update(
-        company: Company,
         instance: Event,
         payload: EventPatchIn | EventUpdateIn | dict[str, Any],
     ) -> Event:
@@ -200,18 +199,19 @@ class EventService:
         Atualiza as informações de um evento existente.
 
         Raises:
-            ObjectNotFoundError: Se o evento pertencer a outro tenant.
+            ObjectNotFoundError: Se o evento pertencer a outro tenant ou não houver
+                contexto de tenant ativo.
             BusinessRuleViolation: Se o evento for de pagamento ou se for
                 tentada a alteração do tipo para pagamento.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Evento não encontrado ou acesso negado.",
             code="event_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
-            f"Atualizando Evento uuid={instance.uuid} por company_id={company.id}"
+            f"Atualizando Evento uuid={instance.uuid} por company_id={tenant_id}"
         )
 
         if isinstance(payload, dict):
@@ -231,7 +231,6 @@ class EventService:
         data.pop("company", None)
 
         EventService._validate_event_overlap(
-            company=company,
             wedding=instance.wedding,
             start_time=data.get("start_time", instance.start_time),
             end_time=data.get("end_time", instance.end_time),
@@ -278,23 +277,24 @@ class EventService:
 
     @staticmethod
     @transaction.atomic
-    def delete(company: Company, instance: Event) -> None:
+    def delete(instance: Event) -> None:
         """
         Exclui um evento existente.
 
         Raises:
-            ObjectNotFoundError: Se o evento pertencer a outro tenant.
+            ObjectNotFoundError: Se o evento pertencer a outro tenant ou não houver
+                contexto de tenant ativo.
             BusinessRuleViolation: Se o evento for do tipo pagamento.
         """
-        validate_tenant_ownership(
-            company,
+        validate_current_tenant_ownership(
             instance,
             detail="Evento não encontrado ou acesso negado.",
             code="event_not_found_or_denied",
         )
+        tenant_id = get_current_tenant_id() or instance.company_id
         logger.info(
             f"Tentativa de deleção do Evento uuid={instance.uuid} por "
-            f"company_id={company.id}"
+            f"company_id={tenant_id}"
         )
 
         # BR-S01: Eventos PAYMENT não podem ser deletados manualmente
@@ -309,5 +309,5 @@ class EventService:
 
         instance.delete()
         logger.warning(
-            f"Evento uuid={instance.uuid} DESTRUÍDO por company_id={company.id}"
+            f"Evento uuid={instance.uuid} DESTRUÍDO por company_id={tenant_id}"
         )

@@ -88,8 +88,8 @@ flowchart TD
 
 | Bounded Context | Especificação | Entidades Principais | Responsabilidade Primária & Capacidades | Interface Pública Trans-Domínio (ADR-031 / RFC-001) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Core** | [core-domain](core-domain.md) | `BaseModel`, `TenantModel`, `WeddingOwnedMixin` | Base models, exceções de domínio, validadores e shortcuts multi-tenant. | `apps.core.shortcuts`, `apps.core.exceptions` |
-| **Tenants** | [tenants-domain](tenants-domain.md) | `Company` | Isolamento lógico por assessoria/empresa e gestão de planos/tenancy. | `apps.tenants.managers.TenantQuerySet` |
+| **Core** | [core-domain](core-domain.md) | `BaseModel`, `WeddingOwnedMixin` | Base models, exceções de domínio, mixins e validadores. | `apps.core.models`, `apps.core.mixins`, `apps.core.exceptions` |
+| **Tenants** | [tenants-domain](tenants-domain.md) | `Company`, `TenantModel` | Isolamento implícito (`tenant_context`), shortcuts scoped, RLS PostgreSQL e provisionamento. | `apps.tenants.context`, `apps.tenants.shortcuts`, `apps.tenants.managers` |
 | **Users** | [users-domain](users-domain.md) | `User` | Autenticação JWT, login social Google, RBAC e perfis de assessores. | `apps.users.services`, `AuthRequest` |
 | **Clients** | [clients-domain](clients-domain.md) | `Client`, `WeddingClient` | Única Fonte da Verdade (SSOT) de pessoas físicas, noivos, contratantes financeiros e signatários. | `apps.clients.interfaces` (`get_or_create_client_for_proposal`) |
 | **Weddings** | [weddings-domain](weddings-domain.md) | `Wedding`, `WeddingClient` | Ciclo de vida (`PROPOSTA` $\to$ `PLANEJAMENTO` $\to$ `EM_ANDAMENTO` $\to$ `CONCLUIDO`), noivos, contratantes e ancoragem temporal. | `apps.weddings.interfaces` |
@@ -157,10 +157,10 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Planner->>API: POST /api/v1/weddings/ (payload com template="classico")
-    API->>WedSvc: WeddingService.create(company, payload)
+    API->>WedSvc: WeddingService.create(payload)
     WedSvc->>DB: INSERT INTO weddings (...)
     Note over WedSvc,SchedFacade: Comunicação via Fachada Pública (ADR-031)
-    WedSvc->>SchedFacade: apply_wedding_schedule_template(company, wedding, template_name)
+    WedSvc->>SchedFacade: apply_wedding_schedule_template(wedding, template_name)
     SchedFacade->>SchedSvc: EventService.create(..., _allow_historical_start=True)
     Note over SchedSvc: Calcula offsets em dias relativos à data do casamento
     SchedSvc->>DB: INSERT INTO events (marcos e reuniões prévias)
@@ -173,7 +173,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor Planner as Assessor de Eventos
-    participant ContractSvc as ContractService (logistics)
+    participant ContractSvc as ContractService (contracts)
     participant FinFacade as apps.finances.interfaces (create_expense_from_contract)
     participant ExpenseSvc as ExpenseService (finances)
     participant InstallmentSvc as InstallmentService (finances)
@@ -181,17 +181,17 @@ sequenceDiagram
     participant SchedSvc as EventService (scheduler)
     participant DB as PostgreSQL
 
-    Planner->>ContractSvc: create_full_from_payload(company, payload)
+    Planner->>ContractSvc: create_full_from_payload(payload)
     ContractSvc->>DB: INSERT INTO contracts (status="SIGNED", ...)
     ContractSvc->>DB: INSERT INTO items (...)
     Note over ContractSvc,FinFacade: Fachada Pública Finances (ADR-031)
-    ContractSvc->>FinFacade: create_expense_from_contract(company, payload, contract_uuid)
-    FinFacade->>ExpenseSvc: ExpenseService.create(company, expense_payload)
+    ContractSvc->>FinFacade: create_expense_from_contract(payload, contract_uuid)
+    FinFacade->>ExpenseSvc: ExpenseService.create(expense_payload)
     ExpenseSvc->>DB: INSERT INTO expenses (contract_id, ...)
-    ExpenseSvc->>InstallmentSvc: InstallmentService.generate_installments(...)
+    ExpenseSvc->>InstallmentSvc: InstallmentService.auto_generate_installments(...)
     InstallmentSvc->>DB: INSERT INTO installments (...)
     Note over InstallmentSvc,SchedFacade: Fachada Pública Scheduler (ADR-031)
-    InstallmentSvc->>SchedFacade: create_payment_events_for_installments(company, expense, installments)
+    InstallmentSvc->>SchedFacade: create_payment_events_for_installments(expense, installments)
     SchedFacade->>SchedSvc: EventService.create(event_type="pagamento", _caller_internal=True)
     SchedSvc->>DB: INSERT INTO events (eventos read-only vinculados à parcela)
     ContractSvc-->>Planner: Contrato criado com despesa e agenda sincronizadas

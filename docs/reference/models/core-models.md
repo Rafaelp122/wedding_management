@@ -95,8 +95,8 @@ class BaseModel(models.Model):
 O `TenantModel` (`backend/apps/tenants/models.py`) é a classe base abstrata para todas as entidades de negócio pertencentes a uma organização ([ADR-009](../../architecture/adr/009-multitenancy.md), [ADR-016](../../architecture/adr/016-pragmatic-multi-tenancy.md)).
 
 #### Características e Regras:
-1. **Chave `company` Mandatória**: Chave estrangeira não nula para `tenants.Company` com `on_delete=models.CASCADE`.
-2. **`TenantManager` Padronizado**: Associa o manager customizado que fornece a interface `.for_tenant(company)`, retornando um `TenantQuerySet` seguro com predicado SQL `WHERE company_id = ...`.
+1. **Chave `company` Mandatória**: Chave estrangeira não nula para `tenants.Company` com `on_delete=models.CASCADE`, preenchida automaticamente em `save()` e `bulk_create()` quando omitida sob `tenant_context`.
+2. **`TenantManager` Padronizado e `unscoped`**: O manager `objects` (`TenantManager`) filtra automaticamente pelo `tenant_context` ativo (retornando `qs.none()` em modo fail-closed), enquanto `unscoped = models.Manager()` + `Meta.base_manager_name = "unscoped"` preservam integridade referencial (`ForeignKey`, `CASCADE`).
 3. **Índice Composto de Alta Performance**: Índice B-Tree composto sobre `(company, uuid)` otimizando lookups públicos dentro do contexto do tenant autenticado.
 
 #### Implementação Canônica ([`TenantModel`](../../../backend/apps/tenants/models.py)):
@@ -109,9 +109,11 @@ class TenantModel(BaseModel):
         verbose_name="Empresa",
     )
     objects = TenantManager()
+    unscoped: models.Manager[Any] = models.Manager()
 
     class Meta:
         abstract = True
+        base_manager_name = "unscoped"
         indexes = [
             models.Index(fields=["company", "uuid"]),
         ]

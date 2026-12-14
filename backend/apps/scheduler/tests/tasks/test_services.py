@@ -2,12 +2,15 @@ from typing import Any, cast, no_type_check
 from uuid import uuid4
 
 import pytest
+from django.test import override_settings
 
 from apps.core.exceptions import ObjectNotFoundError
 from apps.scheduler.models import Task
 from apps.scheduler.schemas import TaskIn, TaskPatchIn
 from apps.scheduler.services.tasks import TaskService
 from apps.scheduler.tests.factories import TaskFactory as _TaskFactory
+from apps.tenants.context import tenant_context
+from apps.tenants.exceptions import TenantContextMissingError
 from apps.users.models import User
 from apps.users.tests.factories import UserFactory as _UserFactory
 from apps.weddings.models import Wedding
@@ -40,9 +43,11 @@ class TestTaskServiceCreate:
             "description": "Fazer orçamento com 3 fornecedores",
         }
 
-        task = TaskService.create(user.company, TaskIn(**data))
+        with tenant_context(user.company):
+            task = TaskService.create(TaskIn(**data))
 
         assert task.wedding == wedding
+        assert task.company == user.company
         assert task.title == "Contratar Buffet"
         assert task.is_completed is False
 
@@ -55,7 +60,8 @@ class TestTaskServiceCreate:
             "title": "Enviar Convites",
         }
 
-        task = TaskService.create(user.company, TaskIn(**data))
+        with tenant_context(user.company):
+            task = TaskService.create(TaskIn(**data))
         assert task.wedding == wedding
 
     def test_create_task_wedding_not_found(self, user: Any) -> None:
@@ -65,8 +71,9 @@ class TestTaskServiceCreate:
             "title": "Tarefa Fantasma",
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            TaskService.create(user.company, TaskIn(**data))
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                TaskService.create(TaskIn(**data))
 
         assert "wedding_not_found_or_denied" in str(exc_info.value.code)
 
@@ -81,8 +88,9 @@ class TestTaskServiceCreate:
             "title": "Invasão",
         }
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            TaskService.create(user_a.company, TaskIn(**data))
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                TaskService.create(TaskIn(**data))
 
         assert "wedding_not_found_or_denied" in str(exc_info.value.code)
 
@@ -100,10 +108,20 @@ class TestTaskServiceCreate:
             is_completed=False,
         )
 
-        with pytest.raises(ObjectNotFoundError) as exc_info:
-            TaskService.create(user_a.company, payload)
+        with tenant_context(user_a.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                TaskService.create(payload)
 
         assert exc_info.value.code == "wedding_not_found_or_denied"
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_create_task_fails_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, create() falha ruidosamente."""
+        wedding = WeddingFactory(user_context=user)
+        payload = TaskIn(wedding=wedding.uuid, title="Sem Contexto")
+
+        with pytest.raises(TenantContextMissingError):
+            TaskService.create(payload)
 
 
 @pytest.mark.django_db
@@ -115,9 +133,10 @@ class TestTaskServiceUpdate:
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding, title="Título Antigo")
 
-        updated = TaskService.update(
-            user.company, task, TaskPatchIn.model_construct(title="Título Novo")
-        )
+        with tenant_context(user.company):
+            updated = TaskService.update(
+                task, TaskPatchIn.model_construct(title="Título Novo")
+            )
 
         assert updated.title == "Título Novo"
 
@@ -126,9 +145,10 @@ class TestTaskServiceUpdate:
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding, is_completed=False)
 
-        updated = TaskService.update(
-            user.company, task, TaskPatchIn.model_construct(is_completed=True)
-        )
+        with tenant_context(user.company):
+            updated = TaskService.update(
+                task, TaskPatchIn.model_construct(is_completed=True)
+            )
 
         assert updated.is_completed is True
 
@@ -138,9 +158,10 @@ class TestTaskServiceUpdate:
         wedding2 = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding1)
 
-        updated = TaskService.update(
-            user.company, task, TaskPatchIn.model_construct(wedding=wedding2.uuid)
-        )
+        with tenant_context(user.company):
+            updated = TaskService.update(
+                task, TaskPatchIn.model_construct(wedding=wedding2.uuid)
+            )
 
         assert updated.wedding == wedding1
 
@@ -150,12 +171,21 @@ class TestTaskServiceUpdate:
         other_wedding = WeddingFactory(user_context=other_user)
         other_task = TaskFactory(wedding=other_wedding)
 
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                TaskService.update(
+                    other_task,
+                    TaskPatchIn.model_construct(title="Hack"),
+                )
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_update_task_fails_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, update() levanta ObjectNotFoundError."""
+        wedding = WeddingFactory(user_context=user)
+        task = TaskFactory(wedding=wedding)
+
         with pytest.raises(ObjectNotFoundError):
-            TaskService.update(
-                user.company,
-                other_task,
-                TaskPatchIn.model_construct(title="Hack"),
-            )
+            TaskService.update(task, TaskPatchIn.model_construct(title="Sem Contexto"))
 
     def test_update_task_persists_with_update_fields(
         self, user: Any, mocker: Any
@@ -165,11 +195,11 @@ class TestTaskServiceUpdate:
         task = TaskFactory(wedding=wedding, title="Título Inicial", description="Desc")
         spy_save = mocker.spy(task, "save")
 
-        updated = TaskService.update(
-            user.company,
-            task,
-            TaskPatchIn(title="Título Atualizado", is_completed=True),
-        )
+        with tenant_context(user.company):
+            updated = TaskService.update(
+                task,
+                TaskPatchIn(title="Título Atualizado", is_completed=True),
+            )
 
         assert updated.title == "Título Atualizado"
         assert updated.is_completed is True
@@ -183,11 +213,11 @@ class TestTaskServiceUpdate:
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding, is_completed=True)
 
-        updated = TaskService.update(
-            user.company,
-            task,
-            TaskPatchIn(is_completed=False),
-        )
+        with tenant_context(user.company):
+            updated = TaskService.update(
+                task,
+                TaskPatchIn(is_completed=False),
+            )
 
         assert updated.is_completed is False
 
@@ -202,7 +232,8 @@ class TestTaskServiceLifecycle:
         task = TaskFactory(wedding=wedding, is_completed=False)
         spy_save = mocker.spy(task, "save")
 
-        completed = TaskService.complete(user.company, task)
+        with tenant_context(user.company):
+            completed = TaskService.complete(task)
 
         assert completed.is_completed is True
         spy_save.assert_called_once()
@@ -216,8 +247,18 @@ class TestTaskServiceLifecycle:
         other_wedding = WeddingFactory(user_context=other_user)
         other_task = TaskFactory(wedding=other_wedding, is_completed=False)
 
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                TaskService.complete(other_task)
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_complete_task_fails_without_context(self, user: Any) -> None:
+        """complete() fora de tenant_context levanta ObjectNotFoundError."""
+        wedding = WeddingFactory(user_context=user)
+        task = TaskFactory(wedding=wedding, is_completed=False)
+
         with pytest.raises(ObjectNotFoundError):
-            TaskService.complete(user.company, other_task)
+            TaskService.complete(task)
 
     def test_reopen_task_success(self, user: Any, mocker: Any) -> None:
         """reopen() reabre tarefa concluída e persiste com update_fields."""
@@ -225,7 +266,8 @@ class TestTaskServiceLifecycle:
         task = TaskFactory(wedding=wedding, is_completed=True)
         spy_save = mocker.spy(task, "save")
 
-        reopened = TaskService.reopen(user.company, task)
+        with tenant_context(user.company):
+            reopened = TaskService.reopen(task)
 
         assert reopened.is_completed is False
         spy_save.assert_called_once()
@@ -239,8 +281,18 @@ class TestTaskServiceLifecycle:
         other_wedding = WeddingFactory(user_context=other_user)
         other_task = TaskFactory(wedding=other_wedding, is_completed=True)
 
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                TaskService.reopen(other_task)
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_reopen_task_fails_without_context(self, user: Any) -> None:
+        """reopen() fora de tenant_context levanta ObjectNotFoundError."""
+        wedding = WeddingFactory(user_context=user)
+        task = TaskFactory(wedding=wedding, is_completed=True)
+
         with pytest.raises(ObjectNotFoundError):
-            TaskService.reopen(user.company, other_task)
+            TaskService.reopen(task)
 
 
 @pytest.mark.django_db
@@ -252,9 +304,9 @@ class TestTaskServiceDelete:
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding)
 
-        TaskService.delete(user.company, instance=task)
-
-        assert Task.objects.for_tenant(user.company).filter(uuid=task.uuid).count() == 0
+        with tenant_context(user.company):
+            TaskService.delete(instance=task)
+            assert Task.objects.filter(uuid=task.uuid).count() == 0
 
     def test_delete_task_cross_tenant(self, user: Any) -> None:
         """Tarefa de outro tenant não pode ser deletada."""
@@ -262,5 +314,15 @@ class TestTaskServiceDelete:
         other_wedding = WeddingFactory(user_context=other_user)
         other_task = TaskFactory(wedding=other_wedding)
 
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                TaskService.delete(instance=other_task)
+
+    @override_settings(TENANCY_FAIL_CLOSED=True)
+    def test_delete_task_fails_without_context(self, user: Any) -> None:
+        """Fora de tenant_context, delete() levanta ObjectNotFoundError."""
+        wedding = WeddingFactory(user_context=user)
+        task = TaskFactory(wedding=wedding)
+
         with pytest.raises(ObjectNotFoundError):
-            TaskService.delete(user.company, instance=other_task)
+            TaskService.delete(instance=task)

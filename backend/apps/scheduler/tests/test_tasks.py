@@ -15,7 +15,7 @@ from apps.scheduler.tasks import (
     generate_checklist_from_template_task,
 )
 from apps.scheduler.tests.factories import TaskFactory as _TaskFactory
-from apps.tenants.context import get_current_tenant_id
+from apps.tenants.context import get_current_tenant_id, tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
 from apps.weddings.models import Wedding
@@ -53,8 +53,9 @@ class TestGenerateChecklistFromTemplateTask:
             str(wedding.uuid),
         )
 
-        items = ChecklistItem.objects.for_tenant(company).for_wedding(wedding)
-        assert items.count() == len(DEFAULT_CHECKLIST_TEMPLATES)
+        with tenant_context(company):
+            items = ChecklistItem.objects.for_wedding(wedding)
+            assert items.count() == len(DEFAULT_CHECKLIST_TEMPLATES)
         assert get_current_tenant_id() is None
 
     @override_settings(TENANCY_FAIL_CLOSED=True)
@@ -70,10 +71,8 @@ class TestGenerateChecklistFromTemplateTask:
             str(wedding.uuid),
         )
 
-        assert (
-            ChecklistItem.objects.for_tenant(user.company).for_wedding(wedding).count()
-            == 1
-        )
+        with tenant_context(user.company):
+            assert ChecklistItem.objects.for_wedding(wedding).count() == 1
         assert get_current_tenant_id() is None
 
     @override_settings(TENANCY_FAIL_CLOSED=True)

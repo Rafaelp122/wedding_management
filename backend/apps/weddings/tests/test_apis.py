@@ -4,6 +4,7 @@ from typing import Any, cast
 import pytest
 from django.utils import timezone
 
+from apps.tenants.context import tenant_context
 from apps.weddings.models import Wedding
 from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
@@ -49,7 +50,8 @@ class TestWeddingNinjaAPI:
         assert response.status_code == 201
         data = response.json()
         assert "uuid" in data
-        assert Wedding.objects.for_tenant(user.company).count() == 1
+        with tenant_context(user.company):
+            assert Wedding.objects.count() == 1
 
     def test_create_wedding_with_past_date_returns_422(self, auth_client):
         payload = {
@@ -492,6 +494,79 @@ class TestSavePlannerContractAPI:
         response = auth_client.post(
             f"/api/v1/weddings/{other_wedding.uuid}/planner-contract/",
             data={"effective_amount": "6000.00"},
+            content_type="application/json",
+        )
+        assert response.status_code == 404
+
+
+@pytest.mark.django_db
+class TestWeddingProposalsAndParticipantsAPI:
+    """Testes dos endpoints de proposta e participantes de casamento."""
+
+    def test_create_wedding_proposal_api_success(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        """POST /api/v1/weddings/proposals/ cria proposta e participante principal."""
+        payload = {
+            "groom_name": "Marcos",
+            "bride_name": "Fernanda",
+            "date": (timezone.now().date() + timedelta(days=90)).isoformat(),
+            "location": "Fazenda Vista",
+            "client_name": "Marcos Lima",
+            "client_cpf": "111.222.333-44",
+        }
+        response = auth_client.post(
+            "/api/v1/weddings/proposals/",
+            data=payload,
+            content_type="application/json",
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["status"] == "PROPOSAL"
+        assert len(data["participants"]) == 1
+        assert data["participants"][0]["client_name"] == "Marcos Lima"
+
+    def test_add_and_remove_wedding_participant_api_success(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        """POST e DELETE em /participants/ vinculam e removem participante."""
+        from apps.clients.tests.factories import ClientFactory
+
+        wedding = WeddingFactory(company=user.company)
+        client: Any = ClientFactory(company=user.company)
+
+        add_response = auth_client.post(
+            f"/api/v1/weddings/{wedding.uuid}/participants/",
+            data={
+                "client_id": str(client.uuid),
+                "role": "BRIDE",
+                "is_primary_signatory": True,
+            },
+            content_type="application/json",
+        )
+        assert add_response.status_code == 201
+        participant_uuid = add_response.json()["uuid"]
+
+        del_response = auth_client.delete(
+            f"/api/v1/weddings/{wedding.uuid}/participants/{participant_uuid}/"
+        )
+        assert del_response.status_code == 204
+
+    def test_add_wedding_participant_api_cross_tenant_returns_404(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        """Cliente de outro tenant não pode ser vinculado ao casamento."""
+        from apps.clients.tests.factories import ClientFactory
+
+        wedding = WeddingFactory(company=user.company)
+        other_client: Any = ClientFactory()
+
+        response = auth_client.post(
+            f"/api/v1/weddings/{wedding.uuid}/participants/",
+            data={
+                "client_id": str(other_client.uuid),
+                "role": "GROOM",
+            },
             content_type="application/json",
         )
         assert response.status_code == 404

@@ -42,10 +42,10 @@ sequenceDiagram
 
     User->>UI: Abre painel de Contratos
     UI->>API: HTTP GET /api/v1/contracts/?page=1&status=SIGNED
-    Note over API: Injeta company de AuthRequest e chama selector
-    API->>Selector: contract_list_selector(company, status="SIGNED")
-    Selector->>Manager: Contract.objects.for_tenant(company).with_totals().by_status("SIGNED")
-    Note over Manager: Monta QuerySet lazy com select_related + Subqueries agregadas
+    Note over API: TenantJWTAuth ativa tenant_context implícito
+    API->>Selector: contract_list_selector(status="SIGNED")
+    Selector->>Manager: Contract.objects.with_totals().by_status("SIGNED")
+    Note over Manager: Monta QuerySet lazy isolado pelo tenant ativo + select_related + Subqueries
     Manager-->>Selector: ContractQuerySet (não avaliado / lazy)
     Selector-->>API: ContractQuerySet
     Note over API: Decorador @paginate intercepta e aplica LIMIT 10 OFFSET 0
@@ -70,11 +70,10 @@ Exemplo canônico em [`expense_list_selector()`](../../../backend/apps/finances/
 ```python
 def expense_list_selector(
     *,
-    company: Company,
     wedding_id: UUID | str | None = None,
     category_id: UUID | str | None = None,
 ) -> ExpenseQuerySet:
-    qs: ExpenseQuerySet = Expense.objects.for_tenant(company).with_details()
+    qs: ExpenseQuerySet = Expense.objects.with_details()
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
     if category_id:
@@ -128,13 +127,13 @@ class ContractQuerySet(TenantQuerySet["Contract"]):
 ```
 
 ### C. Busca Individual Segura (`*_get_selector`)
-Os seletores de registro individual encapsulam a resolução segura por UUID dentro do escopo do tenant e retornam `ObjectNotFoundError` (HTTP 404) quando o recurso não existe ou pertence a outro tenant:
+Os seletores de registro individual encapsulam a resolução segura por UUID dentro do contexto ativo e retornam `ObjectNotFoundError` (HTTP 404) quando o recurso não existe ou pertence a outro tenant:
 
 Exemplo canônico em [`contract_get_selector()`](../../../backend/apps/contracts/selectors/contract_selectors.py):
 ```python
-def contract_get_selector(company: Company, uuid: UUID | str) -> Contract:
+def contract_get_selector(uuid: UUID | str) -> Contract:
     try:
-        return Contract.objects.for_tenant(company).with_totals().get(uuid=uuid)
+        return Contract.objects.with_totals().get(uuid=uuid)
     except (Contract.DoesNotExist, ValueError, ValidationError) as e:
         raise ObjectNotFoundError(detail="Contrato não encontrado.") from e
 ```

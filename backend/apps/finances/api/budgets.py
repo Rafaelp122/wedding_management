@@ -20,8 +20,7 @@ def list_budgets(request: AuthRequest) -> QuerySet[Budget]:
     """
     Lista as estatísticas de orçamento geral de todos os casamentos.
     """
-    user = request.user
-    return budget_list_selector(company=user.company)
+    return budget_list_selector()
 
 
 @budgets_router.get(
@@ -33,8 +32,7 @@ def get_budget(request: AuthRequest, uuid: UUID4) -> Budget:
     """
     Retorna os totais e os saldos remanescentes autorizados de um projeto macro.
     """
-    user = request.user
-    return budget_get_selector(company=user.company, uuid=uuid)
+    return budget_get_selector(uuid=uuid)
 
 
 @budgets_router.post(
@@ -46,9 +44,8 @@ def create_budget(request: AuthRequest, payload: BudgetIn) -> tuple[int, Budget]
     """
     Cria um novo orçamento mestre para um casamento.
     """
-    user = request.user
-    created = BudgetService.create(user.company, payload)
-    return 201, budget_get_selector(company=user.company, wedding_id=created.wedding_id)
+    created = BudgetService.create(payload)
+    return 201, budget_get_selector(wedding_id=created.wedding_id)
 
 
 @budgets_router.get(
@@ -60,8 +57,7 @@ def get_budget_for_wedding(request: AuthRequest, wedding_uuid: UUID4) -> Budget:
     """
     Retorna o orçamento de um casamento específico (lazy-create).
     """
-    user = request.user
-    return BudgetService.get_or_create_for_wedding(user.company, wedding_uuid)
+    return BudgetService.get_or_create_for_wedding(wedding_uuid)
 
 
 @budgets_router.patch(
@@ -74,7 +70,6 @@ def update_budget(request: AuthRequest, uuid: UUID4, payload: BudgetPatchIn) -> 
     Atualiza métricas mestres de gasto e painéis globais.
     Contorna referências numéricas totais.
     """
-    user = request.user
-    instance = budget_get_selector(company=user.company, uuid=uuid)
-    BudgetService.update(user.company, instance, payload)
-    return budget_get_selector(company=user.company, wedding_id=instance.wedding_id)
+    instance = budget_get_selector(uuid=uuid)
+    BudgetService.update(instance, payload)
+    return budget_get_selector(wedding_id=instance.wedding_id)
