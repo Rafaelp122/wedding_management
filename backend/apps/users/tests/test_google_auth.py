@@ -16,7 +16,6 @@ from unittest.mock import patch
 
 import pytest
 from django.test import override_settings
-from ninja.errors import HttpError
 
 from apps.core.exceptions import AuthenticationFailedError
 from apps.core.services.social_auth import GoogleOAuthProvider
@@ -107,16 +106,17 @@ def test_authenticate_with_google_inactive_user(user_factory):
 @override_settings(GOOGLE_CLIENT_ID="test_client_id")
 def test_authenticate_with_google_invalid_token():
     """
-    Testa se ValueError ao verificar o token é convertido em HttpError 401.
+    Testa se ValueError ao verificar o token é convertido em AuthenticationFailedError (401).
     """
     with patch(
         "google.oauth2.id_token.verify_oauth2_token",
         side_effect=ValueError("Token inválido"),
     ):
-        with pytest.raises(HttpError) as exc_info:
+        with pytest.raises(AuthenticationFailedError) as exc_info:
             GoogleAuthService.authenticate_with_google("invalid_id_token")
 
     assert exc_info.value.status_code == 401
+    assert exc_info.value.code == "invalid_google_token"
     assert "Token do Google inválido ou expirado." in str(exc_info.value)
 
 
@@ -127,17 +127,18 @@ def test_google_oauth_provider_missing_client_id():
     """
     with override_settings(GOOGLE_CLIENT_ID=""):
         provider = GoogleOAuthProvider()
-        with pytest.raises(HttpError) as exc_info:
+        with pytest.raises(AuthenticationFailedError) as exc_info:
             provider.verify_token("some_token")
 
     assert exc_info.value.status_code == 401
+    assert exc_info.value.code == "google_oauth_not_configured"
     assert "Configuração do Google OAuth ausente no servidor." in str(exc_info.value)
 
 
 @override_settings(GOOGLE_CLIENT_ID="test_client_id")
 def test_google_oauth_provider_email_not_verified():
     """
-    Testa que GoogleOAuthProvider gera HttpError 401 se email_verified for False.
+    Testa que GoogleOAuthProvider gera AuthenticationFailedError (401) se email_verified for False.
     """
     mock_id_info = {
         "email": "unverified@example.com",
@@ -147,11 +148,32 @@ def test_google_oauth_provider_email_not_verified():
 
     with patch("google.oauth2.id_token.verify_oauth2_token", return_value=mock_id_info):
         provider = GoogleOAuthProvider()
-        with pytest.raises(HttpError) as exc_info:
+        with pytest.raises(AuthenticationFailedError) as exc_info:
             provider.verify_token("unverified_token")
 
     assert exc_info.value.status_code == 401
+    assert exc_info.value.code == "google_email_not_verified"
     assert "E-mail do Google não verificado." in str(exc_info.value)
+
+
+@override_settings(GOOGLE_CLIENT_ID="test_client_id")
+def test_google_oauth_provider_missing_email():
+    """
+    Testa que GoogleOAuthProvider gera AuthenticationFailedError (401) quando o token não traz e-mail.
+    """
+    mock_id_info = {
+        "given_name": "João",
+        "email_verified": True,
+    }
+
+    with patch("google.oauth2.id_token.verify_oauth2_token", return_value=mock_id_info):
+        provider = GoogleOAuthProvider()
+        with pytest.raises(AuthenticationFailedError) as exc_info:
+            provider.verify_token("token_without_email")
+
+    assert exc_info.value.status_code == 401
+    assert exc_info.value.code == "google_email_missing"
+    assert "E-mail não fornecido pelo Google." in str(exc_info.value)
 
 
 @override_settings(GOOGLE_CLIENT_ID="test_client_id")
@@ -220,6 +242,7 @@ def test_api_google_login_invalid_token(auth_client):
         )
 
     assert response.status_code == 401
+    assert response.json()["code"] == "invalid_google_token"
 
 
 def test_authenticate_with_google_dependency_injection():

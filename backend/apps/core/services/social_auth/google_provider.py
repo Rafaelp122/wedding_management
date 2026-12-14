@@ -2,7 +2,8 @@ import logging
 from typing import cast
 
 from django.conf import settings
-from ninja.errors import HttpError
+
+from apps.core.exceptions import AuthenticationFailedError
 
 from .base import GoogleIDTokenClaims, OAuthUserInfo
 
@@ -22,13 +23,16 @@ class GoogleOAuthProvider:
         Verifica o token do Google e extrai as informações do usuário.
 
         Raises:
-            HttpError: Se a configuração estiver ausente (401), token for
-                inválido/expirado (401), ou e-mail não for verificado (401).
+            AuthenticationFailedError: Se a configuração estiver ausente, token
+                for inválido/expirado, e-mail não estiver verificado ou ausente.
         """
         client_id = getattr(settings, "GOOGLE_CLIENT_ID", "")
         if not client_id:
             logger.warning("Configuração GOOGLE_CLIENT_ID ausente no servidor.")
-            raise HttpError(401, "Configuração do Google OAuth ausente no servidor.")
+            raise AuthenticationFailedError(
+                "Configuração do Google OAuth ausente no servidor.",
+                code="google_oauth_not_configured",
+            )
 
         from google.auth.transport import requests
         from google.oauth2 import id_token as google_id_token
@@ -44,17 +48,26 @@ class GoogleOAuthProvider:
             )
         except Exception as e:
             logger.warning(f"Falha ao validar token do Google: {e}")
-            raise HttpError(401, "Token do Google inválido ou expirado.") from e
+            raise AuthenticationFailedError(
+                "Token do Google inválido ou expirado.",
+                code="invalid_google_token",
+            ) from e
 
         email_verified = id_info.get("email_verified")
         if email_verified is not True:
             logger.warning("Tentativa de login com e-mail do Google não verificado.")
-            raise HttpError(401, "E-mail do Google não verificado.")
+            raise AuthenticationFailedError(
+                "E-mail do Google não verificado.",
+                code="google_email_not_verified",
+            )
 
         email = id_info.get("email")
         if not email:
             logger.warning("Token do Google válido mas sem campo e-mail.")
-            raise HttpError(401, "E-mail não fornecido pelo Google.")
+            raise AuthenticationFailedError(
+                "E-mail não fornecido pelo Google.",
+                code="google_email_missing",
+            )
 
         first_name = id_info.get("given_name", "")[:150]
         last_name = id_info.get("family_name", "")[:150]

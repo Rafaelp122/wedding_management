@@ -35,6 +35,6 @@ class OAuthProvider(Protocol):
         Verifica o token do provedor e retorna as informações do usuário.
 
         Raises:
-            HttpError: Se a verificação falhar ou os dados forem inválidos.
+            AuthenticationFailedError: Se a verificação falhar ou os dados forem inválidos.
         """
         ...
