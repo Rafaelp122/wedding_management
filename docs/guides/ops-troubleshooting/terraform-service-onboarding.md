@@ -70,8 +70,8 @@ Crie a suíte de teste offline utilizando `mock_provider` nativo do Terraform 1.
 mock_provider "google" {}
 
 variables {
-  environment    = "staging"
-  instance_name  = "wedding-redis-staging"
+  environment    = "production"
+  instance_name  = "wedding-redis-production"
   memory_size_gb = 1
 }
 
@@ -90,8 +90,8 @@ Para rodar os testes localmente:
 /tmp/terraform-1.7.5/terraform -chdir=terraform/modules/gcp/redis-cache test
 ```
 
-### Passo 3: Instanciar nos Chamadores (`staging` e `production`)
-Adicione a chamada do módulo nos arquivos chamadores dos ambientes `terraform/staging/main.tf` e `terraform/production/main.tf`:
+### Passo 3: Instanciar no Chamador de Produção (`terraform/production/main.tf`)
+Adicione a chamada do módulo no arquivo chamador de produção `terraform/production/main.tf`:
 
 ```hcl
 module "redis_cache" {
@@ -99,7 +99,7 @@ module "redis_cache" {
 
   environment    = local.environment
   instance_name  = "wedding-redis-${local.environment}"
-  memory_size_gb = local.environment == "production" ? 4 : 1
+  memory_size_gb = 4
 }
 ```
 
@@ -118,8 +118,8 @@ Antes de abrir o Pull Request, execute a suíte de validação:
 
 ```bash
 terraform fmt -check -recursive terraform
-terraform -chdir=terraform/staging init -backend=false
-terraform -chdir=terraform/staging validate
+terraform -chdir=terraform/shared init -backend=false
+terraform -chdir=terraform/shared validate
 terraform -chdir=terraform/production init -backend=false
 terraform -chdir=terraform/production validate
 just check-docs

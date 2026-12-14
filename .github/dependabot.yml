@@ -3,7 +3,7 @@ updates:
   # 1. Monitorar o Backend Python (Django Ninja)
   - package-ecosystem: "uv"
     directory: "/backend"
-    target-branch: "develop"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -19,7 +19,7 @@ updates:
   # 2. Monitorar o Frontend (React / Vite)
   - package-ecosystem: "npm"
     directory: "/frontend"
-    target-branch: "develop"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "tuesday"
@@ -35,7 +35,7 @@ updates:
   # 3. Monitorar a Landing Page (Astro)
   - package-ecosystem: "npm"
     directory: "/landing"
-    target-branch: "develop"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -51,7 +51,7 @@ updates:
   # 4. Monitorar Provedores e Módulos do Terraform (IaC)
   - package-ecosystem: "terraform"
     directory: "/terraform"
-    target-branch: "develop"
+    target-branch: "main"
     schedule:
       interval: "weekly"
       day: "thursday"
@@ -67,7 +67,7 @@ updates:
   # 5. Manter as próprias GitHub Actions seguras e atualizadas
   - package-ecosystem: "github-actions"
     directory: "/"
-    target-branch: "develop"
+    target-branch: "main"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 2
@@ -82,7 +82,7 @@ updates:
   # 6. Monitorar Imagens Docker (Dockerfile e docker-compose.yml)
   - package-ecosystem: "docker"
     directory: "/"
-    target-branch: "develop"
+    target-branch: "main"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 2

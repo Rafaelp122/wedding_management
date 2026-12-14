@@ -1,10 +1,14 @@
 # ADR-025: Adoção de Terraform e GitOps para Infraestrutura Multi-Cloud
 
 > **Categoria:** Decisões de Arquitetura (ADR)
-> **Status:** 🟢 Vigente
+> **Status:** 🟡 Emendada pela [ADR-033](033-github-flow-single-production.md) (Dezembro 2026)
 > **Data:** Agosto 2026
 > **Decisor:** Rafael
-> **Relacionados:** [ADR-001: Cloud Run para Hospedagem Serverless](001-why-cloud-run.md) · [ADR-004: Upload Direto via URLs Pré-Assinadas](004-presigned-urls.md) · [ADR-026: Estratégia GitOps de Branching e Deploy](026-gitops-branching-and-deployment-strategy.md) · [ADR-027: Topologia de States do Terraform](027-terraform-state-topology.md) · [Fluxo de CI/CD](../concepts/ci-cd-pipeline-flow.md)
+> **Relacionados:** [ADR-001: Cloud Run para Hospedagem Serverless](001-why-cloud-run.md) · [ADR-004: Upload Direto via URLs Pré-Assinadas](004-presigned-urls.md) · [ADR-026: Estratégia GitOps de Branching e Deploy](026-gitops-branching-and-deployment-strategy.md) · [ADR-027: Topologia de States do Terraform](027-terraform-state-topology.md) · [ADR-033: GitHub Flow Puro e Produção Única](033-github-flow-single-production.md) · [Fluxo de CI/CD](../concepts/ci-cd-pipeline-flow.md)
+
+> [!NOTE]
+> **Emenda Arquitetural (Dezembro 2026 — [ADR-033](033-github-flow-single-production.md)):**
+> Com a descontinuação da branch `develop` e do ambiente fixo de staging, o root/state `staging` foi removido e a condição OIDC do WIF passou a aceitar exclusivamente `refs/heads/main`. Permanecem ativos apenas os roots/states `shared` e `production`.
 
 ---
 

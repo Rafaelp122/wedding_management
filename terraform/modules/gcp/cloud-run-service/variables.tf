@@ -1,10 +1,10 @@
 variable "environment" {
-  description = "Nome do ambiente (staging ou production)"
+  description = "Nome do ambiente (production)"
   type        = string
 
   validation {
-    condition     = contains(["staging", "production"], var.environment)
-    error_message = "O ambiente deve ser staging ou production."
+    condition     = contains(["production"], var.environment)
+    error_message = "O ambiente deve ser production."
   }
 }
 
@@ -60,7 +60,7 @@ variable "web_app_project_id" {
 }
 
 variable "vercel_target" {
-  description = "Target da variável de ambiente na Vercel (preview ou production)"
+  description = "Target da variável de ambiente na Vercel (production)"
   type        = list(string)
 }
 

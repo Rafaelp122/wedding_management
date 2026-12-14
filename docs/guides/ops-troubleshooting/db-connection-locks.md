@@ -112,7 +112,7 @@ WHERE state = 'idle in transaction'
 ## Passo 4: Prevenção Estrutural de Conexões no Neon
 
 1. **Utilize Sempre o Endpoint com Connection Pooler:**
-   No arquivo `.env` de produção e homologação, garanta que a `DATABASE_URL` utiliza o subdomínio `-pooler`:
+   No arquivo `.env` de produção, garanta que a `DATABASE_URL` utiliza o subdomínio `-pooler`:
    ```env
    # CORRETO (com pooling PgBouncer):
    DATABASE_URL=postgres://<usuario>:<senha>@ep-cool-fog-123456-pooler.us-east-2.aws.neon.tech/wedding_db?sslmode=require  # pragma: allowlist secret
