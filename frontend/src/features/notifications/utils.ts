@@ -28,7 +28,10 @@ export const resolveEntityUrl = (notification: NotificationOut): string => {
       return `/weddings/${notification.wedding_id}?tab=finances${targetId ? `&expense_id=${targetId}` : ""}`;
     }
     if (targetType === "task") {
-      return `/weddings/${notification.wedding_id}?tab=planning&subtab=checklist${targetId ? `&task_id=${targetId}` : ""}`;
+      return `/weddings/${notification.wedding_id}?tab=planning${targetId ? `&task_id=${targetId}` : ""}`;
+    }
+    if (targetType === "event") {
+      return `/weddings/${notification.wedding_id}?tab=planning`;
     }
     if (targetType === "contract") {
       return `/weddings/${notification.wedding_id}?tab=logistics${targetId ? `&contract_id=${targetId}` : ""}`;

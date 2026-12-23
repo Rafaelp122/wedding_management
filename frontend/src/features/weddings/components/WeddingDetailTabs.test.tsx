@@ -58,45 +58,28 @@ describe("WeddingDetailTabs", () => {
     expect(logisticsTab).toHaveAttribute("data-state", "active");
   });
 
-  it("alternates planning subtabs and updates subtab searchParams", async () => {
+  it("renders unified planning view without subtabs when clicking Planejamento", async () => {
     render(<WeddingDetailTabs wedding={mockWedding} />);
     const user = userEvent.setup();
 
-    // Click "Planejamento" tab trigger to render planning contents
     const planningTab = screen.getByRole("tab", { name: /planejamento/i });
     await user.click(planningTab);
     expect(planningTab).toHaveAttribute("data-state", "active");
-
-    // Planning subtabs should be visible (Cronograma and Checklist)
-    const timelineSubTab = screen.getByRole("tab", { name: /cronograma/i });
-    const checklistSubTab = screen.getByRole("tab", { name: /checklist/i });
-    expect(timelineSubTab).toBeInTheDocument();
-    expect(checklistSubTab).toBeInTheDocument();
-
-    // Alternate to Checklist subtab
-    await user.click(checklistSubTab);
-    expect(checklistSubTab).toHaveAttribute("data-state", "active");
-
-    // Alternate back to Timeline subtab
-    await user.click(timelineSubTab);
-    expect(timelineSubTab).toHaveAttribute("data-state", "active");
+    expect(await screen.findByTestId("mock-planning-tab")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /cronograma/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /checklist/i })).not.toBeInTheDocument();
   });
 
-  it("navigates to planning tab and selects checklist subtab when clicking 'Ver planejamento' in overview", async () => {
+  it("navigates to planning tab when clicking 'Ver planejamento' in overview", async () => {
     render(<WeddingDetailTabs wedding={mockWedding} overview={mockOverview} />);
     const user = userEvent.setup();
 
-    // Click navigation button inside overview card
     const navBtn = screen.getByRole("button", { name: /ver planejamento/i });
     await user.click(navBtn);
 
-    // Verify "Planejamento" tab trigger is now active
     const planningTab = screen.getByRole("tab", { name: /planejamento/i });
     expect(planningTab).toHaveAttribute("data-state", "active");
-
-    // Verify "Checklist" subtab trigger is active (as defined by onNavigateToPlanning)
-    const checklistSubTab = screen.getByRole("tab", { name: /checklist/i });
-    expect(checklistSubTab).toHaveAttribute("data-state", "active");
+    expect(await screen.findByTestId("mock-planning-tab")).toBeInTheDocument();
   });
 
   it("navigates to finances tab when clicking 'Ver finanças' in overview", async () => {
@@ -124,7 +107,7 @@ describe("WeddingDetailTabs", () => {
     expect(await screen.findByTestId("mock-finances-tab")).toBeInTheDocument();
   });
 
-  it("restores the planning checklist from the URL", async () => {
+  it("restores the unified planning tab from legacy subtab URL", async () => {
     render(<WeddingDetailTabs wedding={mockWedding} />, {
       initialEntries: ["/weddings/w-1?tab=planning&subtab=checklist"],
     });
@@ -133,11 +116,7 @@ describe("WeddingDetailTabs", () => {
       "data-state",
       "active",
     );
-    expect(screen.getByRole("tab", { name: /checklist/i })).toHaveAttribute(
-      "data-state",
-      "active",
-    );
-    expect(await screen.findByTestId("mock-checklist-tab")).toBeInTheDocument();
+    expect(await screen.findByTestId("mock-planning-tab")).toBeInTheDocument();
   });
 
   it("activates finances tab dynamically when expense_id parameter is present in URL", async () => {
@@ -164,7 +143,7 @@ describe("WeddingDetailTabs", () => {
     expect(await screen.findByTestId("mock-logistics-tab")).toBeInTheDocument();
   });
 
-  it("activates planning tab and checklist subtab when task_id parameter is present in URL", async () => {
+  it("activates planning tab when task_id parameter is present in URL", async () => {
     render(<WeddingDetailTabs wedding={mockWedding} />, {
       initialEntries: ["/weddings/w-1?task_id=task-123"],
     });
@@ -173,10 +152,6 @@ describe("WeddingDetailTabs", () => {
       "data-state",
       "active",
     );
-    expect(screen.getByRole("tab", { name: /checklist/i })).toHaveAttribute(
-      "data-state",
-      "active",
-    );
-    expect(await screen.findByTestId("mock-checklist-tab")).toBeInTheDocument();
+    expect(await screen.findByTestId("mock-planning-tab")).toBeInTheDocument();
   });
 });

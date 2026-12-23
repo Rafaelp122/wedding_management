@@ -89,6 +89,10 @@ vi.mock("@/features/logistics/components/VendorsItemsView", () => ({
   WeddingVendorsItemsTab: () => React.createElement("div", { "data-testid": "mock-logistics-tab" }),
 }));
 
+vi.mock("@/features/scheduler/components/planning/PlanningView", () => ({
+  WeddingPlanningTab: () => React.createElement("div", { "data-testid": "mock-planning-tab" }),
+}));
+
 vi.mock("@/features/scheduler/components/events/TimelineView", () => ({
   WeddingTimelineTab: () => React.createElement("div", { "data-testid": "mock-timeline-tab" }),
 }));

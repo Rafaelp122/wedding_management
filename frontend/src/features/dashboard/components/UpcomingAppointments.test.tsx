@@ -22,7 +22,7 @@ describe("UpcomingAppointments", () => {
     const link = screen.getByRole("link", { name: /ver calendário/i });
     expect(link).toHaveAttribute(
       "href",
-      `/weddings/${uuid}?tab=planning&subtab=timeline`,
+      `/weddings/${uuid}?tab=planning`,
     );
   });
 

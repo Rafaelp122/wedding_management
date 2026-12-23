@@ -16,6 +16,7 @@ import type {
   EventOut,
   PagedEventOut,
   PagedTaskOut,
+  PlanningSummaryOut,
   SchedulerSummaryOut,
   TaskOut,
   TimelineCompressionOut
@@ -26,16 +27,18 @@ import {
   getSchedulerEventsListResponseMock,
   getSchedulerEventsReadResponseMock,
   getSchedulerEventsUpdateResponseMock,
+  getSchedulerPlanningSummaryGetResponseMock,
   getSchedulerSummaryGetResponseMock,
   getSchedulerTasksCompleteResponseMock,
   getSchedulerTasksCreateResponseMock,
   getSchedulerTasksListResponseMock,
+  getSchedulerTasksReadResponseMock,
   getSchedulerTasksReopenResponseMock,
   getSchedulerTasksUpdateResponseMock,
   getSchedulerTimelineCompressionGetResponseMock
 } from './scheduler.faker';
 
-export { getSchedulerTimelineCompressionGetResponseMock, getSchedulerEventsListResponseMock, getSchedulerEventsCreateResponseMock, getSchedulerSummaryGetResponseMock, getSchedulerEventsReadResponseMock, getSchedulerEventsUpdateResponseMock, getSchedulerTasksListResponseMock, getSchedulerTasksCreateResponseMock, getSchedulerTasksUpdateResponseMock, getSchedulerTasksCompleteResponseMock, getSchedulerTasksReopenResponseMock } from './scheduler.faker';
+export { getSchedulerTimelineCompressionGetResponseMock, getSchedulerPlanningSummaryGetResponseMock, getSchedulerEventsListResponseMock, getSchedulerEventsCreateResponseMock, getSchedulerSummaryGetResponseMock, getSchedulerEventsReadResponseMock, getSchedulerEventsUpdateResponseMock, getSchedulerTasksListResponseMock, getSchedulerTasksCreateResponseMock, getSchedulerTasksReadResponseMock, getSchedulerTasksUpdateResponseMock, getSchedulerTasksCompleteResponseMock, getSchedulerTasksReopenResponseMock } from './scheduler.faker';
 
 
 export const getSchedulerTimelineCompressionGetMockHandler = (overrideResponse?: TimelineCompressionOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TimelineCompressionOut> | TimelineCompressionOut), options?: RequestHandlerOptions) => {
@@ -45,6 +48,18 @@ export const getSchedulerTimelineCompressionGetMockHandler = (overrideResponse?:
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getSchedulerTimelineCompressionGetResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getSchedulerPlanningSummaryGetMockHandler = (overrideResponse?: PlanningSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PlanningSummaryOut> | PlanningSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/scheduler/planning-summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSchedulerPlanningSummaryGetResponseMock(),
       { status: 200
       })
   }, options)
@@ -144,6 +159,18 @@ export const getSchedulerTasksCreateMockHandler = (overrideResponse?: TaskOut | 
   }, options)
 }
 
+export const getSchedulerTasksReadMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSchedulerTasksReadResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getSchedulerTasksUpdateMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
   return http.patch('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
 
@@ -191,6 +218,7 @@ export const getSchedulerTasksReopenMockHandler = (overrideResponse?: TaskOut | 
 }
 export const getSchedulerMock = () => [
   getSchedulerTimelineCompressionGetMockHandler(),
+  getSchedulerPlanningSummaryGetMockHandler(),
   getSchedulerEventsListMockHandler(),
   getSchedulerEventsCreateMockHandler(),
   getSchedulerSummaryGetMockHandler(),
@@ -199,6 +227,7 @@ export const getSchedulerMock = () => [
   getSchedulerEventsDeleteMockHandler(),
   getSchedulerTasksListMockHandler(),
   getSchedulerTasksCreateMockHandler(),
+  getSchedulerTasksReadMockHandler(),
   getSchedulerTasksUpdateMockHandler(),
   getSchedulerTasksDeleteMockHandler(),
   getSchedulerTasksCompleteMockHandler(),

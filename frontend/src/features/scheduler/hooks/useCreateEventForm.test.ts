@@ -14,6 +14,7 @@ const validEvent = {
   location: "Sala",
   description: "Alinhamento",
   recurrence_rule: "none",
+  recurrence_count: 1,
   reminder_enabled: false,
   reminder_minutes_before: 60,
   force_overlap: false,
