@@ -287,7 +287,7 @@ class Command(BaseCommand):
                             f"'{wedding}' expirou."
                         ),
                         notification_type=NotificationType.TASK_DEADLINE,
-                        link=f"/weddings/{wedding.uuid}?tab=planning&subtab=checklist",
+                        link=f"/weddings/{wedding.uuid}?tab=planning",
                         target_type="task",
                         target_id=overdue_task.uuid,
                         wedding_id=wedding.uuid,

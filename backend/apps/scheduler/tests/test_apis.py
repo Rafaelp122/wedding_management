@@ -618,3 +618,113 @@ class TestSchedulerTasksAPI:
             "/api/v1/scheduler/tasks/00000000-0000-0000-0000-000000000001/reopen/"
         )
         assert response.status_code == 401
+
+    def test_list_tasks_pagination_and_status_filter(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        wedding = WeddingFactory(company=user.company)
+        today = timezone.localdate()
+
+        for i in range(4):
+            TaskFactory(
+                wedding=wedding,
+                title=f"Atrasada {i}",
+                is_completed=False,
+                due_date=today - timedelta(days=i + 1),
+            )
+        TaskFactory(
+            wedding=wedding,
+            title="Concluída",
+            is_completed=True,
+            due_date=today,
+        )
+
+        res_overdue = auth_client.get(
+            f"/api/v1/scheduler/tasks/?wedding_id={wedding.uuid}&status=overdue&limit=2&offset=0"
+        )
+        assert res_overdue.status_code == 200
+        body = res_overdue.json()
+        assert body["count"] == 4
+        assert len(body["items"]) == 2
+
+        res_invalid = auth_client.get(
+            f"/api/v1/scheduler/tasks/?wedding_id={wedding.uuid}&status=invalid"
+        )
+        assert res_invalid.status_code == 422
+
+    def test_get_task_detail_and_isolation(self, auth_client: Any, user: Any) -> None:
+        wedding = WeddingFactory(company=user.company)
+        task = TaskFactory(wedding=wedding, title="Tarefa Alvo")
+        other_task = TaskFactory(title="Tarefa de Outro Tenant")
+
+        res_ok = auth_client.get(f"/api/v1/scheduler/tasks/{task.uuid}/")
+        assert res_ok.status_code == 200
+        assert res_ok.json()["uuid"] == str(task.uuid)
+        assert res_ok.json()["title"] == "Tarefa Alvo"
+
+        res_other = auth_client.get(f"/api/v1/scheduler/tasks/{other_task.uuid}/")
+        assert res_other.status_code == 404
+
+    def test_list_events_pagination_and_event_type_filter(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        wedding = WeddingFactory(company=user.company)
+        for i in range(3):
+            EventFactory(
+                wedding=wedding,
+                title=f"Reunião {i}",
+                event_type=Event.TypeChoices.MEETING,
+                start_time=timezone.now() + timedelta(days=i + 1),
+            )
+        EventFactory(
+            wedding=wedding,
+            title="Pagamento 1",
+            event_type=Event.TypeChoices.PAYMENT,
+            start_time=timezone.now() + timedelta(days=1),
+        )
+
+        res = auth_client.get(
+            f"/api/v1/scheduler/events/?wedding_id={wedding.uuid}&event_type=reuniao&limit=2&offset=0"
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["count"] == 3
+        assert len(body["items"]) == 2
+        assert all(item["event_type"] == "reuniao" for item in body["items"])
+
+        res_invalid = auth_client.get(
+            f"/api/v1/scheduler/events/?wedding_id={wedding.uuid}&event_type=invalido"
+        )
+        assert res_invalid.status_code == 422
+
+    def test_planning_summary_endpoint(self, auth_client: Any, user: Any) -> None:
+        wedding = WeddingFactory(company=user.company)
+        other_wedding = WeddingFactory()
+        today = timezone.localdate()
+        now = timezone.now()
+
+        TaskFactory(
+            wedding=wedding,
+            is_completed=False,
+            due_date=today - timedelta(days=1),
+        )
+        TaskFactory(wedding=wedding, is_completed=True)
+        EventFactory(wedding=wedding, start_time=now + timedelta(days=3))
+
+        res_ok = auth_client.get(
+            f"/api/v1/scheduler/planning-summary/?wedding_id={wedding.uuid}"
+        )
+        assert res_ok.status_code == 200
+        assert res_ok.json() == {
+            "tasks_total": 2,
+            "tasks_pending": 1,
+            "tasks_completed": 1,
+            "tasks_overdue": 1,
+            "events_total": 1,
+            "events_upcoming": 1,
+        }
+
+        res_other = auth_client.get(
+            f"/api/v1/scheduler/planning-summary/?wedding_id={other_wedding.uuid}"
+        )
+        assert res_other.status_code == 404

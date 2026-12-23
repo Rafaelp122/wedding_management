@@ -7,71 +7,17 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from typing import Any
 
 from django.tasks import task
 from django.utils import timezone
 
+from apps.scheduler.services.templates import (
+    DEFAULT_CHECKLIST_TEMPLATES,
+    get_template_checklist_items,
+)
+
 
 logger = logging.getLogger(__name__)
-
-
-DEFAULT_CHECKLIST_TEMPLATES: list[dict[str, Any]] = [
-    {
-        "title": "Definir local da cerimônia e recepção",
-        "description": "Visitar espaços, checar alvarás, infraestrutura e capacidade de convidados.",
-        "priority": "HIGH",
-        "offset_days": 300,
-    },
-    {
-        "title": "Contratar serviço de buffet e bebidas",
-        "description": "Definir cardápio, realizar degustação e fechar contrato de alimentação.",
-        "priority": "HIGH",
-        "offset_days": 240,
-    },
-    {
-        "title": "Contratar equipe de fotografia e vídeo",
-        "description": "Selecionar fotógrafos e cinegrafistas com o estilo visual desejado pelo casal.",
-        "priority": "HIGH",
-        "offset_days": 210,
-    },
-    {
-        "title": "Escolher decoração, flores e iluminação",
-        "description": "Desenvolver projeto cenográfico e aprovar plantas de layout.",
-        "priority": "MEDIUM",
-        "offset_days": 180,
-    },
-    {
-        "title": "Degustação de doces, bolo e sobremesas",
-        "description": "Aprovar doces finos, sabores de bolo e mesa de café.",
-        "priority": "MEDIUM",
-        "offset_days": 120,
-    },
-    {
-        "title": "Escolher e enviar convites aos convidados",
-        "description": "Enviar Save the Date prévio e convites com link de confirmação RSVP.",
-        "priority": "MEDIUM",
-        "offset_days": 90,
-    },
-    {
-        "title": "Provas finais de cabelo, maquiagem e trajes",
-        "description": "Realizar teste de maquiagem, penteado e ajustes finais no vestido e terno.",
-        "priority": "MEDIUM",
-        "offset_days": 30,
-    },
-    {
-        "title": "Elaborar roteiro minucioso do grande dia",
-        "description": "Mapear minuto a minuto os horários de montagem, cerimônia e recepção.",
-        "priority": "URGENT",
-        "offset_days": 15,
-    },
-    {
-        "title": "Reunião de alinhamento final com todos os fornecedores",
-        "description": "Confirmar horários de montagem, entregas de materiais e contatos de emergência.",
-        "priority": "URGENT",
-        "offset_days": 7,
-    },
-]
 
 
 @task()
@@ -117,11 +63,12 @@ def generate_checklist_from_template_task(
             )
             return
 
+        template_items = get_template_checklist_items(template)
         wedding_date = wedding.date
         today = timezone.localdate()
 
         items_to_create = []
-        for item_data in DEFAULT_CHECKLIST_TEMPLATES:
+        for item_data in template_items:
             due_date = None
             if wedding_date:
                 offset: int = int(item_data["offset_days"])
@@ -142,8 +89,15 @@ def generate_checklist_from_template_task(
 
         ChecklistItem.objects.bulk_create(items_to_create)
         logger.info(
-            "Checklist gerado com sucesso: %d itens criados para o casamento %s (empresa %s).",
+            "Checklist gerado com sucesso: %d itens criados para o casamento %s (template=%s, empresa %s).",
             len(items_to_create),
             wedding.uuid,
+            template or "default",
             company.id,
         )
+
+
+__all__ = [
+    "DEFAULT_CHECKLIST_TEMPLATES",
+    "generate_checklist_from_template_task",
+]

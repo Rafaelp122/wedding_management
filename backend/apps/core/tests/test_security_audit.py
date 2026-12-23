@@ -35,6 +35,7 @@ EXEMPT_COMPANY_PARAM_PREFIXES: tuple[str, ...] = (
 
 EXEMPT_COMPANY_PARAM_FUNCTIONS: set[tuple[str, str]] = {
     ("apps/finances/services/installment_service.py", "mark_overdue_installments"),
+    ("apps/scheduler/services/events.py", "notify_upcoming_events"),
     ("apps/scheduler/services/tasks.py", "notify_due_tasks"),
 }
 
@@ -46,6 +47,7 @@ ALLOWED_UNSCOPED_AND_BYPASS_FILES: set[str] = {
     "apps/reporting/selectors/summaries/contract.py",
     "apps/reporting/selectors/summaries/wedding.py",
     "apps/finances/services/installment_service.py",
+    "apps/scheduler/services/events.py",
     "apps/scheduler/services/tasks.py",
 }
 

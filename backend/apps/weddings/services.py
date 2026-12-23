@@ -111,6 +111,16 @@ class WeddingService:
             )
             _apply_template_events(wedding, template_name)
 
+        # Despacho reativo e assíncrono pós-commit (RFC-001)
+        from apps.weddings.tasks import on_wedding_activated_task
+
+        wedding_uuid = str(wedding.uuid)
+        transaction.on_commit(
+            lambda: on_wedding_activated_task.enqueue(
+                tenant_id, wedding_uuid, template_name
+            )
+        )
+
         logger.info(f"Casamento criado com sucesso: uuid={wedding.uuid}")
         return wedding
 

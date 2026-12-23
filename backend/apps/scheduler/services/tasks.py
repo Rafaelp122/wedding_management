@@ -105,7 +105,7 @@ class TaskService:
                 instance.complete()
             elif is_completed is False:
                 instance.reopen()
-            updated_fields.add("is_completed")
+            updated_fields.update({"is_completed", "completed_at"})
 
         details_kwargs = {}
         for field in ("title", "description", "due_date", "priority"):
@@ -142,7 +142,7 @@ class TaskService:
             code="task_not_found_or_denied",
         )
         instance.complete()
-        instance.save(update_fields=["is_completed", "updated_at"])
+        instance.save(update_fields=["is_completed", "completed_at", "updated_at"])
         logger.info(f"Tarefa uuid={instance.uuid} concluída com sucesso.")
         return instance
 
@@ -161,7 +161,7 @@ class TaskService:
             code="task_not_found_or_denied",
         )
         instance.reopen()
-        instance.save(update_fields=["is_completed", "updated_at"])
+        instance.save(update_fields=["is_completed", "completed_at", "updated_at"])
         logger.info(f"Tarefa uuid={instance.uuid} reaberta com sucesso.")
         return instance
 
@@ -279,7 +279,7 @@ class TaskService:
                         wedding_id = task.wedding.uuid if task.wedding else None
                         wedding_name = task.wedding.display_name if task.wedding else ""
                         link = (
-                            f"/weddings/{task.wedding.uuid}?tab=planning&subtab=checklist"
+                            f"/weddings/{task.wedding.uuid}?tab=planning&task_id={task.uuid}"
                             if task.wedding
                             else ""
                         )
