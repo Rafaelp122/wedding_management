@@ -25,24 +25,25 @@ tests:
 O motor do módulo `scheduler` orquestra dois pilares fundamentais da assessoria de casamentos: **Compromissos de Calendário** (`Event`) e o **Checklist Operacional de Tarefas** (`ChecklistItem`). O motor garante consistência temporal, parametrização de recorrência periódica e configuração de lembretes preventivos.
 
 ### Invariantes Fundamentais:
-1. **Regras de Recorrência Parametrizadas (`RecurrenceChoices`):** Eventos suportam frequência definida em português:
+1. **Regras de Recorrência Parametrizadas (`RecurrenceChoices`) e Materialização:** Eventos suportam frequência definida em português:
    - `none`: Não recorrente (pontual).
    - `semanal`: Recorrência a cada 7 dias (\(\Delta t = 7\text{ dias}\)).
    - `quinzenal`: Recorrência a cada 14 dias (\(\Delta t = 14\text{ dias}\)).
-   - `mensal`: Recorrência a cada 30 dias / 1 mês (\(\Delta t = 30\text{ dias}\)).
+   - `mensal`: Recorrência a cada 30 dias (\(\Delta t = 30\text{ dias}\)).
+   - Na criação via `EventIn`, o campo `recurrence_count` (`1..12`, forçado para `1` quando `recurrence_rule == "none"`) materializa ocorrências independentes via `event.save()` individual dentro da mesma transação atômica (`@transaction.atomic`), retornando o evento base (HTTP 201 `EventOut`). Se qualquer ocorrência gerar conflito sem `force_overlap=True`, toda a série sofre rollback. O campo `recurrence_count` não é exposto em `EventPatchIn`.
 2. **Invariante de Data Futura na Criação Manual (BR-VAL02):** A data/hora de início (`start_time`) não pode ser anterior à data corrente (`timezone.localdate()`) na criação manual via API (`EventService.create`), disparando `BusinessRuleViolation('event_start_time_in_past')`.
 3. **Exceção de Marcos Retroativos (`_allow_historical_start=True`):** Apenas o provisionamento automatizado de templates de casamento (`WeddingService`) pode persistir eventos com datas relativas retroativas.
-4. **Motor de Lembretes Preventivos:** Suporta ativação booleana (`reminder_enabled = True`) e antecedência configurável em minutos (`reminder_minutes_before = 60` por padrão).
-5. **Checklist e Prazos de Tarefas (`ChecklistItem`):** Os itens do checklist possuem controle atômico de conclusão (`is_completed = True/False`) e ordenação canônica por pendência e vencimento: `ordering = ["is_completed", "due_date", "created_at"]`.
+4. **Motor de Lembretes em Lote Diário (ADR-017 / ADR-005):** Eventos suportam ativação booleana (`reminder_enabled = True`) e o campo histórico `reminder_minutes_before`. Em alinhamento com a infraestrutura serverless de cron único diário (`POST /api/v1/internal/cron/daily-batch/`), os alertas são processados por `EventService.notify_upcoming_events` (registrado em `apps/scheduler/cron.py`) para eventos com `reminder_enabled=True` e `reminder_sent_at__isnull=True` na janela futura configurável (`window_hours=24`). O timestamp `reminder_sent_at` garante idempotência e é resetado automaticamente ao alterar `start_time`, desativar/reativar o lembrete ou alterar `reminder_minutes_before`.
+5. **Checklist e Prazos de Tarefas (`ChecklistItem`):** Os itens do checklist possuem controle atômico de conclusão (`is_completed = True/False`) com persistência obrigatória de `completed_at` via `update_fields` e ordenação canônica por pendência e vencimento: `ordering = ["is_completed", "due_date", "created_at"]`.
 
-### Fórmulas Matemáticas de Recorrência e Lembrete:
-Para um evento base agendado no instante $t_0$, as ocorrências recorrentes $k \in \{1, 2, \dots\}$ e o instante de disparo do lembrete $t_{\text{reminder}}$ são calculados por:
+### Fórmulas Matemáticas de Recorrência e Janela Diária:
+Para um evento base agendado no instante $t_0$ com `recurrence_count` = $N \in [1, 12]$ e janela diária de lembretes $W = 24\text{ h}$:
 
 \[
-t_k = t_0 + k \cdot \Delta t_{\text{frequência}}, \quad \Delta t \in \{7, 14, 30\}\text{ dias}
+t_k = t_0 + k \cdot \Delta t_{\text{frequência}}, \quad k \in \{0, 1, \dots, N-1\}, \quad \Delta t \in \{7, 14, 30\}\text{ dias}
 \]
 \[
-t_{\text{reminder}} = t_0 - \Delta t_{\text{minutos\_antes}}
+\text{Elegível para lembrete} \iff \text{reminder\_enabled} \land (\text{reminder\_sent\_at} = \varnothing) \land (t_{\text{now}} \le t_0 \le t_{\text{now}} + W)
 \]
 
 ---
@@ -64,10 +65,11 @@ graph TD
     F -->|Sim (Tentativa Manual)| ERR2["Raise BusinessRuleViolation<br/>('payment_event_readonly')"]
     F -->|Não| G["2. Salvar Evento (full_clean)"]
 
-    G --> H{"reminder_enabled == True?"}
-    H -->|Sim| I["Programar notificação para start_time - reminder_minutes_before"]
-    H -->|Não| J["Agendamento Concluído"]
-    I --> J
+    G --> H{"recurrence_rule != 'none' e recurrence_count > 1?"}
+    H -->|Sim| R["Materializar ocorrências futuras (event.save())<br/>com rollback atômico em conflito"]
+    H -->|Não| I["Lote diário (notify_upcoming_events, 24h)<br/>notifica eventos com reminder_enabled=True<br/>e carimba reminder_sent_at"]
+    R --> I
+    I --> J["Agendamento Concluído"]
 ```
 
 ---
@@ -93,7 +95,8 @@ Implementado em [`Event`](../../../../backend/apps/scheduler/models/event.py):
 - `TypeChoices`: Classificação de eventos (`reuniao`, `pagamento`, `visita`, `degustacao`, `outro`).
 - Invariante de horário em `clean()`: Garante que `end_time >= start_time` e protege eventos do tipo `pagamento` contra mutação indevida.
 - Propriedade semântica de domínio: `is_payment_event` (avalia se `event_type == TypeChoices.PAYMENT`).
-- Métodos de domínio: `reschedule(start_time, end_time)`, `enable_reminder(minutes_before)`, `disable_reminder()`.
+- Campo de idempotência: `reminder_sent_at` (carimbado via `mark_reminder_sent()`).
+- Métodos de domínio: `reschedule(start_time, end_time)`, `enable_reminder(minutes_before)`, `disable_reminder()`, `mark_reminder_sent()`.
 
 ### B. Validação Cronológica no Serviço de Eventos (`EventService.create`)
 Implementado em [`EventService.create`](../../../../backend/apps/scheduler/services/events.py):
