@@ -15,6 +15,7 @@ class NotificationType(models.TextChoices):
     EXPIRING_CONTRACT = "EXPIRING_CONTRACT", _("Contrato Prestes a Vencer")
     TASK_DEADLINE = "TASK_DEADLINE", _("Prazo de Tarefa")
     CHECKLIST_ITEM_OVERDUE = "CHECKLIST_ITEM_OVERDUE", _("Item de Checklist Vencido")
+    EVENT_REMINDER = "EVENT_REMINDER", _("Lembrete de Evento")
     ADDENDUM_SIGNED = "ADDENDUM_SIGNED", _("Termo Aditivo Assinado")
     GENERAL = "GENERAL", _("Geral")
 
@@ -23,6 +24,7 @@ class NotificationTargetType(models.TextChoices):
     INSTALLMENT = "installment", _("Parcela")
     EXPENSE = "expense", _("Despesa")
     TASK = "task", _("Tarefa")
+    EVENT = "event", _("Evento")
     CONTRACT = "contract", _("Contrato")
     WEDDING = "wedding", _("Casamento")
     GENERAL = "general", _("Geral")

@@ -4,9 +4,11 @@
  * Wedding Management API (Ninja)
  * OpenAPI spec version: 1.0.0
  */
+import type { SchedulerTasksListStatus } from './schedulerTasksListStatus';
 
 export type SchedulerTasksListParams = {
 wedding_id?: string | null;
+status?: SchedulerTasksListStatus;
 /**
  * @minimum 1
  */

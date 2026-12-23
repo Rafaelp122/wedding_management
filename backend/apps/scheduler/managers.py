@@ -31,6 +31,10 @@ class TaskQuerySet(WeddingOwnedQuerySet["Task"]):
         """Filtra tarefas pendentes e atrasadas/vencendo até a data de referência."""
         return self.pending().filter(due_date__lte=today)
 
+    def overdue(self, today: date) -> TaskQuerySet:
+        """Filtra tarefas pendentes cujo prazo já venceu antes de ``today``."""
+        return self.pending().filter(due_date__lt=today)
+
     def due_in_range(
         self, start_date: date | None = None, end_date: date | None = None
     ) -> TaskQuerySet:

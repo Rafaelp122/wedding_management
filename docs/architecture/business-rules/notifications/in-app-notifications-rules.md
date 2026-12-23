@@ -89,7 +89,9 @@ O subsistema de notificações encapsula regras de isolamento, idempotência e a
 
 ### A. Tipos e Entidade Rica de Notificação (`Notification`)
 Implementado em [`Notification`](../../../../backend/apps/notifications/models.py):
-- `NotificationType` e `NotificationTargetType`: Enumerações tipadas para categorização e redirecionamento.
+- `NotificationType`: `OVERDUE_INSTALLMENT`, `UPCOMING_INSTALLMENT`, `EXPIRING_CONTRACT`, `TASK_DEADLINE`, `CHECKLIST_ITEM_OVERDUE`, `EVENT_REMINDER`, `ADDENDUM_SIGNED` e `GENERAL`.
+- `NotificationTargetType`: `installment`, `expense`, `task`, `event`, `contract`, `wedding` e `general`.
+- Deep linking para `target_type="event"` redireciona para `/weddings/{wedding_id}?tab=planning`.
 - Invariantes no `clean()`: Garante isolamento estrito (`user.company_id == company_id`) e integridade temporal entre `is_read` e `read_at`.
 - Métodos de ciclo de vida: `mark_as_read(read_at=...)`.
 

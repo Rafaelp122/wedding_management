@@ -75,10 +75,10 @@
   - *Cenário 4 (Transição Inválida):* A tentativa de transitar um casamento de `PLANEJAMENTO` diretamente para `CONCLUIDO` sem passar por `EM_ANDAMENTO` deve disparar erro de violação de máquina de estados.
 
 #### RF-05 — Aplicação de Templates Canônicos de Cronograma
-- **Descrição:** Ao criar ou configurar um casamento, o assessor deve poder selecionar um template predefinido de cronograma ("Clássico", "Minimalista", "Destination Wedding"), gerando automaticamente marcos e compromissos calculados em dias relativos à data do casamento.
+- **Descrição:** Ao criar ou converter um casamento, o assessor deve poder selecionar um template predefinido de cronograma (`religious_12m`, `beach_6m`, `civil_buffet_3m`), gerando automaticamente eventos e itens de checklist calculados em dias relativos à data do casamento (ou o checklist padrão quando nenhum template é escolhido).
 - **Regras de Negócio Vinculadas:** [BR-W07 (Templates Canônicos de Cronograma)](business-rules/weddings/wedding-schedule-templates.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* Ao escolher o template "Clássico" para um casamento agendado para daqui a 180 dias, o sistema cria automaticamente os eventos-chave com datas ajustadas retroativamente (ex.: Reunião de Buffet em $D-90$, Prova de Vestido em $D-60$).
+  - *Cenário:* Ao escolher o template `beach_6m` para um casamento agendado para daqui a 180 dias, o sistema cria automaticamente os eventos-chave com datas relativas e enfileira pós-commit a geração dos 8 itens de checklist correspondentes ao template.
 
 #### RF-06 — Blindagem de Conclusão Prematura e Reabertura de Casamento
 - **Descrição:** O sistema deve impedir que um casamento seja finalizado antes da data oficial da cerimônia e permitir que casamentos cancelados sejam reabertos, restaurando seu status para `EM_ANDAMENTO`.
@@ -160,10 +160,10 @@
 ### Módulo 5: Agenda, Cronograma e Checklist (Scheduler)
 
 #### RF-16 — Cronograma de Eventos e Detecção de Conflitos (Soft Overlap)
-- **Descrição:** O sistema deve oferecer calendário de compromissos para a assessoria, permitindo agendar reuniões, provas e cerimônias, alertando sobre sobreposição de horários (*soft overlap*) sem travar o agendamento.
-- **Regras de Negócio Vinculadas:** [BR-S02 (Motor de Recorrência)](business-rules/scheduler/recurrence-rules-engine.md) e [BR-S03 (Detecção de Conflito de Agenda)](business-rules/scheduler/schedule-conflict-validation.md).
+- **Descrição:** O sistema deve oferecer cronograma de compromissos para a assessoria, permitindo agendar reuniões, visitas técnicas e degustações (inclusive séries recorrentes via `recurrence_count`), bloqueando preventivamente sobreposição de horários com HTTP 422 até confirmação explícita do usuário (`force_overlap=True`).
+- **Regras de Negócio Vinculadas:** [BR-S02 (Motor de Recorrência e Lembretes Diários)](business-rules/scheduler/recurrence-rules-engine.md) e [BR-S03 (Detecção de Conflito de Agenda)](business-rules/scheduler/schedule-conflict-validation.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* Ao salvar um evento com início às 14h e término às 16h no mesmo dia em que já existe reunião agendada das 15h às 17h, o sistema salva o registro e emite sinalizador de conflito suave no payload de resposta.
+  - *Cenário:* Ao salvar um evento com início às 14h e término às 16h no mesmo dia em que já existe reunião agendada das 15h às 17h no mesmo casamento, o sistema rejeita com HTTP 422 (`event_schedule_conflict`) e permite confirmar a sobreposição reenviando com `force_overlap=True`.
 
 #### RF-17 — Projeção Read-Only de Eventos de Pagamento na Agenda
 - **Descrição:** O sistema deve projetar automaticamente cada parcela de despesa cadastrada como um evento financeiro na agenda da assessoria, blindado contra edições manuais (*read-only guard*).
@@ -172,10 +172,10 @@
   - *Cenário:* A tentativa de alterar a data ou o título de um evento de pagamento diretamente pela API da agenda é bloqueada com erro `DomainIntegrityError` (a alteração deve ser feita na parcela de origem).
 
 #### RF-18 — Gestão de Checklist Operacional (ChecklistItem)
-- **Descrição:** O sistema deve disponibilizar um checklist de pendências operacionais (`ChecklistItem`) por casamento, permitindo atribuir datas limite (`due_date`), níveis de prioridade e alternar a marcação (`is_completed`), com sincronização de barras de progresso nos painéis e nomenclatura desambiguada em relação a tarefas assíncronas do backend.
-- **Regras de Negócio Vinculadas:** [RFC-001 (Renomeação ChecklistItem)](rfc/001-macro-architecture-and-domain-redesign.md).
+- **Descrição:** O sistema deve disponibilizar um checklist de pendências operacionais (`ChecklistItem`) por casamento, gerado automaticamente pós-commit na criação ou ativação do casamento (respeitando o template selecionado), permitindo criar, editar, excluir, atribuir datas limite (`due_date`), níveis de prioridade e alternar a conclusão (`is_completed` com persistência de `completed_at`).
+- **Regras de Negócio Vinculadas:** [RFC-001 (Renomeação ChecklistItem)](rfc/001-macro-architecture-and-domain-redesign.md) e [BR-W07 (Templates Canônicos)](business-rules/weddings/wedding-schedule-templates.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* O assessor marca a pendência "Confirmar lista final de convidados com buffet" como concluída via `/complete/`. A interface do dashboard recalcula imediatamente a métrica de progresso operacional sem recarregar a tela.
+  - *Cenário:* O assessor marca a pendência "Confirmar lista final de convidados com buffet" como concluída via `/complete/`. O sistema persiste `is_completed=True` e `completed_at`, e recalcula imediatamente a métrica de progresso operacional.
 
 ---
 

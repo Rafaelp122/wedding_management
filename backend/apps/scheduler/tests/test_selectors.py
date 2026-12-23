@@ -17,6 +17,7 @@ from apps.scheduler.selectors import (
     event_get_selector,
     event_list_selector,
     get_wedding_timeline_compression_selector,
+    planning_summary_selector,
     scheduler_summary_selector,
     task_get_selector,
     task_list_selector,
@@ -453,3 +454,101 @@ class TestSchedulerSummarySelector:
             "upcoming_7_days": 0,
             "with_reminder": 0,
         }
+
+
+@pytest.mark.django_db
+class TestPlanningPaginationSelectors:
+    """Testes dos filtros de paginação e resumo consolidado da aba Planejamento."""
+
+    def test_task_list_selector_status_filters(self, user: Any) -> None:
+        wedding = WeddingFactory(user_context=user)
+        today = timezone.localdate()
+
+        t_overdue = TaskFactory(
+            wedding=wedding,
+            is_completed=False,
+            due_date=today - timedelta(days=2),
+            title="Atrasada",
+        )
+        t_pending_future = TaskFactory(
+            wedding=wedding,
+            is_completed=False,
+            due_date=today + timedelta(days=3),
+            title="Pendente",
+        )
+        t_completed = TaskFactory(
+            wedding=wedding,
+            is_completed=True,
+            due_date=today - timedelta(days=1),
+            title="Concluída",
+        )
+
+        with tenant_context(user.company):
+            assert list(
+                task_list_selector(wedding_id=wedding.uuid, status="overdue")
+            ) == [t_overdue]
+            assert set(
+                task_list_selector(wedding_id=wedding.uuid, status="pending")
+            ) == {
+                t_overdue,
+                t_pending_future,
+            }
+            assert list(
+                task_list_selector(wedding_id=wedding.uuid, status="completed")
+            ) == [t_completed]
+
+    def test_event_list_selector_event_type_filter(self, user: Any) -> None:
+        wedding = WeddingFactory(user_context=user)
+        e_meeting = EventFactory(
+            wedding=wedding, event_type=Event.TypeChoices.MEETING, title="Reunião"
+        )
+        EventFactory(
+            wedding=wedding, event_type=Event.TypeChoices.PAYMENT, title="Pagamento"
+        )
+
+        with tenant_context(user.company):
+            qs = event_list_selector(
+                wedding_id=wedding.uuid,
+                event_type=Event.TypeChoices.MEETING,
+            )
+            assert list(qs) == [e_meeting]
+
+    def test_planning_summary_selector_counts_and_isolation(self, user: Any) -> None:
+        wedding = WeddingFactory(user_context=user)
+        other_wedding = WeddingFactory(user_context=user)
+        other_user = UserFactory()
+        foreign_wedding = WeddingFactory(user_context=other_user)
+        today = timezone.localdate()
+        now = timezone.now()
+
+        TaskFactory(
+            wedding=wedding,
+            is_completed=False,
+            due_date=today - timedelta(days=3),
+        )
+        TaskFactory(
+            wedding=wedding,
+            is_completed=False,
+            due_date=today + timedelta(days=5),
+        )
+        TaskFactory(wedding=wedding, is_completed=True)
+        TaskFactory(wedding=other_wedding, is_completed=False)
+
+        EventFactory(wedding=wedding, start_time=now + timedelta(days=2))
+        EventFactory(wedding=wedding, start_time=now - timedelta(days=2))
+        EventFactory(wedding=other_wedding, start_time=now + timedelta(days=2))
+
+        with tenant_context(user.company):
+            summary = planning_summary_selector(wedding_id=wedding.uuid)
+        assert summary == {
+            "tasks_total": 3,
+            "tasks_pending": 2,
+            "tasks_completed": 1,
+            "tasks_overdue": 1,
+            "events_total": 2,
+            "events_upcoming": 1,
+        }
+
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError):
+                planning_summary_selector(wedding_id=foreign_wedding.uuid)

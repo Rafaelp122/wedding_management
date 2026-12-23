@@ -24,13 +24,14 @@ class EventIn(Schema):
     start_time: datetime
     end_time: datetime | None = None
     recurrence_rule: str | None = "none"
+    recurrence_count: int = Field(default=1, ge=1, le=12)
     reminder_enabled: bool = False
     reminder_minutes_before: int = 60
     force_overlap: bool = False
 
     @model_validator(mode="after")
     def validate_event(self) -> "EventIn":
-        """Valida horários e minutos de antecedência do lembrete."""
+        """Valida horários, recorrência e minutos de antecedência do lembrete."""
         if self.start_time and self.end_time and self.end_time <= self.start_time:
             raise ValueError(
                 "A hora de término não pode ser anterior à hora de início."
@@ -41,6 +42,9 @@ class EventIn(Schema):
             and self.reminder_minutes_before < 0
         ):
             raise ValueError("Os minutos do lembrete devem ser um valor positivo.")
+
+        if not self.recurrence_rule or self.recurrence_rule == "none":
+            self.recurrence_count = 1
 
         return self
 

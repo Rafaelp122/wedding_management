@@ -20,11 +20,14 @@ def event_list_selector(
     wedding_id: UUID | str | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
+    event_type: str | None = None,
 ) -> EventQuerySet:
     """Lista eventos do calendário vinculados ao tenant ativo, com filtros opcionais."""
     qs = Event.objects.select_related("wedding", "company")
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
+    if event_type:
+        qs = qs.by_type(event_type)
     if start_date is not None or end_date is not None:
         qs = qs.in_period(start_date, end_date)
     return qs.chronological()

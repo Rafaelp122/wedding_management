@@ -7373,6 +7373,55 @@
         ]
       }
     },
+    "/api/v1/scheduler/planning-summary/": {
+      "get": {
+        "operationId": "scheduler_planning_summary_get",
+        "summary": "Get Planning Summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "format": "uuid4",
+              "title": "Wedding Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningSummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.",
+        "tags": [
+          "Scheduler"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/scheduler/events/": {
       "get": {
         "operationId": "scheduler_events_list",
@@ -7392,6 +7441,29 @@
                 }
               ],
               "title": "Wedding Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "event_type",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "reuniao",
+                    "pagamento",
+                    "visita",
+                    "degustacao",
+                    "outro"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
             },
             "required": false
           },
@@ -7496,7 +7568,7 @@
             }
           }
         },
-        "description": "Adiciona um novo evento ou tarefa ao cronograma.\n\nO Service realiza validações como:\n- Garantir que a data de término não seja anterior à data de início.\n- Validar os minutos para o disparo de lembretes (reminder).",
+        "description": "Adiciona um novo evento ao cronograma.\n\nQuando ``recurrence_rule`` é recorrente e ``recurrence_count > 1``,\nmaterializa as ocorrências subsequentes atomicamente e retorna o evento\nbase criado (HTTP 201).\n\nO Service realiza validações como:\n- Garantir que a data de término não seja anterior à data de início.\n- Bloquear criação manual de eventos de pagamento (BR-S01).\n- Bloquear conflito de horário sem ``force_overlap=True`` (BR-S03).",
         "tags": [
           "Scheduler"
         ],
@@ -7775,6 +7847,27 @@
           },
           {
             "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "overdue",
+                    "completed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 100,
@@ -7808,7 +7901,7 @@
             }
           }
         },
-        "description": "Lista tarefas e checklist.",
+        "description": "Lista tarefas e checklist com suporte a paginação e filtro por status.",
         "tags": [
           "Scheduler"
         ],
@@ -7896,6 +7989,53 @@
       }
     },
     "/api/v1/scheduler/tasks/{uuid}/": {
+      "get": {
+        "operationId": "scheduler_tasks_read",
+        "summary": "Get Task",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uuid",
+            "schema": {
+              "format": "uuid4",
+              "title": "Uuid",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna os detalhes de uma tarefa específica do checklist pelo UUID.",
+        "tags": [
+          "Scheduler"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
       "patch": {
         "operationId": "scheduler_tasks_update",
         "summary": "Update Task",
@@ -13339,6 +13479,45 @@
         "title": "TimelineCompressionOut",
         "type": "object"
       },
+      "PlanningSummaryOut": {
+        "description": "Resumo consolidado de tarefas e eventos para a aba de planejamento.",
+        "properties": {
+          "tasks_total": {
+            "title": "Tasks Total",
+            "type": "integer"
+          },
+          "tasks_pending": {
+            "title": "Tasks Pending",
+            "type": "integer"
+          },
+          "tasks_completed": {
+            "title": "Tasks Completed",
+            "type": "integer"
+          },
+          "tasks_overdue": {
+            "title": "Tasks Overdue",
+            "type": "integer"
+          },
+          "events_total": {
+            "title": "Events Total",
+            "type": "integer"
+          },
+          "events_upcoming": {
+            "title": "Events Upcoming",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tasks_total",
+          "tasks_pending",
+          "tasks_completed",
+          "tasks_overdue",
+          "events_total",
+          "events_upcoming"
+        ],
+        "title": "PlanningSummaryOut",
+        "type": "object"
+      },
       "EventOut": {
         "description": "Schema de saída para exibição de evento/compromisso.",
         "properties": {
@@ -13521,6 +13700,13 @@
             ],
             "default": "none",
             "title": "Recurrence Rule"
+          },
+          "recurrence_count": {
+            "default": 1,
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Recurrence Count",
+            "type": "integer"
           },
           "reminder_enabled": {
             "default": false,

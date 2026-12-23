@@ -243,4 +243,35 @@ describe("DataPagination", () => {
 
     expect(goToPage).toHaveBeenCalledWith(3);
   });
+
+  it("renders compact layout with range, page ratio and navigation arrows", async () => {
+    const onPrevious = vi.fn();
+    const onNext = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <DataPagination
+        compact
+        from={7}
+        to={12}
+        totalCount={18}
+        totalPages={3}
+        currentPage={2}
+        hasPrevious
+        hasNext
+        onPrevious={onPrevious}
+        onNext={onNext}
+        onGoToPage={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("7–12 de 18")).toBeInTheDocument();
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "1" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Anterior" }));
+    await user.click(screen.getByRole("button", { name: "Próximo" }));
+    expect(onPrevious).toHaveBeenCalledOnce();
+    expect(onNext).toHaveBeenCalledOnce();
+  });
 });

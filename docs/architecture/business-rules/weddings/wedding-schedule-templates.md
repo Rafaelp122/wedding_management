@@ -20,15 +20,17 @@ tests:
 
 ## 1. Contexto e Invariantes do Domínio
 
-Ao cadastrar um novo casamento via `WeddingService.create()`, o assessor pode selecionar um **Template de Cronograma Canônico** (ex.: 12 meses religioso, 6 meses praia, 3 meses civil + buffet). O motor de templates calcula e agenda automaticamente marcos essenciais relativos à data do evento.
+Ao cadastrar um novo casamento via `WeddingService.create()` ou converter uma proposta via `WeddingService.convert_wedding_to_planning()`, o assessor pode selecionar um **Template de Cronograma Canônico** (`religious_12m`, `beach_6m` ou `civil_buffet_3m`). O motor de templates calcula e agenda automaticamente marcos essenciais relativos à data do evento e dispara em background (`transaction.on_commit` → `on_wedding_activated_task` → `generate_checklist_from_template_task`) a criação dos itens de **checklist específicos do template** (ou o conjunto padrão quando nenhum template é selecionado).
 
 ### Invariantes Fundamentais:
-1. **Templates Canônicos Registrados (`TEMPLATES`):**
-   - `religious_12m` (12 Meses Religioso): 10 eventos distribuídos entre 365 e 7 dias antes do casamento.
-   - `beach_6m` (6 Meses Praia): 8 eventos distribuídos entre 180 e 7 dias antes do casamento.
-   - `civil_buffet_3m` (3 Meses Civil + Buffet): 7 eventos distribuídos entre 90 e 3 dias antes do casamento.
-2. **Cálculo Relativo por Offset (`offset_days`):** Cada marco define um deslocamento em dias antes da data do casamento ($d_{\text{wedding}}$). O evento é fixado canonicamente às 09:00:00 AM no fuso horário configurado.
-3. **Transacionalidade Atômica e Rollback Total:** A criação do casamento e a geração de todos os eventos do template ocorrem sob `@transaction.atomic`. Se qualquer evento falhar, todo o processo é revertido.
+1. **Templates Canônicos Registrados (`TEMPLATES` e `CHECKLIST_TEMPLATES`):**
+   - `religious_12m` (12 Meses Religioso): 10 eventos e 10 itens de checklist distribuídos entre 365 e 7 dias antes do casamento.
+   - `beach_6m` (6 Meses Praia): 8 eventos e 8 itens de checklist distribuídos entre 180 e 7 dias antes do casamento.
+   - `civil_buffet_3m` (3 Meses Civil + Buffet): 7 eventos e 7 itens de checklist distribuídos entre 90 e 3 dias antes do casamento.
+   - Sem template (`None` / vazio): nenhum evento de template é criado, e o checklist padrão de 9 itens (`DEFAULT_CHECKLIST_TEMPLATES`) é gerado assincronamente.
+   - `get_template_checklist_items(template_name)` segue a mesma validação estrita de `get_template_events`: se `template_name` for inválido, lança `BusinessRuleViolation("template_not_found")`.
+2. **Cálculo Relativo por Offset (`offset_days`):** Cada marco define um deslocamento em dias antes da data do casamento ($d_{\text{wedding}}$). O evento é fixado canonicamente às 09:00:00 AM no fuso horário configurado. Nos itens de checklist, prazos que resultem em data anterior a hoje são ajustados para `hoje + 7 dias`.
+3. **Transacionalidade Atômica e Rollback Total:** A criação do casamento e a geração de todos os eventos do template ocorrem sob `@transaction.atomic`. Se qualquer evento falhar, todo o processo é revertido. A geração do checklist só é enfileirada após o commit (`transaction.on_commit`) e é idempotente (não duplica itens se o casamento já possuir checklist).
 4. **Bypass de Início Histórico (`_allow_historical_start=True`):** Se a data do casamento estiver muito próxima e alguns marcos ficarem matematicamente no passado, a flag interna permite o salvamento dos marcos históricos sem disparar a trava de data no passado.
 
 ### Fórmulas Matemáticas de Agendamento:

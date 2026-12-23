@@ -1,7 +1,5 @@
 import { lazy, Suspense } from "react";
 import {
-  Calendar,
-  ListChecks,
   LayoutDashboard,
   ClipboardList,
   Wallet,
@@ -27,15 +25,9 @@ const WeddingVendorsItemsTab = lazy(() =>
   })),
 );
 
-const WeddingTimelineTab = lazy(() =>
-  import("@/features/scheduler/components/events/TimelineView").then((m) => ({
-    default: m.WeddingTimelineTab,
-  })),
-);
-
-const WeddingChecklistTab = lazy(() =>
-  import("@/features/scheduler/components/tasks/ChecklistView").then((m) => ({
-    default: m.WeddingChecklistTab,
+const WeddingPlanningTab = lazy(() =>
+  import("@/features/scheduler/components/planning/PlanningView").then((m) => ({
+    default: m.WeddingPlanningTab,
   })),
 );
 
@@ -64,19 +56,7 @@ export function WeddingDetailTabs({
   const handleTabChange = (value: string) => {
     setSearchParams((prev) => {
       prev.set("tab", value);
-      return prev;
-    }, { replace: true });
-  };
-
-  const subTabParam = searchParams.get("subtab");
-  const activeSubTab = (() => {
-    if (subTabParam) return subTabParam;
-    if (searchParams.has("task_id")) return "checklist";
-    return "timeline";
-  })();
-  const handleSubTabChange = (value: string) => {
-    setSearchParams((prev) => {
-      prev.set("subtab", value);
+      prev.delete("subtab");
       return prev;
     }, { replace: true });
   };
@@ -122,7 +102,7 @@ export function WeddingDetailTabs({
           onNavigateToPlanning={() => {
             setSearchParams((prev) => {
               prev.set("tab", "planning");
-              prev.set("subtab", "checklist");
+              prev.delete("subtab");
               return prev;
             }, { replace: true });
           }}
@@ -148,28 +128,9 @@ export function WeddingDetailTabs({
       </TabsContent>
 
       <TabsContent value="planning" className="space-y-4 pt-4">
-        <Tabs value={activeSubTab} onValueChange={handleSubTabChange} className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="timeline" className="gap-2">
-              <Calendar className="h-4 w-4" />
-              Cronograma
-            </TabsTrigger>
-            <TabsTrigger value="checklist" className="gap-2">
-              <ListChecks className="h-4 w-4" />
-              Checklist
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="timeline">
-            <Suspense fallback={null}>
-              <WeddingTimelineTab weddingUuid={wedding.uuid} />
-            </Suspense>
-          </TabsContent>
-          <TabsContent value="checklist">
-            <Suspense fallback={null}>
-              <WeddingChecklistTab weddingUuid={wedding.uuid} />
-            </Suspense>
-          </TabsContent>
-        </Tabs>
+        <Suspense fallback={null}>
+          <WeddingPlanningTab weddingUuid={wedding.uuid} />
+        </Suspense>
       </TabsContent>
     </Tabs>
   );

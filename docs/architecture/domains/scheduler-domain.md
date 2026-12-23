@@ -65,7 +65,8 @@ erDiagram
         datetime end_time "Fim do Evento"
         string recurrence_rule "none | semanal | quinzenal | mensal"
         boolean reminder_enabled "Alerta Ativo"
-        integer reminder_minutes_before "Minutos de Antecedência"
+        integer reminder_minutes_before "Minutos de Antecedência (legado / referência)"
+        datetime reminder_sent_at "Timestamp do envio automático (idempotência)"
         string location "Local"
         text description
     }
@@ -79,6 +80,7 @@ erDiagram
         text description
         date due_date "Prazo Limite"
         boolean is_completed "Status de Conclusão"
+        datetime completed_at "Data/Hora de Conclusão"
     }
 ```
 
@@ -86,8 +88,8 @@ erDiagram
 
 | Entidade | Papel & Relações | Campos & Tipos | Invariantes de Persistência & Regras Temporais |
 | :--- | :--- | :--- | :--- |
-| **`Event`** | Compromisso na Agenda (`TenantModel`, `WeddingOwnedMixin`) | `wedding` (`ForeignKey`, `CASCADE`), `source_installment` (`ForeignKey`, `SET_NULL`, nullable), `title`, `event_type` (`TypeChoices`), `start_time`, `end_time`, `recurrence_rule`, `reminder_enabled`, `reminder_minutes_before` | **Imutabilidade Financeira (BR-S01):** Eventos com `event_type == 'pagamento'` não aceitam mutação manual direta via API.<br/>**Trava de Data Passada (BR-S02):** Na criação manual, `timezone.localdate(start_time) >= hoje`.<br/>**Detecção de Sobreposição (BR-S03):** Validação de colisão de horários contornável por `force_overlap=True`.<br/>**Ordenação:** `ordering = ["start_time"]`. |
-| **`ChecklistItem`** | Item do Checklist (`TenantModel`, `WeddingOwnedMixin`) | `wedding` (`ForeignKey`, `CASCADE`), `title`, `description`, `due_date`, `is_completed` (boolean) | **Ciclo de Vida:** Métodos semânticos `complete()` e `reopen()`.<br/>**Ordenação Padrão:** `ordering = ["is_completed", "due_date", "created_at"]` (prioriza pendentes urgentes). |
+| **`Event`** | Compromisso na Agenda (`TenantModel`, `WeddingOwnedMixin`) | `wedding` (`ForeignKey`, `CASCADE`), `source_installment` (`ForeignKey`, `SET_NULL`, nullable), `title`, `event_type` (`TypeChoices`), `start_time`, `end_time`, `recurrence_rule`, `reminder_enabled`, `reminder_minutes_before`, `reminder_sent_at` | **Imutabilidade Financeira (BR-S01):** Eventos com `event_type == 'pagamento'` não aceitam mutação manual direta via API.<br/>**Trava de Data Passada & Recorrência (BR-S02):** Na criação manual, `timezone.localdate(start_time) >= hoje`; recorrência materializa `recurrence_count` (`1..12`) ocorrências via `event.save()` individual.<br/>**Lembretes Idempotentes (BR-S02):** Processados no lote diário (`window_hours=24`), carimbando `reminder_sent_at` e resetando ao reagendar/alterar configuração.<br/>**Detecção de Sobreposição (BR-S03):** Validação de colisão de horários contornável por `force_overlap=True`.<br/>**Ordenação:** `ordering = ["start_time"]`. |
+| **`ChecklistItem`** | Item do Checklist (`TenantModel`, `WeddingOwnedMixin`) | `wedding` (`ForeignKey`, `CASCADE`), `title`, `description`, `due_date`, `is_completed` (boolean), `completed_at` (datetime, nullable) | **Ciclo de Vida:** Métodos semânticos `complete()` e `reopen()`, persistindo `is_completed` e `completed_at` via `update_fields`.<br/>**Ordenação Padrão:** `ordering = ["is_completed", "due_date", "created_at"]` (prioriza pendentes urgentes). |
 
 ---
 
@@ -115,24 +117,29 @@ O módulo segue rigorosamente a **ADR-030** (Rich Domain Model & Service Layer) 
   - `Event`: Encapsula invariantes temporais em `clean()` (`end_time >= start_time`), propriedade semântica `is_payment_event`, configuração de lembretes e método de reprogramação `reschedule()`.
   - `ChecklistItem`: Encapsula métodos de ciclo de vida (`complete()`, `reopen()`, `update_details()`) e propriedades dinâmicas de atraso (`is_overdue`, `days_overdue`).
 - **Casos de Uso e Serviços (Nível 3):**
-  - `EventService`: Orquestra criação e mutações sob `@transaction.atomic`, validando proteção de pagamentos (BR-S01), data futura na criação manual (BR-S02), detecção de sobreposição com *soft override* `force_overlap` (BR-S03) e salvando estritamente com `update_fields`.
-  - `TaskService` (`ChecklistItemService`): Coordena o checklist e transições de status.
-  - `TemplateEngine`: Define e provisiona cronogramas de casamentos parametrizados por marcos temporais relativos.
+  - `EventService`: Orquestra criação (incluindo materialização atômica de ocorrências via `recurrence_count`), mutações com reset de `reminder_sent_at` e disparo diário idempotente `notify_upcoming_events`, sob `@transaction.atomic`, validando proteção de pagamentos (BR-S01), data futura na criação manual (BR-S02) e detecção de sobreposição com *soft override* `force_overlap` (BR-S03).
+  - `TaskService` (`ChecklistItemService`): Coordena o checklist, persistindo `is_completed` e `completed_at` via `update_fields`, além de `notify_due_tasks`.
+  - `TemplateEngine` (`services/templates.py`): Define e provisiona eventos (`get_template_events`) e checklists (`get_template_checklist_items`) parametrizados por marcos temporais relativos.
+- **Rotinas Diárias no `CronRegistry` (`apps/scheduler/cron.py`):**
+  - `notify_due_tasks`: executa o comando homônimo para alertar tarefas atrasadas ou próximas do vencimento.
+  - `notify_upcoming_events`: executa o comando homônimo para alertar eventos com `reminder_enabled=True` dentro da janela diária de 24h (`reminder_sent_at`).
 - **Seletores de Leitura CQRS:**
-  - `event_list_selector`, `event_get_selector`: Consultas lazy otimizadas com relacionamentos pré-carregados (`select_related=["wedding", "company"]`) e ordenação cronológica.
-  - `scheduler_summary_selector`: Agregação analítica para KPIs da agenda (`total`, `upcoming_7_days`, `with_reminder`).
-  - `task_list_selector`, `task_urgent_list_selector`: Consultas isoladas por tenant e casamento para tarefas do checklist.
+  - `event_list_selector`, `event_get_selector`: Consultas lazy otimizadas com filtro opcional `event_type`, relacionamentos pré-carregados (`select_related=["wedding", "company"]`) e ordenação cronológica.
+  - `scheduler_summary_selector`: Agregação analítica global para KPIs da agenda (`total`, `upcoming_7_days`, `with_reminder`).
+  - `task_list_selector`, `task_get_selector`, `task_urgent_list_selector`: Consultas isoladas por tenant e casamento com filtros `is_completed` e `status` (`pending`, `overdue`, `completed`).
+  - `planning_summary_selector`: Agregação SQL por casamento para métricas e contadores de filtros da aba unificada de Planejamento (`tasks_total`, `tasks_pending`, `tasks_completed`, `tasks_overdue`, `events_total`, `events_upcoming`).
 - **Validação de Entrada e Schemas Ninja (Pydantic):**
-  - Schemas modulares em `apps/scheduler/schemas/` (`event.py`, `task.py`) com validação de formato e sanitização.
+  - Schemas modulares em `apps/scheduler/schemas/` (`event.py`, `task.py`) com validação de formato, `recurrence_count` (`1..12` em `EventIn`) e `PlanningSummaryOut`.
 - **Endpoints:**
-  - `/scheduler/events/` (CRUD com paginação e resumo analítico).
-  - `/scheduler/tasks/` (CRUD de tarefas com rotas semânticas `complete/` e `reopen/`).
+  - `/scheduler/events/` (CRUD com paginação `limit`/`offset`, filtro `event_type` e resumo analítico).
+  - `/scheduler/tasks/` (CRUD com paginação `limit`/`offset`, filtro `status`, leitura individual `GET /{uuid}/` e rotas semânticas `complete/` e `reopen/`).
+  - `/scheduler/planning-summary/?wedding_id=<uuid>` (métricas e contagens consolidadas por casamento).
 
 ### Frontend (`frontend/src/features/scheduler/`)
 - **Padrão Smart/Dumb (ADR-024):**
-  - **Containers (Smart):** Orquestram os hooks Orval (`useSchedulerEventsList`, `useSchedulerTasksList`), alternância de visualizações (Calendário, Linha do Tempo e Checklist) e diálogo de eventos.
-  - **Presenters (Dumb):** Visualizadores da agenda, tabelas de marcos e checklist operacional orientados por props.
-  - **Visualização de Pagamentos Read-Only:** Eventos originados de parcelas financeiras são exibidos com bloqueio visual de edição direta, direcionando o usuário para o módulo de finanças.
+  - **Visão Unificada de Planejamento (`components/planning/PlanningView.tsx` + `hooks/usePlanningView.ts`):** Na aba **Planejamento** do casamento, `Checklist Operacional` e `Cronograma` convivem em página única sem sub-abas (grade `7/5` no desktop com altura travada `lg:h-[580px]` e scroll interno no corpo; empilhamento natural no mobile com Checklist acima), usando paginação server-side compacta (`6` itens por página via `DataPagination compact`) e as primitivas `TabSummaryBar`, `SectionCard`, `FilterChips` e `EmptySectionState` de `src/components/layouts/`.
+  - **CRUD Completo e Pagamentos Read-Only:** Suporta criação, edição e exclusão de tarefas (`EditTaskDialog`, `ConfirmDeleteDialog`) e eventos (`CreateEventDialog` com `recurrence_count`, `EditEventDialog` com exclusão e `ReadOnlyEventDetails` para eventos de pagamento).
+  - **Compatibilidade de Deep Links:** Links `?tab=planning&subtab=...` e `?task_id=<uuid>` continuam abrindo a aba unificada; quando a tarefa vinculada está fora da página atual, é carregada via `GET /scheduler/tasks/{uuid}/`.
 
 ---
 

@@ -48,7 +48,7 @@ export function UpcomingAppointments({ weddingUuid }: UpcomingAppointmentsProps)
     .slice(0, 5);
 
   const schedulerLink = weddingUuid
-    ? `/weddings/${weddingUuid}?tab=planning&subtab=timeline`
+    ? `/weddings/${weddingUuid}?tab=planning`
     : "/scheduler";
 
   return (

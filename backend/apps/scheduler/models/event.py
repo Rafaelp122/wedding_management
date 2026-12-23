@@ -3,6 +3,7 @@ from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 from apps.core.exceptions import BusinessRuleViolation
 from apps.core.mixins import WeddingOwnedMixin
@@ -62,6 +63,12 @@ class Event(TenantModel, WeddingOwnedMixin):
         default=60,
         verbose_name="Lembrete (minutos antes)",
         help_text="Quantos minutos antes do evento enviar lembrete",
+    )
+    reminder_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Lembrete Enviado em",
+        help_text="Timestamp do último envio automático de lembrete.",
     )
 
     source_installment = models.ForeignKey(
@@ -158,16 +165,25 @@ class Event(TenantModel, WeddingOwnedMixin):
     def reschedule(
         self, start_time: datetime, end_time: datetime | None = None
     ) -> None:
-        """Reagenda o evento para novo horário validando suas invariantes."""
+        """Reagenda o evento para novo horário e reseta lembrete se o início mudou."""
+        if start_time != self.start_time:
+            self.reminder_sent_at = None
         self.start_time = start_time
         self.end_time = end_time
         self.clean()
 
     def enable_reminder(self, minutes_before: int = 60) -> None:
-        """Habilita o lembrete automático com antecedência em minutos."""
+        """Habilita o lembrete automático e reseta envio prévio se alterado."""
+        if not self.reminder_enabled or self.reminder_minutes_before != minutes_before:
+            self.reminder_sent_at = None
         self.reminder_enabled = True
         self.reminder_minutes_before = minutes_before
 
     def disable_reminder(self) -> None:
-        """Desabilita o lembrete automático do evento."""
+        """Desabilita o lembrete automático do evento e limpa envio prévio."""
         self.reminder_enabled = False
+        self.reminder_sent_at = None
+
+    def mark_reminder_sent(self, sent_at: datetime | None = None) -> None:
+        """Registra o envio do lembrete automático para garantir idempotência."""
+        self.reminder_sent_at = sent_at or timezone.now()
