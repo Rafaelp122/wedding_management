@@ -223,4 +223,24 @@ describe("WeddingOverview", () => {
     await userEvent.click(screen.getByTitle("Editar contrato de assessoria"));
     expect(onEditContract).toHaveBeenCalledTimes(1);
   });
+
+  it("opens internal PlannerContractDialog when onEditContract is not provided", async () => {
+    const weddingWithContract = createMockWedding({
+      ...mockWedding,
+      planner_contract: {
+        uuid: "pc-2",
+        service_tier: "COMPLETA",
+        effective_amount: "9000.00",
+        installments_count: 3,
+        signed_date: "2025-01-10",
+        status: "SIGNED",
+        created_at: "2025-01-01T00:00:00Z",
+        updated_at: "2025-01-01T00:00:00Z",
+      },
+    });
+
+    render(<WeddingOverview wedding={weddingWithContract} overview={null} />);
+    await userEvent.click(screen.getByTitle("Editar contrato de assessoria"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
 });
