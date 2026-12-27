@@ -30,6 +30,7 @@ def create_payment_events_for_installments(
     *,
     expense: Expense,
     installments: list[Installment],
+    total_installments: int | None = None,
 ) -> None:
     """
     Cria eventos PAYMENT no scheduler para cada parcela gerada.
@@ -45,7 +46,9 @@ def create_payment_events_for_installments(
         detail="Despesa não encontrada ou acesso negado.",
         code="expense_not_found_or_denied",
     )
-    total_installments = len(installments)
+    resolved_total = (
+        total_installments if total_installments is not None else len(installments)
+    )
     for inst in installments:
         naive_start = datetime.combine(inst.due_date, time(hour=9, minute=0))
         event_start = timezone.make_aware(naive_start)
@@ -54,7 +57,7 @@ def create_payment_events_for_installments(
                 "wedding": expense.wedding,
                 "title": (
                     f"Pagamento: {expense.name} - Parcela "
-                    f"{inst.installment_number}/{total_installments}"
+                    f"{inst.installment_number}/{resolved_total}"
                 ),
                 "event_type": "pagamento",
                 "start_time": event_start,
@@ -63,6 +66,50 @@ def create_payment_events_for_installments(
             },
             _caller_internal=True,
         )
+
+
+@transaction.atomic
+def update_payment_event_for_installment(
+    *,
+    expense: Expense,
+    installment: Installment,
+    total_installments: int | None = None,
+) -> None:
+    """
+    Sincroniza horário, descrição e título do evento PAYMENT vinculado à parcela.
+
+    Raises:
+        ObjectNotFoundError: Se a parcela pertencer a outro tenant ou não
+            houver contexto de tenant ativo.
+    """
+    validate_current_tenant_ownership(
+        installment,
+        detail="Parcela não encontrada ou acesso negado.",
+        code="installment_not_found_or_denied",
+    )
+    event = (
+        Event.objects.for_wedding(expense.wedding)
+        .filter(
+            event_type=Event.TypeChoices.PAYMENT,
+            source_installment=installment,
+        )
+        .first()
+    )
+    if event is None:
+        return
+
+    naive_start = datetime.combine(installment.due_date, time(hour=9, minute=0))
+    event.start_time = timezone.make_aware(naive_start)
+    event.description = f"Valor: R$ {installment.amount:.2f} — {expense.name}"
+    update_fields = ["start_time", "description", "updated_at"]
+    if total_installments is not None:
+        event.title = (
+            f"Pagamento: {expense.name} - Parcela "
+            f"{installment.installment_number}/{total_installments}"
+        )
+        update_fields.append("title")
+    event._allow_payment_mutation = True  # type: ignore[attr-defined]
+    event.save(update_fields=update_fields)
 
 
 @transaction.atomic
@@ -179,4 +226,5 @@ __all__ = [
     "delete_payment_event_for_installment",
     "delete_payment_events_for_expense",
     "enqueue_wedding_checklist_generation",
+    "update_payment_event_for_installment",
 ]

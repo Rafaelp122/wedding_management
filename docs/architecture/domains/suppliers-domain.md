@@ -66,7 +66,7 @@ erDiagram
 | :--- | :--- | :--- | :--- | :--- |
 | **`BR-SUP-01`** | **Compartilhamento Multi-Casamento** | Fornecedores são entidades corporativas do tenant, reutilizáveis em múltiplos casamentos e contratos da mesma assessoria. | `Supplier`, `Company` | [cnpj-validation-rules.md](../business-rules/logistics/cnpj-validation-rules.md) |
 | **`BR-SUP-02`** | **Validação Algorítmica de CNPJ (Módulo 11)** | Validação dos dois dígitos verificadores via algoritmo Módulo 11 e rejeição de sequências homogêneas (`00.000.000/0000-00`, etc.). | `Supplier` | [cnpj-validation-rules.md](../business-rules/logistics/cnpj-validation-rules.md) |
-| **`BR-SUP-03`** | **Preservação de Histórico de Inativação** | A desativação (`is_active=False`) bloqueia seleção em novos contratos, mas mantém intactos contratos e despesas passadas. | `Supplier`, `Contract` | [cnpj-validation-rules.md](../business-rules/logistics/cnpj-validation-rules.md) |
+| **`BR-SUP-03`** | **Preservação de Histórico e Proteção Referencial** | A desativação (`is_active=False`) bloqueia vínculo em novos contratos (`supplier_inactive`). `Contract.supplier` usa `on_delete=models.PROTECT`, bloqueando exclusão física de fornecedores com contratos vinculados (`supplier_has_contracts`). | `Supplier`, `Contract` | [cnpj-validation-rules.md](../business-rules/logistics/cnpj-validation-rules.md) |
 | **`BR-SUP-04`** | **Isolamento de Tenant no Catálogo** | Consultas e mutações executam sob `tenant_context` implícito e `TenantManager` fail-closed (`Supplier.objects.*` / `apps.tenants.shortcuts`). | `Supplier`, `Company` | [Estratégia Multi-Tenancy](../concepts/multi-tenancy-strategy.md) |
 
 ---

@@ -18,7 +18,10 @@ from apps.contracts.schemas.contract_addendum import (
     ContractAddendumIn,
     ContractAddendumSignIn,
 )
-from apps.contracts.services.contract_service import ContractService
+from apps.contracts.services.contract_service import (
+    ContractService,
+    _schedule_storage_delete,
+)
 from apps.core.exceptions import (
     BusinessRuleViolation,
     DomainIntegrityError,
@@ -243,4 +246,8 @@ class ContractAddendumService:
                 detail="Não é possível excluir um termo aditivo já assinado.",
                 code="cannot_delete_signed_addendum",
             )
+        old_storage = addendum.pdf_file.storage if addendum.pdf_file else None
+        old_name = addendum.pdf_file.name if addendum.pdf_file else None
         addendum.delete()
+        if old_storage is not None and old_name:
+            _schedule_storage_delete(old_storage, old_name)

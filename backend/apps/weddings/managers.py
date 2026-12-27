@@ -49,7 +49,7 @@ class WeddingQuerySet(TenantQuerySet["Wedding"]):
 
     def upcoming(self, today: date, days: int = 90) -> WeddingQuerySet:
         """Filtra casamentos que ocorrerão nos próximos `days` dias a partir de today."""
-        return self.filter(date__lte=today + timedelta(days=days))
+        return self.filter(date__gte=today, date__lte=today + timedelta(days=days))
 
     def only_lookup(self) -> WeddingQuerySet:
         """Restringe os campos selecionados para uuid, bride_name e groom_name,

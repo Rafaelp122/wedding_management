@@ -381,17 +381,21 @@ class TestContractAddendumModel:
         )
 
     def test_addendum_lifecycle_sign_and_cancel(self, user: Any) -> None:
-        """Ciclo de vida do termo aditivo com assinatura e cancelamento."""
+        """Aditivo SIGNED é imutável; PENDING pode ser cancelado."""
         contract = ContractFactory()
-        addendum = ContractAddendumFactory(contract=contract)
+        signed_addendum = ContractAddendumFactory(contract=contract)
 
-        assert addendum.status == ContractAddendum.StatusChoices.PENDING
-        addendum.sign()
-        assert addendum.status == ContractAddendum.StatusChoices.SIGNED
-        assert addendum.signed_date is not None
-
-        addendum.cancel()
-        assert addendum.status == ContractAddendum.StatusChoices.CANCELED
+        assert signed_addendum.status == ContractAddendum.StatusChoices.PENDING
+        signed_addendum.sign()
+        assert signed_addendum.status == ContractAddendum.StatusChoices.SIGNED
+        assert signed_addendum.signed_date is not None
 
         with pytest.raises(BusinessRuleViolation):
-            addendum.sign()
+            signed_addendum.cancel()
+
+        pending_addendum = ContractAddendumFactory(contract=contract)
+        pending_addendum.cancel()
+        assert pending_addendum.status == ContractAddendum.StatusChoices.CANCELED
+
+        with pytest.raises(BusinessRuleViolation):
+            pending_addendum.sign()

@@ -81,7 +81,7 @@ class Expense(TenantModel, WeddingOwnedMixin):
         """
         super().clean()
 
-        if self.pk and self.actual_amount:
+        if self.pk and self.actual_amount is not None:
             with self._instance_tenant_scope():
                 total_installments = self.installments.aggregate(models.Sum("amount"))[
                     "amount__sum"

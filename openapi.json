@@ -3683,6 +3683,65 @@
         ]
       }
     },
+    "/api/v1/contracts/{uuid}/download-url/": {
+      "get": {
+        "operationId": "contracts_download_url",
+        "summary": "Get Contract Download Url",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uuid",
+            "schema": {
+              "format": "uuid4",
+              "title": "Uuid",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDownloadUrlOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Gera URL pré-assinada (GET) para leitura segura do documento anexado.",
+        "tags": [
+          "Contracts"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/contracts/{uuid}/detach-file/": {
       "post": {
         "operationId": "contracts_detach_file",
@@ -5991,7 +6050,7 @@
             }
           }
         },
-        "description": "Retorna o orçamento de um casamento específico (lazy-create).",
+        "description": "Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.",
         "tags": [
           "Finances"
         ],
@@ -11832,6 +11891,25 @@
           "status"
         ],
         "title": "ContractStatusTransitionIn",
+        "type": "object"
+      },
+      "ContractDownloadUrlOut": {
+        "description": "Schema de saída com URL pré-assinada para leitura do anexo do contrato.",
+        "properties": {
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "download_url",
+          "file_name"
+        ],
+        "title": "ContractDownloadUrlOut",
         "type": "object"
       },
       "ContractAddendumIn": {

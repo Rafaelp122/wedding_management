@@ -2,6 +2,7 @@
 
 from apps.contracts.schemas.contract import (
     ContractDetailAggregateOut,
+    ContractDownloadUrlOut,
     ContractFullCreateIn,
     ContractIn,
     ContractItemIn,
@@ -29,6 +30,7 @@ __all__ = [
     "ContractAddendumOut",
     "ContractAddendumSignIn",
     "ContractDetailAggregateOut",
+    "ContractDownloadUrlOut",
     "ContractFullCreateIn",
     "ContractIn",
     "ContractItemIn",

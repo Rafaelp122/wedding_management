@@ -90,6 +90,9 @@ O subsistema de notificações encapsula regras de isolamento, idempotência e a
 ### A. Tipos e Entidade Rica de Notificação (`Notification`)
 Implementado em [`Notification`](../../../../backend/apps/notifications/models.py):
 - `NotificationType` e `NotificationTargetType`: Enumerações tipadas para categorização e redirecionamento.
+- Deep links em `apps/notifications/interfaces.py`:
+  - `notify_installment_overdue`: gera `/weddings/{wedding_uuid}?tab=finances&expense_id={expense_uuid}` (quando `expense_uuid` informado) e preserva `target_id=installment_uuid`.
+  - `notify_contract_addendum_signed`: gera link apontando para o contrato principal (`target_id=contract_uuid`) em vez do UUID do aditivo.
 - Invariantes no `clean()`: Garante isolamento estrito (`user.company_id == company_id`) e integridade temporal entre `is_read` e `read_at`.
 - Métodos de ciclo de vida: `mark_as_read(read_at=...)`.
 

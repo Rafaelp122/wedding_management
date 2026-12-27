@@ -149,10 +149,11 @@ class TestOnContractAddendumSignedTask:
 
         assert get_current_tenant_id() is None
         with tenant_context(user.company):
-            assert (
-                Notification.objects.filter(user=user, target_id=addendum.uuid).count()
-                == 1
-            )
+            notif = Notification.objects.filter(
+                user=user, target_id=contract.uuid
+            ).first()
+            assert notif is not None
+            assert f"contract_id={contract.uuid}" in notif.link
 
     @override_settings(TENANCY_FAIL_CLOSED=True)
     def test_fail_closed_inactive_company_skips_notification(

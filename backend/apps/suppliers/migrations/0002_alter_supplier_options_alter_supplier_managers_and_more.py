@@ -7,6 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
+        ('contracts', '0005_move_supplier_to_suppliers'),
         ('suppliers', '0001_initial'),
         ('tenants', '0001_initial'),
     ]
