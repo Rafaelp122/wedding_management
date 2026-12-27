@@ -76,12 +76,28 @@ const mockExpense = createMockExpense({ uuid: "e-1", name: "Buffet Premium" });
 describe("WeddingFinancesView", () => {
   beforeEach(() => {
     server.use(
+      http.get("*/api/v1/finances/summary/", () =>
+        HttpResponse.json({
+          total_estimated: "50000.00",
+          total_allocated: "30000.00",
+          unallocated_budget: "20000.00",
+          total_committed: "25000.00",
+          total_paid: "15000.00",
+          total_pending: "10000.00",
+          total_overdue: "0.00",
+          overdue_count: 0,
+          upcoming_7d_count: 0,
+          upcoming_7d_amount: "0.00",
+          expenses_count: 1,
+          categories_count: 1,
+        }),
+      ),
       http.get("*/api/v1/finances/budgets/for-wedding/:weddingUuid/", () =>
         HttpResponse.json({
           uuid: "b-1",
           wedding: "w-1",
           total_estimated: "50000.00",
-          total_overall_spent: "25000.00",
+          total_overall_spent: "15000.00",
           notes: "",
         }),
       ),
@@ -100,115 +116,112 @@ describe("WeddingFinancesView", () => {
     );
   });
 
-  it("shows skeleton placeholders when budget is loading", () => {
+  it("shows skeleton placeholders when summary/budget is loading", () => {
     server.use(
-      http.get("*/api/v1/finances/budgets/for-wedding/:weddingUuid/", () => new Promise(() => {})),
+      http.get("*/api/v1/finances/summary/", () => new Promise(() => {})),
     );
 
     render(<WeddingFinancesView weddingUuid="w-1" />);
 
-    expect(screen.queryByText("Orçamento Total")).not.toBeInTheDocument();
-
+    expect(screen.queryByText("Orçado")).not.toBeInTheDocument();
     expect(screen.queryByTestId("distribution-chart")).not.toBeInTheDocument();
   });
 
-  it("shows skeleton placeholders when expenses are loading", async () => {
+  it("renders TabSummaryBar KPIs and budget cap edit dialog", async () => {
+    let patchPayload: unknown;
     server.use(
-      http.get("*/api/v1/finances/expenses/", () => new Promise(() => {})),
-    );
-
-    render(<WeddingFinancesView weddingUuid="w-1" />);
-
-    expect(await screen.findByText("Orçamento Total")).toBeInTheDocument();
-
-    expect(screen.queryByText("Despesas Recentes")).not.toBeInTheDocument();
-  });
-
-  it("renders summary cards after loading", async () => {
-    server.use(
-      http.get("*/api/v1/finances/budgets/for-wedding/:weddingUuid/", () =>
-        HttpResponse.json({
+      http.patch("*/api/v1/finances/budgets/:uuid/", async ({ request }) => {
+        patchPayload = await request.json();
+        return HttpResponse.json({
           uuid: "b-1",
           wedding: "w-1",
-          total_estimated: "75000.00",
-          total_overall_spent: "30000.00",
+          total_estimated: "80000.00",
+          total_overall_spent: "15000.00",
           notes: "",
-        }),
-      ),
+        });
+      }),
     );
 
+    const user = userEvent.setup();
     render(<WeddingFinancesView weddingUuid="w-1" />);
 
     await waitFor(() => {
-      expect(screen.getByText("Orçamento Total")).toBeInTheDocument();
-      expect(screen.getByText("Total Gasto")).toBeInTheDocument();
+      expect(screen.getByText("Orçado")).toBeInTheDocument();
+      expect(screen.getByText("Comprometido")).toBeInTheDocument();
+      expect(screen.getByText("Pago")).toBeInTheDocument();
       expect(screen.getByText("Saldo Disponível")).toBeInTheDocument();
     });
+
+    await user.click(screen.getByRole("button", { name: /editar teto/i }));
+    const input = await screen.findByLabelText(/teto estimado/i);
+    await user.clear(input);
+    await user.type(input, "80000");
+    await user.click(screen.getByRole("button", { name: /salvar teto/i }));
+
+    await waitFor(() => {
+      expect(patchPayload).toEqual({ total_estimated: "80000" });
+    });
   });
 
-  it("renders recent expenses section and add expense button", async () => {
+  it("keeps distribution chart collapsed by default and toggles on click", async () => {
+    const user = userEvent.setup();
     render(<WeddingFinancesView weddingUuid="w-1" />);
 
-    await waitFor(() => {
-      expect(screen.getByText("Despesas Recentes")).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /adicionar despesa/i }),
-      ).toBeInTheDocument();
+    expect(screen.queryByTestId("distribution-chart")).not.toBeInTheDocument();
+
+    const toggleBtn = await screen.findByRole("button", {
+      name: /análise visual: distribuição por categoria/i,
     });
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByTestId("distribution-chart")).toBeInTheDocument();
   });
 
-  it("renders the distribution chart placeholder", async () => {
-    render(<WeddingFinancesView weddingUuid="w-1" />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("distribution-chart"),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("opens the create expense dialog when add button is clicked", async () => {
-    render(<WeddingFinancesView weddingUuid="w-1" />);
-
-    await waitFor(() => {
-      expect(
-        screen.queryByTestId("create-expense-dialog"),
-      ).not.toBeInTheDocument();
-    });
-
-    const addButton = await screen.findByRole("button", {
-      name: /adicionar despesa/i,
-    });
-    await userEvent.setup().click(addButton);
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("create-expense-dialog"),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("renders expense table when there are expenses", async () => {
+  it("applies status FilterChips and search query to expenses endpoint", async () => {
+    const seenUrls: string[] = [];
     server.use(
-      http.get("*/api/v1/finances/expenses/", () =>
-        HttpResponse.json({
-          items: [mockExpense],
-          count: 1,
-        }),
-      ),
+      http.get("*/api/v1/finances/expenses/", ({ request }) => {
+        seenUrls.push(request.url);
+        return HttpResponse.json({ items: [mockExpense], count: 1 });
+      }),
     );
 
+    const user = userEvent.setup();
     render(<WeddingFinancesView weddingUuid="w-1" />);
 
+    await waitFor(() => expect(screen.getAllByText("Buffet Premium")).toHaveLength(1));
+
+    await user.click(screen.getByRole("button", { name: "Atrasadas" }));
     await waitFor(() => {
-      const matches = screen.getAllByText("Buffet Premium");
-      expect(matches.length).toBeGreaterThanOrEqual(2);
+      expect(seenUrls.some((url) => url.includes("status=OVERDUE"))).toBe(true);
+    });
+
+    await user.type(screen.getByLabelText("Buscar despesas"), "Buffet");
+    await waitFor(() => {
+      expect(seenUrls.some((url) => url.includes("search=Buffet"))).toBe(true);
     });
   });
 
-  it("refetches budget and categories when a category changes", async () => {
+  it("opens the create expense dialog lazily when Nova Despesa is clicked", async () => {
+    const user = userEvent.setup();
+    render(<WeddingFinancesView weddingUuid="w-1" />);
+
+    expect(screen.queryByTestId("create-expense-dialog")).not.toBeInTheDocument();
+
+    const addButton = await screen.findByRole("button", { name: /nova despesa/i });
+    await user.click(addButton);
+
+    expect(await screen.findByTestId("create-expense-dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Concluir criação" }));
+    expect(screen.queryByTestId("create-expense-dialog")).not.toBeInTheDocument();
+  });
+
+  it("refetches budget, categories and summary when a category changes", async () => {
     let budgetRequests = 0;
     let categoryRequests = 0;
+    let summaryRequests = 0;
     server.use(
       http.get("*/api/v1/finances/budgets/for-wedding/:weddingUuid/", () => {
         budgetRequests += 1;
@@ -216,13 +229,30 @@ describe("WeddingFinancesView", () => {
           uuid: "b-1",
           wedding: "w-1",
           total_estimated: "50000.00",
-          total_overall_spent: "25000.00",
+          total_overall_spent: "15000.00",
           notes: "",
         });
       }),
       http.get("*/api/v1/finances/categories/", () => {
         categoryRequests += 1;
         return HttpResponse.json({ items: [], count: 0 });
+      }),
+      http.get("*/api/v1/finances/summary/", () => {
+        summaryRequests += 1;
+        return HttpResponse.json({
+          total_estimated: "50000.00",
+          total_allocated: "30000.00",
+          unallocated_budget: "20000.00",
+          total_committed: "25000.00",
+          total_paid: "15000.00",
+          total_pending: "10000.00",
+          total_overdue: "0.00",
+          overdue_count: 0,
+          upcoming_7d_count: 0,
+          upcoming_7d_amount: "0.00",
+          expenses_count: 1,
+          categories_count: 1,
+        });
       }),
     );
 
@@ -234,33 +264,8 @@ describe("WeddingFinancesView", () => {
     await waitFor(() => {
       expect(budgetRequests).toBeGreaterThanOrEqual(2);
       expect(categoryRequests).toBeGreaterThanOrEqual(2);
+      expect(summaryRequests).toBeGreaterThanOrEqual(2);
     });
-  });
-
-  it("closes creation and refreshes finance queries after success", async () => {
-    let expenseRequests = 0;
-    server.use(
-      http.get("*/api/v1/finances/expenses/", () => {
-        expenseRequests += 1;
-        return HttpResponse.json({ items: [], count: 0 });
-      }),
-    );
-
-    const user = userEvent.setup();
-    render(<WeddingFinancesView weddingUuid="w-1" />);
-
-    await waitFor(() => expect(expenseRequests).toBeGreaterThanOrEqual(1));
-    const requestsBeforeSuccess = expenseRequests;
-
-    await user.click(await screen.findByRole("button", { name: /adicionar despesa/i }));
-    await user.click(screen.getByRole("button", { name: "Fechar criação" }));
-    expect(screen.queryByTestId("create-expense-dialog")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /adicionar despesa/i }));
-    await user.click(screen.getByRole("button", { name: "Concluir criação" }));
-
-    expect(screen.queryByTestId("create-expense-dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(expenseRequests).toBeGreaterThan(requestsBeforeSuccess));
   });
 
   it("opens, closes and updates an expense", async () => {

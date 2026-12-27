@@ -60,3 +60,14 @@ class TimelineCompressionOut(Schema):
     is_timeline_compressed: bool
     compressed_timeline_message: str | None = None
     days_until_wedding: int | None = None
+
+
+class PlanningSummaryOut(Schema):
+    """Resumo consolidado de tarefas e eventos para a aba de planejamento."""
+
+    tasks_total: int
+    tasks_pending: int
+    tasks_completed: int
+    tasks_overdue: int
+    events_total: int
+    events_upcoming: int

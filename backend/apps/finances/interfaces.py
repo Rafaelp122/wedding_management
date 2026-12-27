@@ -13,10 +13,11 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core.exceptions import BusinessRuleViolation
 from apps.finances.models import Budget, BudgetCategory, Expense, Installment
 from apps.finances.schemas import ExpenseIn
 from apps.finances.services.expense_service import ExpenseService
-from apps.tenants.context import require_current_tenant_id, tenant_context
+from apps.tenants.context import require_current_tenant_id
 from apps.tenants.shortcuts import (
     resolve_tenant_resource,
     validate_current_tenant_ownership,
@@ -138,9 +139,14 @@ def add_expense_adjustment_from_addendum(
     from apps.scheduler.interfaces import create_payment_events_for_installments
 
     amount = Decimal(str(addendum_amount))
+    if amount <= Decimal("0.00"):
+        raise BusinessRuleViolation(
+            detail="O valor do aditivo financeiro deve ser estritamente positivo.",
+            code="invalid_addendum_amount",
+        )
 
     with transaction.atomic():
-        tenant_id = require_current_tenant_id()
+        require_current_tenant_id()
         expense = (
             Expense.objects.select_for_update()
             .filter(contract__uuid=contract_uuid)
@@ -174,15 +180,11 @@ def add_expense_adjustment_from_addendum(
             )
             adjustment_inst.save()
 
-            def _create_events() -> None:
-                # Reabre transação e contexto do tenant para propagar o GUC RLS pós-commit.
-                with transaction.atomic(), tenant_context(tenant_id):
-                    create_payment_events_for_installments(
-                        expense=expense,
-                        installments=[adjustment_inst],
-                    )
-
-            transaction.on_commit(_create_events)
+            create_payment_events_for_installments(
+                expense=expense,
+                installments=[adjustment_inst],
+                total_installments=next_num,
+            )
 
         expense.actual_amount += amount
 

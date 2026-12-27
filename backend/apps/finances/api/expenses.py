@@ -27,12 +27,25 @@ expenses_router = Router(tags=["Finances"])
 )
 @paginate
 def list_expenses(
-    request: AuthRequest, wedding_id: UUID4 | None = None
+    request: AuthRequest,
+    wedding_id: UUID4 | None = None,
+    category_id: UUID4 | None = None,
+    status: str | None = None,
+    search: str | None = None,
+    has_contract: bool | None = None,
+    ordering: str | None = None,
 ) -> QuerySet[Expense]:
     """
     Lista todas as compras e despachos que saíram dos painéis orçamentários.
     """
-    return expense_list_selector(wedding_id=wedding_id)
+    return expense_list_selector(
+        wedding_id=wedding_id,
+        category_id=category_id,
+        status=status,
+        search=search,
+        has_contract=has_contract,
+        ordering=ordering,
+    )
 
 
 @expenses_router.get(
@@ -40,6 +53,7 @@ def list_expenses(
     response=list[ContractLookupOut],
     operation_id="finances_expenses_contracts_lookup",
 )
+@paginate
 def list_contracts_lookup(
     request: AuthRequest, wedding_id: UUID4
 ) -> list[ContractLookupOut]:
@@ -52,7 +66,7 @@ def list_contracts_lookup(
             uuid=c.uuid,
             name=c.name,
             status=c.status,
-            total_amount=c.total_amount,
+            total_amount=getattr(c, "effective_amount", c.total_amount),
         )
         for c in contracts
     ]

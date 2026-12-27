@@ -1,42 +1,49 @@
+import { useMemo, useState } from "react";
 import {
-  CalendarHeart,
-  Wallet,
-  CheckSquare,
-  FileText,
   AlertCircle,
-  Clock,
   ArrowRight,
+  CalendarHeart,
+  CheckSquare,
+  Clock,
+  FileText,
+  Wallet,
 } from "lucide-react";
-import { useState, useMemo } from "react";
-import type { WeddingOut } from "@/api/generated/v1/models/weddingOut";
-import type { WeddingDashboardOut } from "@/api/generated/v1/models/weddingDashboardOut";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { getWeddingStatusInfo } from "@/features/weddings/utils/wedding-status";
-import { formatDateBR } from "@/lib/formatters";
-import { ExportReportDropdown } from "@/features/reporting/components/ExportReportDropdown";
-import { UrgentTasksList } from "./UrgentTasksList";
-import { UpcomingInstallmentsList } from "./UpcomingInstallmentsList";
-import { PlannerContractSection } from "./PlannerContractSection";
-import { PlannerContractDialog } from "./PlannerContractDialog";
-import { WeddingParticipantsSection } from "./WeddingParticipantsSection";
-import { AddParticipantDialog } from "./AddParticipantDialog";
-import {
-  useRemoveWeddingParticipant,
-  getWeddingsReadQueryKey,
-  getWeddingsListQueryKey,
-} from "@/api/generated/v1/endpoints/weddings/weddings";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+
+import type { WeddingOut } from "@/api/generated/v1/models/weddingOut";
+import type { WeddingDashboardOut } from "@/api/generated/v1/models/weddingDashboardOut";
 import type { WeddingParticipantOut } from "@/api/generated/v1/models/weddingParticipantOut";
+import {
+  getWeddingsListQueryKey,
+  getWeddingsReadQueryKey,
+  useRemoveWeddingParticipant,
+} from "@/api/generated/v1/endpoints/weddings/weddings";
+import {
+  SectionCard,
+  TabSummaryBar,
+  type TabSummaryItem,
+} from "@/components/layouts";
+import { Button } from "@/components/ui/button";
+import { WeddingBudgetBreakdown } from "@/features/dashboard/components/WeddingBudgetBreakdown";
+import { formatCurrencyBRCompact } from "@/lib/formatters";
+import { AddParticipantDialog } from "./AddParticipantDialog";
+import { PlannerContractDialog } from "./PlannerContractDialog";
+import { PlannerContractSection } from "./PlannerContractSection";
+import { UpcomingInstallmentsList } from "./UpcomingInstallmentsList";
+import { UrgentTasksList } from "./UrgentTasksList";
+import { WeddingParticipantsSection } from "./WeddingParticipantsSection";
+
+type UpcomingInstallment = NonNullable<
+  WeddingDashboardOut["upcoming_installments"]
+>[number];
 
 interface WeddingOverviewProps {
   wedding: WeddingOut;
   overview?: WeddingDashboardOut | null;
-  onNavigateToPlanning?: () => void;
-  onNavigateToFinances?: () => void;
+  onNavigateToPlanning?: (taskUuid?: string) => void;
+  onNavigateToFinances?: (expenseUuid?: string) => void;
+  onNavigateToContracts?: () => void;
   onEditContract?: () => void;
 }
 
@@ -45,12 +52,12 @@ export function WeddingOverview({
   overview,
   onNavigateToPlanning,
   onNavigateToFinances,
+  onNavigateToContracts,
   onEditContract,
 }: WeddingOverviewProps) {
   const [contractDialogOpen, setContractDialogOpen] = useState(false);
   const [participantDialogOpen, setParticipantDialogOpen] = useState(false);
   const queryClient = useQueryClient();
-  const statusInfo = getWeddingStatusInfo(wedding.status);
 
   const removeParticipantMutation = useRemoveWeddingParticipant({
     mutation: {
@@ -76,9 +83,6 @@ export function WeddingOverview({
     });
   };
 
-  const urgentTasks = overview?.urgent_tasks ?? [];
-  const upcomingInstallments = overview?.upcoming_installments ?? [];
-
   const handleEditContract = () => {
     if (onEditContract) {
       onEditContract();
@@ -87,131 +91,106 @@ export function WeddingOverview({
     }
   };
 
-  const formattedDate = useMemo(
-    () => formatDateBR(wedding.date, { day: "2-digit", month: "long", year: "numeric" }),
-    [wedding.date],
-  );
+  const handleInstallmentClick = (inst: UpcomingInstallment) => {
+    onNavigateToFinances?.(inst.expense_uuid ?? undefined);
+  };
+
+  const urgentTasks = (overview?.urgent_tasks ?? []).slice(0, 3);
+  const upcomingInstallments = (overview?.upcoming_installments ?? []).slice(0, 5);
+  const categoriesSummary = overview?.categories_summary ?? [];
+
+  const totalAllocated = Number(overview?.total_allocated ?? 0);
+  const totalSpent = Number(overview?.total_spent ?? 0);
+  const totalBudgetBase = Number(wedding.total_budget ?? 0) || totalAllocated;
+  const budgetPct = overview?.budget_percentage_used ?? 0;
+
+  const summaryItems = useMemo<TabSummaryItem[]>(() => {
+    const tasksCompleted = overview?.tasks_completed ?? 0;
+    const tasksTotal = overview?.tasks_total ?? 0;
+    const contractsSigned = overview?.contracts_signed ?? 0;
+    const contractsTotal = overview?.contracts_total ?? 0;
+
+    return [
+      {
+        id: "countdown",
+        label: "Contagem Regressiva",
+        value: overview?.days_until_wedding ?? "—",
+        subtitle: "dias para o grande dia",
+        icon: CalendarHeart,
+      },
+      {
+        id: "financial-health",
+        label: "Saúde Financeira",
+        value: `${budgetPct}%`,
+        subtitle:
+          totalBudgetBase > 0 || totalSpent > 0
+            ? `${formatCurrencyBRCompact(totalSpent)} / ${formatCurrencyBRCompact(totalBudgetBase)}`
+            : "utilizado",
+        progress: budgetPct,
+        tone:
+          budgetPct > 100
+            ? "destructive"
+            : budgetPct >= 90
+              ? "warning"
+              : "default",
+        icon: Wallet,
+      },
+      {
+        id: "tasks",
+        label: "Tarefas Concluídas",
+        value: `${tasksCompleted}/${tasksTotal}`,
+        subtitle: "entregues",
+        progress:
+          tasksTotal > 0 ? Math.round((tasksCompleted / tasksTotal) * 100) : 0,
+        icon: CheckSquare,
+      },
+      {
+        id: "contracts",
+        label: "Contratos",
+        value: `${contractsSigned}/${contractsTotal}`,
+        subtitle: "assinados",
+        progress:
+          contractsTotal > 0
+            ? Math.round((contractsSigned / contractsTotal) * 100)
+            : 0,
+        icon: FileText,
+      },
+    ];
+  }, [overview, budgetPct, totalSpent, totalBudgetBase]);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">
-            {wedding.groom_name} & {wedding.bride_name}
-          </h2>
-          <p className="text-muted-foreground mt-1">
-            {formattedDate}{" "}
-            • {wedding.location}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <ExportReportDropdown
-            weddingUuid={wedding.uuid}
-            weddingName={`${wedding.groom_name}-${wedding.bride_name}`}
-          />
-          <Badge variant={statusInfo.variant} className="w-fit text-sm py-1 px-3">
-            {statusInfo.label}
-          </Badge>
-        </div>
-      </div>
+      {/* Faixa Executiva de KPIs */}
+      <TabSummaryBar
+        items={summaryItems}
+        actions={
+          onNavigateToContracts ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={onNavigateToContracts}
+            >
+              Ver contratos
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="flex flex-col">
-          <CardHeader className="flex flex-row items-center gap-3 pb-2 space-y-0">
-            <div className="p-2 bg-primary/10 text-primary rounded-lg">
-              <CalendarHeart className="w-5 h-5" />
-            </div>
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Contagem Regressiva
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="mt-auto">
-            <div className="text-3xl font-bold">{overview?.days_until_wedding ?? "—"}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              dias para o grande dia
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="flex flex-col">
-          <CardHeader className="flex flex-row items-center gap-3 pb-2 space-y-0">
-            <div className="p-2 bg-primary/10 text-primary rounded-lg">
-              <Wallet className="w-5 h-5" />
-            </div>
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Saúde Financeira
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="mt-auto">
-            <div className="flex items-end justify-between mb-2">
-              <p className="text-2xl font-bold">{overview?.budget_percentage_used ?? 0}%</p>
-              <p className="text-xs text-muted-foreground mb-1">utilizado</p>
-            </div>
-            <Progress value={overview?.budget_percentage_used ?? 0} className="h-2" />
-          </CardContent>
-        </Card>
-
-        <Card className="flex flex-col">
-          <CardHeader className="flex flex-row items-center gap-3 pb-2 space-y-0">
-            <div className="p-2 bg-primary/10 text-primary rounded-lg">
-              <CheckSquare className="w-5 h-5" />
-            </div>
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tarefas Concluídas
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="mt-auto">
-            <div className="flex items-end justify-between mb-2">
-              <p className="text-2xl font-bold">
-                {overview?.tasks_completed ?? 0}/{overview?.tasks_total ?? 0}
-              </p>
-              <p className="text-xs text-muted-foreground mb-1">entregues</p>
-            </div>
-            <Progress
-              value={
-                overview && overview.tasks_total > 0
-                  ? Math.round((overview.tasks_completed / overview.tasks_total) * 100)
-                  : 0
-              }
-              className="h-2"
-            />
-          </CardContent>
-        </Card>
-
-        <Card className="flex flex-col">
-          <CardHeader className="flex flex-row items-center gap-3 pb-2 space-y-0">
-            <div className="p-2 bg-primary/10 text-primary rounded-lg">
-              <FileText className="w-5 h-5" />
-            </div>
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Contratos
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="mt-auto">
-            <div className="flex items-end justify-between mb-2">
-              <p className="text-2xl font-bold">
-                {overview?.contracts_signed ?? 0}/{overview?.contracts_total ?? 0}
-              </p>
-              <p className="text-xs text-muted-foreground mb-1">assinados</p>
-            </div>
-            <Progress
-              value={
-                overview && overview.contracts_total > 0
-                  ? Math.round((overview.contracts_signed / overview.contracts_total) * 100)
-                  : 0
-              }
-              className="h-2"
-            />
-          </CardContent>
-        </Card>
-      </div>
+      {/* Breakdown de Orçamento por Categoria */}
+      <WeddingBudgetBreakdown
+        categories={categoriesSummary}
+        totalAllocated={overview?.total_allocated}
+        totalSpent={overview?.total_spent}
+      />
 
       {/* Contrato de Assessoria */}
       <PlannerContractSection
         contract={wedding.planner_contract}
         onEditContract={handleEditContract}
+        onViewContracts={onNavigateToContracts}
       />
 
       {/* Participantes & Contratantes do Evento */}
@@ -222,59 +201,75 @@ export function WeddingOverview({
         isRemoving={removeParticipantMutation.isPending}
       />
 
-      {/* Two Column Layout */}
+      {/* Previews Acionáveis (Top 3 Tarefas / Top 5 Vencimentos) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="flex flex-col">
-          <CardHeader className="flex flex-row items-center justify-between pb-4 border-b bg-muted/30">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-destructive" />
-              <CardTitle className="text-base font-semibold">
-                Ações Necessárias
-              </CardTitle>
-            </div>
-            <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={onNavigateToPlanning}>
-              Ver planejamento <ArrowRight className="w-4 h-4" />
+        <SectionCard
+          icon={AlertCircle}
+          title="Ações Necessárias"
+          count={urgentTasks.length}
+          headerAction={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1"
+              onClick={() => onNavigateToPlanning?.()}
+            >
+              Ver planejamento <ArrowRight className="size-4" />
             </Button>
-          </CardHeader>
-          <CardContent className="p-6 flex-1">
-            <UrgentTasksList tasks={urgentTasks} />
-          </CardContent>
-        </Card>
+          }
+        >
+          <UrgentTasksList
+            tasks={urgentTasks}
+            onTaskClick={
+              onNavigateToPlanning
+                ? (taskUuid) => onNavigateToPlanning(taskUuid)
+                : undefined
+            }
+          />
+        </SectionCard>
 
-        <Card className="flex flex-col">
-          <CardHeader className="flex flex-row items-center justify-between pb-4 border-b bg-muted/30">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-primary" />
-              <CardTitle className="text-base font-semibold">
-                Próximos Vencimentos
-              </CardTitle>
-            </div>
-            <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={onNavigateToFinances}>
-              Ver finanças <ArrowRight className="w-4 h-4" />
+        <SectionCard
+          icon={Clock}
+          title="Próximos Vencimentos"
+          count={upcomingInstallments.length}
+          headerAction={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1"
+              onClick={() => onNavigateToFinances?.()}
+            >
+              Ver finanças <ArrowRight className="size-4" />
             </Button>
-          </CardHeader>
-          <CardContent className="p-6 flex-1">
-            <UpcomingInstallmentsList installments={upcomingInstallments} />
-          </CardContent>
-        </Card>
+          }
+        >
+          <UpcomingInstallmentsList
+            installments={upcomingInstallments}
+            onInstallmentClick={
+              onNavigateToFinances ? handleInstallmentClick : undefined
+            }
+          />
+        </SectionCard>
       </div>
 
-      {contractDialogOpen && (
+      {contractDialogOpen ? (
         <PlannerContractDialog
           weddingUuid={wedding.uuid}
           contract={wedding.planner_contract}
           open={contractDialogOpen}
           onOpenChange={setContractDialogOpen}
         />
-      )}
+      ) : null}
 
-      {participantDialogOpen && (
+      {participantDialogOpen ? (
         <AddParticipantDialog
           weddingUuid={wedding.uuid}
           open={participantDialogOpen}
           onOpenChange={setParticipantDialogOpen}
         />
-      )}
+      ) : null}
     </div>
   );
 }

@@ -12,6 +12,8 @@ export interface ItemOut {
   uuid: string;
   wedding: string;
   contract?: string | null;
+  contract_name?: string;
+  supplier_name?: string;
   name: string;
   description: string;
   quantity: number;

@@ -92,18 +92,13 @@ vi.mock("@/features/contracts/components/ContractUploadDialog", () => ({
   ContractUploadDialog: vi.fn(
     ({
       open,
-      prefilledParentUuid,
       onSuccess,
     }: {
       open: boolean;
-      prefilledParentUuid: string | null;
       onSuccess?: () => void;
     }) =>
       open ? (
         <div data-testid="contract-upload-dialog">
-          <span data-testid="prefilled-parent">
-            {prefilledParentUuid ?? "none"}
-          </span>
           <button data-testid="btn-upload-success" onClick={onSuccess}>
             success
           </button>
@@ -292,7 +287,9 @@ describe("WeddingVendorsItemsTab", () => {
 
       await userEvent.click(novoContratoBtn);
 
-      expect(screen.getByTestId("contract-upload-dialog")).toBeInTheDocument();
+      expect(
+        await screen.findByTestId("contract-upload-dialog"),
+      ).toBeInTheDocument();
     });
 
     it("opens CreateItemDialog when Novo Item is clicked", async () => {
@@ -344,7 +341,7 @@ describe("WeddingVendorsItemsTab", () => {
   });
 
   describe("State transitions", () => {
-    it("closes ContractUploadDialog and resets prefilledParentUuid on success", async () => {
+    it("opens and closes ContractUploadDialog on success", async () => {
       mockData([], []);
       render(<WeddingVendorsItemsTab weddingUuid={weddingUuid} />);
 
@@ -353,27 +350,10 @@ describe("WeddingVendorsItemsTab", () => {
       });
       await userEvent.click(novoContratoBtn);
       expect(screen.getByTestId("contract-upload-dialog")).toBeInTheDocument();
-      expect(screen.getByTestId("prefilled-parent")).toHaveTextContent("none");
-    });
-
-    it("sets prefilledParentUuid when onCreateAddendum fires from detail dialog", async () => {
-      mockData([createMockContract()], []);
-      render(<WeddingVendorsItemsTab weddingUuid={weddingUuid} />);
-
-      const detailBtn = await screen.findByTestId("btn-vendor-detail");
-      await userEvent.click(detailBtn);
-      expect(screen.getByTestId("contract-detail-dialog")).toBeInTheDocument();
-
-      await userEvent.click(screen.getByTestId("btn-create-addendum"));
-
+      await userEvent.click(screen.getByTestId("btn-upload-success"));
       expect(
-        screen.queryByTestId("contract-detail-dialog"),
+        screen.queryByTestId("contract-upload-dialog"),
       ).not.toBeInTheDocument();
-
-      expect(screen.getByTestId("contract-upload-dialog")).toBeInTheDocument();
-      expect(screen.getByTestId("prefilled-parent")).toHaveTextContent(
-        "parent-uuid",
-      );
     });
 
     it("closes the contract detail through onOpenChange", async () => {

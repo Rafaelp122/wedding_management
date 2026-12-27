@@ -15,12 +15,13 @@ import type {
 import type {
   BudgetCategoryOut,
   BudgetOut,
-  ContractLookupOut,
   ExpenseFromDocumentOut,
   ExpenseOut,
+  FinancesSummaryOut,
   InstallmentOut,
   PagedBudgetCategoryOut,
   PagedBudgetOut,
+  PagedContractLookupOut,
   PagedExpenseOut,
   PagedInstallmentOut
 } from '../../models';
@@ -46,11 +47,24 @@ import {
   getFinancesInstallmentsListResponseMock,
   getFinancesInstallmentsMarkAsPaidResponseMock,
   getFinancesInstallmentsReadResponseMock,
-  getFinancesInstallmentsUnmarkAsPaidResponseMock
+  getFinancesInstallmentsUnmarkAsPaidResponseMock,
+  getFinancesSummaryReadResponseMock
 } from './finances.faker';
 
-export { getFinancesBudgetsListResponseMock, getFinancesBudgetsCreateResponseMock, getFinancesBudgetsReadResponseMock, getFinancesBudgetsUpdateResponseMock, getFinancesBudgetsForWeddingResponseMock, getFinancesCategoriesListResponseMock, getFinancesCategoriesCreateResponseMock, getFinancesCategoriesReadResponseMock, getFinancesCategoriesUpdateResponseMock, getFinancesExpensesListResponseMock, getFinancesExpensesCreateResponseMock, getFinancesExpensesContractsLookupResponseMock, getFinancesExpensesReadResponseMock, getFinancesExpensesUpdateResponseMock, getFinancesExpensesFromDocumentResponseMock, getFinancesExpensesRenegotiateResponseMock, getFinancesInstallmentsListResponseMock, getFinancesInstallmentsReadResponseMock, getFinancesInstallmentsMarkAsPaidResponseMock, getFinancesInstallmentsUnmarkAsPaidResponseMock, getFinancesInstallmentsAdjustResponseMock } from './finances.faker';
+export { getFinancesSummaryReadResponseMock, getFinancesBudgetsListResponseMock, getFinancesBudgetsCreateResponseMock, getFinancesBudgetsReadResponseMock, getFinancesBudgetsUpdateResponseMock, getFinancesBudgetsForWeddingResponseMock, getFinancesCategoriesListResponseMock, getFinancesCategoriesCreateResponseMock, getFinancesCategoriesReadResponseMock, getFinancesCategoriesUpdateResponseMock, getFinancesExpensesListResponseMock, getFinancesExpensesCreateResponseMock, getFinancesExpensesContractsLookupResponseMock, getFinancesExpensesReadResponseMock, getFinancesExpensesUpdateResponseMock, getFinancesExpensesFromDocumentResponseMock, getFinancesExpensesRenegotiateResponseMock, getFinancesInstallmentsListResponseMock, getFinancesInstallmentsReadResponseMock, getFinancesInstallmentsMarkAsPaidResponseMock, getFinancesInstallmentsUnmarkAsPaidResponseMock, getFinancesInstallmentsAdjustResponseMock } from './finances.faker';
 
+
+export const getFinancesSummaryReadMockHandler = (overrideResponse?: FinancesSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<FinancesSummaryOut> | FinancesSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/finances/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getFinancesSummaryReadResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 
 export const getFinancesBudgetsListMockHandler = (overrideResponse?: PagedBudgetOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedBudgetOut> | PagedBudgetOut), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/finances/budgets/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
@@ -194,7 +208,7 @@ export const getFinancesExpensesCreateMockHandler = (overrideResponse?: ExpenseO
   }, options)
 }
 
-export const getFinancesExpensesContractsLookupMockHandler = (overrideResponse?: ContractLookupOut[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractLookupOut[]> | ContractLookupOut[]), options?: RequestHandlerOptions) => {
+export const getFinancesExpensesContractsLookupMockHandler = (overrideResponse?: PagedContractLookupOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedContractLookupOut> | PagedContractLookupOut), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/finances/expenses/contracts-lookup/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
@@ -324,6 +338,7 @@ export const getFinancesInstallmentsAdjustMockHandler = (overrideResponse?: Inst
   }, options)
 }
 export const getFinancesMock = () => [
+  getFinancesSummaryReadMockHandler(),
   getFinancesBudgetsListMockHandler(),
   getFinancesBudgetsCreateMockHandler(),
   getFinancesBudgetsReadMockHandler(),

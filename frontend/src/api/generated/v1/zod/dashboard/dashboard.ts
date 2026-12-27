@@ -85,6 +85,7 @@ export const DashboardWeddingResponse = zod.object({
   "contracts_total": zod.int(),
   "upcoming_installments": zod.array(zod.object({
   "uuid": zod.string(),
+  "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
   "installment_number": zod.int(),
   "amount": zod.string(),
   "due_date": zod.iso.date(),
@@ -96,6 +97,7 @@ export const DashboardWeddingResponse = zod.object({
   "due_date": zod.union([zod.iso.date(),zod.null()]).optional()
 }).describe('Métricas de tarefa no resumo do casamento.')),
   "categories_summary": zod.array(zod.object({
+  "uuid": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string(),
   "allocated": zod.string(),
   "spent": zod.string(),

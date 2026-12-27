@@ -126,3 +126,42 @@ class TestSuppliersAPI:
 
         delete_res = auth_client.delete(f"/api/v1/suppliers/{other.uuid}/")
         assert delete_res.status_code == 404
+
+    def test_create_supplier_without_phone_email_and_contracts_count(
+        self, auth_client: Client, user: Any
+    ) -> None:
+        """phone/email são opcionais e contracts_count reflete contratos vinculados."""
+        from apps.logistics.tests.factories import ContractFactory
+        from apps.weddings.tests.factories import WeddingFactory
+
+        res_create = auth_client.post(
+            "/api/v1/suppliers/",
+            data={"name": "Fornecedor Simples"},
+            content_type="application/json",
+        )
+        assert res_create.status_code == 201
+        created = res_create.json()
+        assert created["phone"] == ""
+        assert created["email"] == ""
+        assert created["contracts_count"] == 0
+
+        wedding = WeddingFactory(user_context=user)
+        supplier = SupplierFactory.create(company=user.company, name="Buffet Count")
+        ContractFactory(
+            wedding=wedding,
+            company=user.company,
+            contract_type="SUPPLIER",
+            supplier=supplier,
+            service_tier=None,
+            pdf_file="contracts/test/count.pdf",
+        )
+
+        res_detail = auth_client.get(f"/api/v1/suppliers/{supplier.uuid}/")
+        assert res_detail.status_code == 200
+        assert res_detail.json()["contracts_count"] == 1
+
+        res_list = auth_client.get(
+            f"/api/v1/suppliers/?search={supplier.name.replace(' ', '%20')}"
+        )
+        assert res_list.status_code == 200
+        assert res_list.json()["items"][0]["contracts_count"] == 1

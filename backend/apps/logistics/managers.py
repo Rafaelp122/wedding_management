@@ -7,6 +7,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from django.db.models import Q
+
 from apps.tenants.managers import TenantManager, WeddingOwnedQuerySet
 
 
@@ -40,11 +42,17 @@ class ItemQuerySet(WeddingOwnedQuerySet["SupplyItem"]):
             return self
         return self.filter(acquisition_status=status)
 
+    def by_procurement_status(self, status: str | None = None) -> ItemQuerySet:
+        """Filtra itens pelo status de cotação/contratação."""
+        if not status:
+            return self
+        return self.filter(procurement_status=status)
+
     def search(self, query: str | None = None) -> ItemQuerySet:
-        """Filtra itens por busca textual no nome."""
+        """Filtra itens por busca textual no nome ou descrição."""
         if not query:
             return self
-        return self.filter(name__icontains=query)
+        return self.filter(Q(name__icontains=query) | Q(description__icontains=query))
 
     def with_details(self) -> ItemQuerySet:
         """Carrega relacionamentos de wedding, contract e fornecedor para evitar N+1."""

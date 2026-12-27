@@ -23,6 +23,11 @@ export interface EventIn {
   start_time: string;
   end_time?: string | null;
   recurrence_rule?: string | null;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  recurrence_count?: number;
   reminder_enabled?: boolean;
   reminder_minutes_before?: number;
   force_overlap?: boolean;

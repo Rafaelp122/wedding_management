@@ -203,13 +203,21 @@ class TestTaskServiceUpdate:
 
         assert updated.title == "Título Atualizado"
         assert updated.is_completed is True
+        assert updated.completed_at is not None
         spy_save.assert_called_once()
         _, kwargs = spy_save.call_args
         assert "update_fields" in kwargs
-        assert set(kwargs["update_fields"]) == {"title", "is_completed", "updated_at"}
+        assert set(kwargs["update_fields"]) == {
+            "title",
+            "is_completed",
+            "completed_at",
+            "updated_at",
+        }
+        updated.refresh_from_db()
+        assert updated.completed_at is not None
 
     def test_update_task_reopen_via_update(self, user: Any) -> None:
-        """Verifica que update com is_completed=False chama reopen()."""
+        """Verifica que update com is_completed=False chama reopen() e limpa completed_at."""
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding, is_completed=True)
 
@@ -220,6 +228,8 @@ class TestTaskServiceUpdate:
             )
 
         assert updated.is_completed is False
+        updated.refresh_from_db()
+        assert updated.completed_at is None
 
 
 @pytest.mark.django_db
@@ -227,7 +237,7 @@ class TestTaskServiceLifecycle:
     """Testes dos métodos semânticos de ciclo de vida (complete e reopen)."""
 
     def test_complete_task_success(self, user: Any, mocker: Any) -> None:
-        """complete() marca tarefa como concluída e persiste com update_fields."""
+        """complete() marca tarefa como concluída e persiste completed_at."""
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding, is_completed=False)
         spy_save = mocker.spy(task, "save")
@@ -236,10 +246,17 @@ class TestTaskServiceLifecycle:
             completed = TaskService.complete(task)
 
         assert completed.is_completed is True
+        assert completed.completed_at is not None
         spy_save.assert_called_once()
         _, kwargs = spy_save.call_args
         assert "update_fields" in kwargs
-        assert set(kwargs["update_fields"]) == {"is_completed", "updated_at"}
+        assert set(kwargs["update_fields"]) == {
+            "is_completed",
+            "completed_at",
+            "updated_at",
+        }
+        completed.refresh_from_db()
+        assert completed.completed_at is not None
 
     def test_complete_task_cross_tenant(self, user: Any) -> None:
         """complete() em tarefa de outro tenant levanta ObjectNotFoundError."""
@@ -261,7 +278,7 @@ class TestTaskServiceLifecycle:
             TaskService.complete(task)
 
     def test_reopen_task_success(self, user: Any, mocker: Any) -> None:
-        """reopen() reabre tarefa concluída e persiste com update_fields."""
+        """reopen() reabre tarefa concluída e limpa completed_at no banco."""
         wedding = WeddingFactory(user_context=user)
         task = TaskFactory(wedding=wedding, is_completed=True)
         spy_save = mocker.spy(task, "save")
@@ -270,10 +287,17 @@ class TestTaskServiceLifecycle:
             reopened = TaskService.reopen(task)
 
         assert reopened.is_completed is False
+        assert reopened.completed_at is None
         spy_save.assert_called_once()
         _, kwargs = spy_save.call_args
         assert "update_fields" in kwargs
-        assert set(kwargs["update_fields"]) == {"is_completed", "updated_at"}
+        assert set(kwargs["update_fields"]) == {
+            "is_completed",
+            "completed_at",
+            "updated_at",
+        }
+        reopened.refresh_from_db()
+        assert reopened.completed_at is None
 
     def test_reopen_task_cross_tenant(self, user: Any) -> None:
         """reopen() em tarefa de outro tenant levanta ObjectNotFoundError."""

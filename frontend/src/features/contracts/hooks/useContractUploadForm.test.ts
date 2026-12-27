@@ -53,7 +53,6 @@ describe("useContractUploadForm", () => {
     const { result } = renderHook(() =>
       useContractUploadForm({
         weddingUuid,
-        prefilledParentUuid: "contract-parent",
         onOpenChange,
         onSuccess,
       }),
@@ -64,12 +63,10 @@ describe("useContractUploadForm", () => {
       supplier: "",
       name: "",
       status: "DRAFT",
-      parent: "contract-parent",
     });
 
     await waitFor(() => {
       expect(result.current.suppliers).toHaveLength(1);
-      expect(result.current.existingContracts).toHaveLength(1);
       expect(result.current.categories).toHaveLength(1);
     });
   });
@@ -133,25 +130,6 @@ describe("useContractUploadForm", () => {
       expense_num_installments: null,
       expense_first_due_date: null,
     });
-  });
-
-  it("updates form parent when prefilledParentUuid prop changes", () => {
-    let parentUuid: string | undefined = "parent-1";
-    const { result, rerender } = renderHook(() =>
-      useContractUploadForm({
-        weddingUuid,
-        prefilledParentUuid: parentUuid,
-        onOpenChange,
-        onSuccess,
-      }),
-    );
-
-    expect(result.current.form.getValues("parent")).toBe("parent-1");
-
-    parentUuid = "parent-2";
-    rerender();
-
-    expect(result.current.form.getValues("parent")).toBe("parent-2");
   });
 
   it("submits form data successfully without file", async () => {

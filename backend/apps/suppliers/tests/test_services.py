@@ -1,11 +1,12 @@
 """Testes unitários para a camada de serviços de fornecedores (apps.suppliers.services)."""
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from pydantic import ValidationError
 
-from apps.core.exceptions import ObjectNotFoundError
+from apps.core.exceptions import BusinessRuleViolation, ObjectNotFoundError
+from apps.logistics.tests.factories import ContractFactory as _ContractFactory
 from apps.suppliers.models import Supplier
 from apps.suppliers.schemas import SupplierIn, SupplierPatchIn
 from apps.suppliers.services import SupplierService
@@ -13,6 +14,15 @@ from apps.suppliers.tests.factories import SupplierFactory
 from apps.tenants.exceptions import TenantContextMissingError
 from apps.tenants.models import Company
 from apps.users.tests.factories import UserFactory
+from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
+
+
+def ContractFactory(*args: Any, **kwargs: Any) -> Any:
+    return _ContractFactory(*args, **kwargs)
+
+
+def WeddingFactory(*args: Any, **kwargs: Any) -> Any:
+    return _WeddingFactory(*args, **kwargs)
 
 
 @pytest.mark.django_db
@@ -119,6 +129,25 @@ class TestSupplierServiceUpdate:
 
         assert updated.is_active is False
 
+    def test_update_supplier_new_fields(self, user: Any, tenant_ctx: Company) -> None:
+        """update() atualiza endereço, cidade, UF, website e observações."""
+        supplier = SupplierFactory.create(company=user.company)
+        updated = SupplierService.update(
+            supplier,
+            SupplierPatchIn(
+                address="Rua das Flores, 123",
+                city="São Paulo",
+                state="SP",
+                website="https://example.com",
+                notes="Observação atualizada",
+            ),
+        )
+        assert updated.address == "Rua das Flores, 123"
+        assert updated.city == "São Paulo"
+        assert updated.state == "SP"
+        assert updated.website == "https://example.com"
+        assert updated.notes == "Observação atualizada"
+
     def test_update_supplier_persists_with_update_fields(
         self, user: Any, tenant_ctx: Company, mocker: Any
     ) -> None:
@@ -149,6 +178,20 @@ class TestSupplierServiceDelete:
         SupplierService.delete(supplier)
 
         assert Supplier.objects.filter(uuid=supplier.uuid).count() == 0
+
+    def test_delete_supplier_with_contracts_is_blocked(
+        self, user: Any, tenant_ctx: Company
+    ) -> None:
+        """Fornecedor com contratos vinculados não pode ser excluído (PROTECT)."""
+        wedding = WeddingFactory(user_context=user)
+        supplier = cast(Supplier, SupplierFactory.create(company=user.company))
+        ContractFactory(wedding=wedding, supplier=supplier)
+
+        with pytest.raises(BusinessRuleViolation) as exc_info:
+            SupplierService.delete(supplier)
+
+        assert exc_info.value.code == "supplier_has_contracts"
+        assert Supplier.objects.filter(uuid=supplier.uuid).count() == 1
 
     def test_delete_supplier_cross_tenant(self, user: Any, tenant_ctx: Company) -> None:
         """Fornecedor de outro tenant não pode ser deletado."""

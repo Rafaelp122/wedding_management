@@ -47,14 +47,11 @@ interface WeddingVendorsItemsTabViewProps {
   setDetailContractUuid: (uuid: string | null) => void;
   uploadOpen: boolean;
   setUploadOpen: (open: boolean) => void;
-  prefilledParentUuid: string | null;
-  setPrefilledParentUuid: (uuid: string | null) => void;
   createItemOpen: boolean;
   setCreateItemOpen: (open: boolean) => void;
   editItem: ItemOut | null;
   setEditItem: (item: ItemOut | null) => void;
   refreshItems: () => void;
-  handleCreateAddendum: (parentUuid: string) => void;
   handleNewContractClick: () => void;
 }
 
@@ -68,14 +65,11 @@ export function WeddingVendorsItemsTabView({
   setDetailContractUuid,
   uploadOpen,
   setUploadOpen,
-  prefilledParentUuid,
-  setPrefilledParentUuid,
   createItemOpen,
   setCreateItemOpen,
   editItem,
   setEditItem,
   refreshItems,
-  handleCreateAddendum,
   handleNewContractClick,
 }: WeddingVendorsItemsTabViewProps) {
   if (isLoading) {
@@ -171,32 +165,33 @@ export function WeddingVendorsItemsTabView({
           onOpenChange={(open) => {
             if (!open) setDetailContractUuid(null);
           }}
-          onCreateAddendum={handleCreateAddendum}
         />
       </Suspense>
 
-      <Suspense fallback={null}>
-        <ContractUploadDialog
+      {uploadOpen ? (
+        <Suspense fallback={null}>
+          <ContractUploadDialog
+            weddingUuid={weddingUuid}
+            open={uploadOpen}
+            onOpenChange={setUploadOpen}
+            onSuccess={() => {
+              setUploadOpen(false);
+            }}
+          />
+        </Suspense>
+      ) : null}
+
+      {createItemOpen ? (
+        <CreateItemDialog
           weddingUuid={weddingUuid}
-          open={uploadOpen}
-          onOpenChange={setUploadOpen}
+          open={createItemOpen}
+          onOpenChange={setCreateItemOpen}
           onSuccess={() => {
-            setUploadOpen(false);
-            setPrefilledParentUuid(null);
+            setCreateItemOpen(false);
+            refreshItems();
           }}
-          prefilledParentUuid={prefilledParentUuid}
         />
-      </Suspense>
-
-      <CreateItemDialog
-        weddingUuid={weddingUuid}
-        open={createItemOpen}
-        onOpenChange={setCreateItemOpen}
-        onSuccess={() => {
-          setCreateItemOpen(false);
-          refreshItems();
-        }}
-      />
+      ) : null}
 
       {editItem && (
         <EditItemDialog

@@ -231,20 +231,14 @@ class TestFinancesInterfaces:
             signed_date=date.today(),
         )
 
-        with django_capture_on_commit_callbacks(execute=False) as callbacks:
-            with tenant_context(user.company):
-                updated = add_expense_adjustment_from_addendum(
-                    contract_uuid=contract.uuid,
-                    addendum_amount=Decimal("500.00"),
-                )
+        with tenant_context(user.company):
+            updated = add_expense_adjustment_from_addendum(
+                contract_uuid=contract.uuid,
+                addendum_amount=Decimal("500.00"),
+            )
 
         assert updated is not None
         assert updated.actual_amount == Decimal("2500.00")
-        assert get_current_tenant_id() is None
-        assert len(callbacks) == 1
-
-        # Executa callback fora do tenant_context original, simulando pós-commit HTTP/RLS.
-        callbacks[0]()
         assert get_current_tenant_id() is None
 
         with tenant_context(user.company):
@@ -257,6 +251,9 @@ class TestFinancesInterfaces:
             adj_inst = installments[1]
             assert adj_inst.amount == Decimal("500.00")
             assert adj_inst.due_date == due_1 + timedelta(days=30)
+            event = Event.objects.filter(source_installment=adj_inst).first()
+            assert event is not None
+            assert "Parcela 2/2" in event.title
 
             events = list(
                 Event.objects.filter(

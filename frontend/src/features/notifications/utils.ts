@@ -11,6 +11,7 @@ export const resolveNotificationRoute = (link: string): string => {
   if (link.startsWith("/weddings")) return "/weddings";
   if (link.startsWith("/finances")) return "/weddings";
   if (link.startsWith("/scheduler")) return "/scheduler";
+  if (link.startsWith("/contracts")) return "/contracts";
   if (link.startsWith("/suppliers") || link.startsWith("/logistics")) return "/suppliers";
   if (link.startsWith("/settings")) return "/settings";
   if (link.startsWith("/dashboard")) return "/dashboard";
@@ -28,10 +29,13 @@ export const resolveEntityUrl = (notification: NotificationOut): string => {
       return `/weddings/${notification.wedding_id}?tab=finances${targetId ? `&expense_id=${targetId}` : ""}`;
     }
     if (targetType === "task") {
-      return `/weddings/${notification.wedding_id}?tab=planning&subtab=checklist${targetId ? `&task_id=${targetId}` : ""}`;
+      return `/weddings/${notification.wedding_id}?tab=planning${targetId ? `&task_id=${targetId}` : ""}`;
+    }
+    if (targetType === "event") {
+      return `/weddings/${notification.wedding_id}?tab=planning`;
     }
     if (targetType === "contract") {
-      return `/weddings/${notification.wedding_id}?tab=logistics${targetId ? `&contract_id=${targetId}` : ""}`;
+      return `/weddings/${notification.wedding_id}?tab=contracts${targetId ? `&contract_id=${targetId}` : ""}`;
     }
     if (targetType === "wedding") {
       return `/weddings/${notification.wedding_id}`;

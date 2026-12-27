@@ -9,20 +9,30 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
+from django.db.models import Count, Q
+from django.utils import timezone
+
 from apps.scheduler.managers import TaskQuerySet
-from apps.scheduler.models import Task
+from apps.scheduler.models import Event, Task
 from apps.tenants.shortcuts import get_object_or_404_scoped
 
 
 def task_list_selector(
     wedding_id: UUID | str | None = None,
     is_completed: bool | None = None,
+    status: str | None = None,
 ) -> TaskQuerySet:
     """Lista tarefas do checklist vinculadas ao tenant ativo, com filtros opcionais."""
     qs = Task.objects.select_related("wedding")
     if wedding_id:
         qs = qs.for_wedding(wedding_id)
-    if is_completed is not None:
+    if status == "pending":
+        qs = qs.pending()
+    elif status == "overdue":
+        qs = qs.overdue(timezone.localdate())
+    elif status == "completed":
+        qs = qs.completed()
+    elif is_completed is not None:
         qs = qs.completed() if is_completed else qs.pending()
     return qs
 
@@ -99,4 +109,49 @@ def get_wedding_timeline_compression_selector(
         "is_timeline_compressed": is_compressed,
         "compressed_timeline_message": message,
         "days_until_wedding": days_until_wedding,
+    }
+
+
+def planning_summary_selector(*, wedding_id: UUID | str) -> dict[str, int]:
+    """
+    Retorna contagens agregadas de checklist e eventos de um casamento.
+
+    Permite manter KPIs e contadores de filtros exatos mesmo sob paginação
+    server-side nas listagens de tarefas e eventos.
+
+    Raises:
+        ObjectNotFoundError: Se o casamento não existir ou pertencer a outro tenant.
+    """
+    from apps.weddings.models import Wedding
+
+    wedding = get_object_or_404_scoped(
+        Wedding,
+        wedding_id,
+        code="wedding_not_found_or_denied",
+    )
+
+    today = timezone.localdate()
+    now = timezone.now()
+
+    task_stats = Task.objects.for_wedding(wedding).aggregate(
+        tasks_total=Count("id"),
+        tasks_pending=Count("id", filter=Q(is_completed=False)),
+        tasks_completed=Count("id", filter=Q(is_completed=True)),
+        tasks_overdue=Count(
+            "id",
+            filter=Q(is_completed=False, due_date__lt=today),
+        ),
+    )
+    event_stats = Event.objects.for_wedding(wedding).aggregate(
+        events_total=Count("id"),
+        events_upcoming=Count("id", filter=Q(start_time__gte=now)),
+    )
+
+    return {
+        "tasks_total": int(task_stats["tasks_total"] or 0),
+        "tasks_pending": int(task_stats["tasks_pending"] or 0),
+        "tasks_completed": int(task_stats["tasks_completed"] or 0),
+        "tasks_overdue": int(task_stats["tasks_overdue"] or 0),
+        "events_total": int(event_stats["events_total"] or 0),
+        "events_upcoming": int(event_stats["events_upcoming"] or 0),
     }

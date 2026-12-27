@@ -83,7 +83,7 @@ class ContractAddendum(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
             StatusChoices.SIGNED.value,
             StatusChoices.CANCELED.value,
         ],
-        StatusChoices.SIGNED.value: [StatusChoices.CANCELED.value],
+        StatusChoices.SIGNED.value: [],
         StatusChoices.CANCELED.value: [],
     }
 

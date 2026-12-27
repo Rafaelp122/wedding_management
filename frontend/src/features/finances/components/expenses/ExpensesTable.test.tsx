@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, userEvent, waitFor } from "@/test-utils";
+import { render, screen, userEvent, waitFor, within } from "@/test-utils";
 import { WeddingExpensesTable } from "@/features/finances/components/expenses/ExpensesTable";
 import { createMockExpense } from "@/test-data";
 
@@ -15,7 +15,7 @@ describe("WeddingExpensesTable", () => {
     );
 
     expect(
-      screen.getByText(/nenhuma despesa registrada/i),
+      screen.getByText(/nenhuma despesa encontrada/i),
     ).toBeInTheDocument();
   });
 
@@ -38,9 +38,10 @@ describe("WeddingExpensesTable", () => {
       />,
     );
 
-    expect(screen.getByText("Expense 1")).toBeInTheDocument();
-    expect(screen.getByText("Buffet")).toBeInTheDocument();
-    expect(screen.getByText("Quitada")).toBeInTheDocument();
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("Expense 1")).toBeInTheDocument();
+    expect(table.getByText("Buffet")).toBeInTheDocument();
+    expect(table.getByText("Quitada")).toBeInTheDocument();
   });
 
   it("triggers callbacks for actions", async () => {
@@ -59,23 +60,25 @@ describe("WeddingExpensesTable", () => {
       />,
     );
 
+    const table = within(screen.getByRole("table"));
+
     // Click expense name to trigger detail view
-    const nameBtn = screen.getByRole("button", { name: "Buffet Principal" });
+    const nameBtn = table.getByRole("button", { name: "Buffet Principal" });
     await user.click(nameBtn);
     expect(onDetailExpense).toHaveBeenCalledWith(expenses[0]);
 
     // Open dropdown menu
-    const menuBtn = screen.getByRole("button", { name: /ações da despesa/i });
+    const menuBtn = table.getByRole("button", { name: /ações da despesa/i });
     await user.click(menuBtn);
 
     // Click edit
-    const editBtn = screen.getByRole("menuitem", { name: "Editar" });
+    const editBtn = table.getByRole("menuitem", { name: "Editar" });
     await user.click(editBtn);
     expect(onEditExpense).toHaveBeenCalledWith(expenses[0]);
 
     // Open dropdown menu again to click delete
     await user.click(menuBtn);
-    const deleteBtn = screen.getByRole("menuitem", { name: "Excluir" });
+    const deleteBtn = table.getByRole("menuitem", { name: "Excluir" });
     await user.click(deleteBtn);
     expect(onDeleteExpense).toHaveBeenCalledWith(expenses[0]);
   });
@@ -93,7 +96,8 @@ describe("WeddingExpensesTable", () => {
       />,
     );
 
-    const nameBtn = screen.getByRole("button", { name: /despesa longa/i });
+    const table = within(screen.getByRole("table"));
+    const nameBtn = table.getByRole("button", { name: /despesa longa/i });
     await user.hover(nameBtn);
     await waitFor(() => {
       expect(screen.getByRole("tooltip", { name: expenses[0].name })).toBeInTheDocument();
@@ -113,7 +117,8 @@ describe("WeddingExpensesTable", () => {
       />,
     );
 
-    const actionsBtn = screen.getByRole("button", { name: /ações da despesa/i });
+    const table = within(screen.getByRole("table"));
+    const actionsBtn = table.getByRole("button", { name: /ações da despesa/i });
     await user.hover(actionsBtn);
     await waitFor(() => {
       expect(screen.getByRole("tooltip", { name: "Ações da despesa" })).toBeInTheDocument();

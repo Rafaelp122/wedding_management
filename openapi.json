@@ -2624,18 +2624,17 @@
           },
           {
             "in": "query",
-            "name": "parent_id",
+            "name": "search",
             "schema": {
               "anyOf": [
                 {
-                  "format": "uuid4",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Parent Id"
+              "title": "Search"
             },
             "required": false
           },
@@ -2754,6 +2753,95 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/contracts/summary/": {
+      "get": {
+        "operationId": "contracts_summary_get",
+        "summary": "Get Contracts Summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wedding Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "supplier_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "contract_type",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contract Type"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna métricas e contadores agregados de contratos do tenant ativo.",
+        "tags": [
+          "Contracts"
+        ],
         "security": [
           {
             "TenantJWTAuth": []
@@ -3683,6 +3771,65 @@
         ]
       }
     },
+    "/api/v1/contracts/{uuid}/download-url/": {
+      "get": {
+        "operationId": "contracts_download_url",
+        "summary": "Get Contract Download Url",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uuid",
+            "schema": {
+              "format": "uuid4",
+              "title": "Uuid",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDownloadUrlOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Gera URL pré-assinada (GET) para leitura segura do documento anexado.",
+        "tags": [
+          "Contracts"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/contracts/{uuid}/detach-file/": {
       "post": {
         "operationId": "contracts_detach_file",
@@ -3776,6 +3923,28 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -3784,11 +3953,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ContractAddendumOut"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/PagedContractAddendumOut"
                 }
               }
             }
@@ -4633,6 +4798,22 @@
           },
           {
             "in": "query",
+            "name": "procurement_status",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Procurement Status"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 100,
@@ -4666,7 +4847,7 @@
             }
           }
         },
-        "description": "Lista os itens e materiais logísticos gerados nas tabelas de aprovação.\nPermite filtrar por casamento, status de aquisição, busca textual, contrato, escopo e entrega.",
+        "description": "Lista os itens e materiais logísticos gerados nas tabelas de aprovação.\nPermite filtrar por casamento, aquisição, busca, contrato, escopo, entrega e cotação.",
         "tags": [
           "Logistics"
         ],
@@ -4746,6 +4927,62 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/logistics/items/summary/": {
+      "get": {
+        "operationId": "logistics_items_summary_get",
+        "summary": "Get Items Summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wedding Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna contadores agregados dos itens logísticos por dimensão.",
+        "tags": [
+          "Logistics"
+        ],
         "security": [
           {
             "TenantJWTAuth": []
@@ -5690,11 +5927,173 @@
         ]
       }
     },
+    "/api/v1/logistics/items/{uuid}/transition-procurement/": {
+      "post": {
+        "operationId": "logistics_items_transition_procurement",
+        "summary": "Transition Item Procurement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uuid",
+            "schema": {
+              "format": "uuid4",
+              "title": "Uuid",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Atualiza o status de cotação/contratação do item (A_COTAR, EM_NEGOCIACAO, CONTRATADO).",
+        "tags": [
+          "Logistics"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemProcurementTransitionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/finances/summary/": {
+      "get": {
+        "operationId": "finances_summary_read",
+        "summary": "Get Finances Summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wedding Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancesSummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.",
+        "tags": [
+          "Finances"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/finances/budgets/": {
       "get": {
         "operationId": "finances_budgets_list",
         "summary": "List Budgets",
         "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wedding Id"
+            },
+            "required": false
+          },
           {
             "in": "query",
             "name": "limit",
@@ -5991,7 +6390,7 @@
             }
           }
         },
-        "description": "Retorna o orçamento de um casamento específico (lazy-create).",
+        "description": "Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.",
         "tags": [
           "Finances"
         ],
@@ -6021,6 +6420,23 @@
                 }
               ],
               "title": "Wedding Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "budget_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Budget Id"
             },
             "required": false
           },
@@ -6376,6 +6792,87 @@
           },
           {
             "in": "query",
+            "name": "category_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "has_contract",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Contract"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "ordering",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordering"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 100,
@@ -6510,6 +7007,28 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -6518,11 +7037,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ContractLookupOut"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/PagedContractLookupOut"
                 }
               }
             }
@@ -6924,6 +7439,23 @@
           },
           {
             "in": "query",
+            "name": "category_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
               "anyOf": [
@@ -6984,6 +7516,48 @@
           },
           {
             "in": "query",
+            "name": "overdue_only",
+            "schema": {
+              "default": false,
+              "title": "Overdue Only",
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "ordering",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordering"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 100,
@@ -7017,7 +7591,7 @@
             }
           }
         },
-        "description": "Lista parcelas com filtros opcionais por casamento, despesa,\nstatus e período de vencimento.",
+        "description": "Lista parcelas com filtros opcionais por casamento, despesa, categoria,\nstatus, busca textual, ordenação e período de vencimento.",
         "tags": [
           "Finances"
         ],
@@ -7373,6 +7947,55 @@
         ]
       }
     },
+    "/api/v1/scheduler/planning-summary/": {
+      "get": {
+        "operationId": "scheduler_planning_summary_get",
+        "summary": "Get Planning Summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "format": "uuid4",
+              "title": "Wedding Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningSummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.",
+        "tags": [
+          "Scheduler"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/scheduler/events/": {
       "get": {
         "operationId": "scheduler_events_list",
@@ -7392,6 +8015,29 @@
                 }
               ],
               "title": "Wedding Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "event_type",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "reuniao",
+                    "pagamento",
+                    "visita",
+                    "degustacao",
+                    "outro"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
             },
             "required": false
           },
@@ -7496,7 +8142,7 @@
             }
           }
         },
-        "description": "Adiciona um novo evento ou tarefa ao cronograma.\n\nO Service realiza validações como:\n- Garantir que a data de término não seja anterior à data de início.\n- Validar os minutos para o disparo de lembretes (reminder).",
+        "description": "Adiciona um novo evento ao cronograma.\n\nQuando ``recurrence_rule`` é recorrente e ``recurrence_count > 1``,\nmaterializa as ocorrências subsequentes atomicamente e retorna o evento\nbase criado (HTTP 201).\n\nO Service realiza validações como:\n- Garantir que a data de término não seja anterior à data de início.\n- Bloquear criação manual de eventos de pagamento (BR-S01).\n- Bloquear conflito de horário sem ``force_overlap=True`` (BR-S03).",
         "tags": [
           "Scheduler"
         ],
@@ -7775,6 +8421,27 @@
           },
           {
             "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "overdue",
+                    "completed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 100,
@@ -7808,7 +8475,7 @@
             }
           }
         },
-        "description": "Lista tarefas e checklist.",
+        "description": "Lista tarefas e checklist com suporte a paginação e filtro por status.",
         "tags": [
           "Scheduler"
         ],
@@ -7896,6 +8563,53 @@
       }
     },
     "/api/v1/scheduler/tasks/{uuid}/": {
+      "get": {
+        "operationId": "scheduler_tasks_read",
+        "summary": "Get Task",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uuid",
+            "schema": {
+              "format": "uuid4",
+              "title": "Uuid",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna os detalhes de uma tarefa específica do checklist pelo UUID.",
+        "tags": [
+          "Scheduler"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      },
       "patch": {
         "operationId": "scheduler_tasks_update",
         "summary": "Update Task",
@@ -10488,6 +11202,18 @@
       "WeddingDashboardCategoryOut": {
         "description": "Resumo de gastos por categoria no orçamento do casamento.",
         "properties": {
+          "uuid": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -10521,6 +11247,18 @@
             "format": "uuid4",
             "title": "Uuid",
             "type": "string"
+          },
+          "expense_uuid": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Uuid"
           },
           "installment_number": {
             "title": "Installment Number",
@@ -10873,6 +11611,11 @@
             "title": "Wedding",
             "type": "string"
           },
+          "wedding_name": {
+            "default": "",
+            "title": "Wedding Name",
+            "type": "string"
+          },
           "contract_type": {
             "default": "SUPPLIER",
             "title": "Contract Type",
@@ -10996,6 +11739,12 @@
             "title": "Has Linked Expense",
             "type": "boolean"
           },
+          "total_paid": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Paid",
+            "type": "string"
+          },
           "progress_percent": {
             "default": 0,
             "title": "Progress Percent",
@@ -11023,18 +11772,6 @@
               }
             ],
             "title": "Expense Uuid"
-          },
-          "parent": {
-            "anyOf": [
-              {
-                "format": "uuid4",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parent"
           },
           "addendums_count": {
             "default": 0,
@@ -11065,6 +11802,12 @@
             "title": "Addendums Total",
             "type": "string"
           },
+          "addendums_pending_total": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Addendums Pending Total",
+            "type": "string"
+          },
           "effective_amount": {
             "default": "0.00",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -11093,11 +11836,6 @@
               }
             ],
             "title": "File Name"
-          },
-          "is_addendum": {
-            "default": false,
-            "title": "Is Addendum",
-            "type": "boolean"
           },
           "allowed_transitions": {
             "items": {
@@ -11251,18 +11989,6 @@
             ],
             "title": "Signed Date"
           },
-          "parent": {
-            "anyOf": [
-              {
-                "format": "uuid4",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parent"
-          },
           "pdf_file_key": {
             "anyOf": [
               {
@@ -11281,6 +12007,65 @@
           "total_amount"
         ],
         "title": "ContractIn",
+        "type": "object"
+      },
+      "ContractSummaryOut": {
+        "description": "Schema consolidado de métricas e contadores de contratos.",
+        "properties": {
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "draft": {
+            "default": 0,
+            "title": "Draft",
+            "type": "integer"
+          },
+          "pending": {
+            "default": 0,
+            "title": "Pending",
+            "type": "integer"
+          },
+          "signed": {
+            "default": 0,
+            "title": "Signed",
+            "type": "integer"
+          },
+          "canceled": {
+            "default": 0,
+            "title": "Canceled",
+            "type": "integer"
+          },
+          "supplier_count": {
+            "default": 0,
+            "title": "Supplier Count",
+            "type": "integer"
+          },
+          "planner_count": {
+            "default": 0,
+            "title": "Planner Count",
+            "type": "integer"
+          },
+          "effective_total": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Effective Total",
+            "type": "string"
+          },
+          "pending_addendums_total": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Pending Addendums Total",
+            "type": "string"
+          },
+          "expiring_soon": {
+            "default": 0,
+            "title": "Expiring Soon",
+            "type": "integer"
+          }
+        },
+        "title": "ContractSummaryOut",
         "type": "object"
       },
       "ContractDetailAggregateOut": {
@@ -11336,6 +12121,16 @@
               }
             ],
             "title": "Contract"
+          },
+          "contract_name": {
+            "default": "",
+            "title": "Contract Name",
+            "type": "string"
+          },
+          "supplier_name": {
+            "default": "",
+            "title": "Supplier Name",
+            "type": "string"
           },
           "name": {
             "title": "Name",
@@ -11499,21 +12294,15 @@
             "title": "Status"
           },
           "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
-          },
-          "parent": {
             "anyOf": [
               {
-                "format": "uuid4",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Parent"
+            "title": "Description"
           },
           "pdf_file_key": {
             "anyOf": [
@@ -11701,17 +12490,34 @@
             "title": "Description",
             "type": "string"
           },
-          "parent": {
+          "expiration_date": {
             "anyOf": [
               {
-                "format": "uuid4",
+                "format": "date",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Parent"
+            "title": "Expiration Date"
+          },
+          "alert_days_before": {
+            "default": 30,
+            "title": "Alert Days Before",
+            "type": "integer"
+          },
+          "signed_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Date"
           },
           "pdf_file_key": {
             "anyOf": [
@@ -11725,7 +12531,9 @@
             "title": "Pdf File Key"
           },
           "items": {
-            "items": {},
+            "items": {
+              "$ref": "#/components/schemas/ItemIn"
+            },
             "title": "Items",
             "type": "array"
           },
@@ -11789,6 +12597,82 @@
         "title": "ContractFullCreateIn",
         "type": "object"
       },
+      "ItemIn": {
+        "description": "Schema de entrada para criação de item de logística.",
+        "properties": {
+          "wedding": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wedding"
+          },
+          "contract": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "scope_status": {
+            "default": "INCLUDED",
+            "title": "Scope Status",
+            "type": "string"
+          },
+          "rejection_reason": {
+            "default": "",
+            "title": "Rejection Reason",
+            "type": "string"
+          },
+          "procurement_status": {
+            "default": "CONTRATADO",
+            "title": "Procurement Status",
+            "type": "string"
+          },
+          "delivery_status": {
+            "default": "PENDING",
+            "title": "Delivery Status",
+            "type": "string"
+          },
+          "acquisition_status": {
+            "default": "PENDING",
+            "title": "Acquisition Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ItemIn",
+        "type": "object"
+      },
       "ContractSignIn": {
         "description": "Schema de entrada para formalização de assinatura de contrato.",
         "properties": {
@@ -11832,6 +12716,46 @@
           "status"
         ],
         "title": "ContractStatusTransitionIn",
+        "type": "object"
+      },
+      "ContractDownloadUrlOut": {
+        "description": "Schema de saída com URL pré-assinada para leitura do anexo do contrato.",
+        "properties": {
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "download_url",
+          "file_name"
+        ],
+        "title": "ContractDownloadUrlOut",
+        "type": "object"
+      },
+      "PagedContractAddendumOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContractAddendumOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "count"
+        ],
+        "title": "PagedContractAddendumOut",
         "type": "object"
       },
       "ContractAddendumIn": {
@@ -11983,6 +12907,11 @@
             "title": "Notes",
             "type": "string"
           },
+          "contracts_count": {
+            "default": 0,
+            "title": "Contracts Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -12021,10 +12950,12 @@
             "type": "string"
           },
           "phone": {
+            "default": "",
             "title": "Phone",
             "type": "string"
           },
           "email": {
+            "default": "",
             "title": "Email",
             "type": "string"
           },
@@ -12062,9 +12993,7 @@
           }
         },
         "required": [
-          "name",
-          "phone",
-          "email"
+          "name"
         ],
         "title": "SupplierIn",
         "type": "object"
@@ -12209,80 +13138,76 @@
         "title": "PagedItemOut",
         "type": "object"
       },
-      "ItemIn": {
-        "description": "Schema de entrada para criação de item de logística.",
+      "ItemSummaryOut": {
+        "description": "Schema consolidado de contadores de itens logísticos por dimensão.",
         "properties": {
-          "wedding": {
-            "anyOf": [
-              {
-                "format": "uuid4",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Wedding"
-          },
-          "contract": {
-            "anyOf": [
-              {
-                "format": "uuid4",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Contract"
-          },
-          "name": {
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
-          },
-          "quantity": {
-            "default": 1,
-            "exclusiveMinimum": 0,
-            "title": "Quantity",
+          "total": {
+            "default": 0,
+            "title": "Total",
             "type": "integer"
           },
-          "scope_status": {
-            "default": "INCLUDED",
-            "title": "Scope Status",
-            "type": "string"
+          "scope_included": {
+            "default": 0,
+            "title": "Scope Included",
+            "type": "integer"
           },
-          "rejection_reason": {
-            "default": "",
-            "title": "Rejection Reason",
-            "type": "string"
+          "scope_desired": {
+            "default": 0,
+            "title": "Scope Desired",
+            "type": "integer"
           },
-          "procurement_status": {
-            "default": "CONTRATADO",
-            "title": "Procurement Status",
-            "type": "string"
+          "scope_discarded": {
+            "default": 0,
+            "title": "Scope Discarded",
+            "type": "integer"
           },
-          "delivery_status": {
-            "default": "PENDING",
-            "title": "Delivery Status",
-            "type": "string"
+          "acquisition_pending": {
+            "default": 0,
+            "title": "Acquisition Pending",
+            "type": "integer"
           },
-          "acquisition_status": {
-            "default": "PENDING",
-            "title": "Acquisition Status",
-            "type": "string"
+          "acquisition_in_progress": {
+            "default": 0,
+            "title": "Acquisition In Progress",
+            "type": "integer"
+          },
+          "acquisition_done": {
+            "default": 0,
+            "title": "Acquisition Done",
+            "type": "integer"
+          },
+          "delivery_pending": {
+            "default": 0,
+            "title": "Delivery Pending",
+            "type": "integer"
+          },
+          "delivery_delivered": {
+            "default": 0,
+            "title": "Delivery Delivered",
+            "type": "integer"
+          },
+          "delivery_returned": {
+            "default": 0,
+            "title": "Delivery Returned",
+            "type": "integer"
+          },
+          "procurement_a_cotar": {
+            "default": 0,
+            "title": "Procurement A Cotar",
+            "type": "integer"
+          },
+          "procurement_em_negociacao": {
+            "default": 0,
+            "title": "Procurement Em Negociacao",
+            "type": "integer"
+          },
+          "procurement_contratado": {
+            "default": 0,
+            "title": "Procurement Contratado",
+            "type": "integer"
           }
         },
-        "required": [
-          "name"
-        ],
-        "title": "ItemIn",
+        "title": "ItemSummaryOut",
         "type": "object"
       },
       "ItemPatchIn": {
@@ -12314,9 +13239,15 @@
             "title": "Name"
           },
           "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           },
           "quantity": {
             "anyOf": [
@@ -12418,6 +13349,96 @@
           "rejection_reason"
         ],
         "title": "ItemDiscardIn",
+        "type": "object"
+      },
+      "ItemProcurementTransitionIn": {
+        "description": "Schema de entrada para transição de status de cotação/contratação do item.",
+        "properties": {
+          "procurement_status": {
+            "minLength": 1,
+            "title": "Procurement Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "procurement_status"
+        ],
+        "title": "ItemProcurementTransitionIn",
+        "type": "object"
+      },
+      "FinancesSummaryOut": {
+        "description": "Resumo financeiro consolidado (casamento específico ou carteira do tenant).",
+        "properties": {
+          "total_estimated": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Estimated",
+            "type": "string"
+          },
+          "total_allocated": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Allocated",
+            "type": "string"
+          },
+          "unallocated_budget": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unallocated Budget",
+            "type": "string"
+          },
+          "total_committed": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Committed",
+            "type": "string"
+          },
+          "total_paid": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Paid",
+            "type": "string"
+          },
+          "total_pending": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Pending",
+            "type": "string"
+          },
+          "total_overdue": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Overdue",
+            "type": "string"
+          },
+          "overdue_count": {
+            "default": 0,
+            "title": "Overdue Count",
+            "type": "integer"
+          },
+          "upcoming_7d_count": {
+            "default": 0,
+            "title": "Upcoming 7D Count",
+            "type": "integer"
+          },
+          "upcoming_7d_amount": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Upcoming 7D Amount",
+            "type": "string"
+          },
+          "expenses_count": {
+            "default": 0,
+            "title": "Expenses Count",
+            "type": "integer"
+          },
+          "categories_count": {
+            "default": 0,
+            "title": "Categories Count",
+            "type": "integer"
+          }
+        },
+        "title": "FinancesSummaryOut",
         "type": "object"
       },
       "BudgetOut": {
@@ -12834,6 +13855,47 @@
             "title": "Paid Installments Count",
             "type": "integer"
           },
+          "overdue_installments_count": {
+            "default": 0,
+            "title": "Overdue Installments Count",
+            "type": "integer"
+          },
+          "next_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due Date"
+          },
+          "first_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Due Date"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
           "total_paid": {
             "default": "0.00",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -12946,6 +14008,7 @@
             "anyOf": [
               {
                 "exclusiveMinimum": 0,
+                "maximum": 24,
                 "type": "integer"
               },
               {
@@ -13007,6 +14070,27 @@
         "title": "ContractLookupOut",
         "type": "object"
       },
+      "PagedContractLookupOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContractLookupOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "count"
+        ],
+        "title": "PagedContractLookupOut",
+        "type": "object"
+      },
       "ExpensePatchIn": {
         "description": "Schema de entrada para atualização parcial de despesa.",
         "properties": {
@@ -13036,10 +14120,16 @@
             "title": "Name"
           },
           "description": {
-            "default": "",
-            "maxLength": 1000,
-            "title": "Description",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           },
           "estimated_amount": {
             "anyOf": [
@@ -13148,6 +14238,7 @@
         "properties": {
           "num_installments": {
             "exclusiveMinimum": 0,
+            "maximum": 24,
             "title": "Num Installments",
             "type": "integer"
           },
@@ -13233,6 +14324,28 @@
               }
             ],
             "title": "Notes"
+          },
+          "expense_name": {
+            "default": "",
+            "title": "Expense Name",
+            "type": "string"
+          },
+          "category_name": {
+            "default": "",
+            "title": "Category Name",
+            "type": "string"
+          },
+          "category_uuid": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Uuid"
           }
         },
         "required": [
@@ -13337,6 +14450,45 @@
           "is_timeline_compressed"
         ],
         "title": "TimelineCompressionOut",
+        "type": "object"
+      },
+      "PlanningSummaryOut": {
+        "description": "Resumo consolidado de tarefas e eventos para a aba de planejamento.",
+        "properties": {
+          "tasks_total": {
+            "title": "Tasks Total",
+            "type": "integer"
+          },
+          "tasks_pending": {
+            "title": "Tasks Pending",
+            "type": "integer"
+          },
+          "tasks_completed": {
+            "title": "Tasks Completed",
+            "type": "integer"
+          },
+          "tasks_overdue": {
+            "title": "Tasks Overdue",
+            "type": "integer"
+          },
+          "events_total": {
+            "title": "Events Total",
+            "type": "integer"
+          },
+          "events_upcoming": {
+            "title": "Events Upcoming",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tasks_total",
+          "tasks_pending",
+          "tasks_completed",
+          "tasks_overdue",
+          "events_total",
+          "events_upcoming"
+        ],
+        "title": "PlanningSummaryOut",
         "type": "object"
       },
       "EventOut": {
@@ -13521,6 +14673,13 @@
             ],
             "default": "none",
             "title": "Recurrence Rule"
+          },
+          "recurrence_count": {
+            "default": 1,
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Recurrence Count",
+            "type": "integer"
           },
           "reminder_enabled": {
             "default": false,

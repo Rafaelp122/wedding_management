@@ -24,11 +24,12 @@ export const ContractsListQueryParams = zod.object({
   "contract_type": zod.union([zod.string(),zod.null()]).optional(),
   "supplier_id": zod.union([zod.string(),zod.null()]).optional(),
   "client_id": zod.union([zod.string(),zod.null()]).optional(),
-  "parent_id": zod.union([zod.string(),zod.null()]).optional(),
+  "search": zod.union([zod.string(),zod.null()]).optional(),
   "limit": zod.int().min(1).default(contractsListQueryLimitDefault),
   "offset": zod.int().min(contractsListQueryOffsetMin).default(contractsListQueryOffsetDefault)
 })
 
+export const contractsListResponseItemsItemWeddingNameDefault = ``;
 export const contractsListResponseItemsItemContractTypeDefault = `SUPPLIER`;
 export const contractsListResponseItemsItemNameDefault = ``;
 export const contractsListResponseItemsItemTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -39,6 +40,8 @@ export const contractsListResponseItemsItemSupplierPhoneDefault = ``;
 export const contractsListResponseItemsItemSupplierEmailDefault = ``;
 export const contractsListResponseItemsItemClientNameDefault = ``;
 export const contractsListResponseItemsItemHasLinkedExpenseDefault = false;
+export const contractsListResponseItemsItemTotalPaidDefault = `0.00`;
+export const contractsListResponseItemsItemTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsListResponseItemsItemProgressPercentDefault = 0;
 export const contractsListResponseItemsItemAddendumsCountDefault = 0;
 export const contractsListResponseItemsItemAddendumsTotalAmountDefault = `0.00`;
@@ -49,17 +52,19 @@ export const contractsListResponseItemsItemBaseAmountDefault = `0.00`;
 export const contractsListResponseItemsItemBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsListResponseItemsItemAddendumsTotalDefault = `0.00`;
 export const contractsListResponseItemsItemAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsListResponseItemsItemAddendumsPendingTotalDefault = `0.00`;
+export const contractsListResponseItemsItemAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsListResponseItemsItemEffectiveAmountDefault = `0.00`;
 export const contractsListResponseItemsItemEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsListResponseItemsItemAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsListResponseItemsItemAddendumsItemHasFileDefault = false;
 export const contractsListResponseItemsItemHasFileDefault = false;
-export const contractsListResponseItemsItemIsAddendumDefault = false;
 
 export const ContractsListResponse = zod.object({
   "items": zod.array(zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsListResponseItemsItemWeddingNameDefault),
   "contract_type": zod.string().default(contractsListResponseItemsItemContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -78,15 +83,16 @@ export const ContractsListResponse = zod.object({
   "supplier_email": zod.string().default(contractsListResponseItemsItemSupplierEmailDefault),
   "client_name": zod.string().default(contractsListResponseItemsItemClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsListResponseItemsItemHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsListResponseItemsItemTotalPaidRegExp).default(contractsListResponseItemsItemTotalPaidDefault),
   "progress_percent": zod.int().default(contractsListResponseItemsItemProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsListResponseItemsItemAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsListResponseItemsItemAddendumsTotalAmountRegExp).default(contractsListResponseItemsItemAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsListResponseItemsItemTotalAmountWithAddendumsRegExp).default(contractsListResponseItemsItemTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsListResponseItemsItemBaseAmountRegExp).default(contractsListResponseItemsItemBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsListResponseItemsItemAddendumsTotalRegExp).default(contractsListResponseItemsItemAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsListResponseItemsItemAddendumsPendingTotalRegExp).default(contractsListResponseItemsItemAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsListResponseItemsItemEffectiveAmountRegExp).default(contractsListResponseItemsItemEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -102,7 +108,6 @@ export const ContractsListResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsListResponseItemsItemHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsListResponseItemsItemIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')),
   "count": zod.int()
@@ -138,10 +143,10 @@ export const ContractsCreateBody = zod.object({
   "expiration_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "alert_days_before": zod.int().default(contractsCreateBodyAlertDaysBeforeDefault),
   "signed_date": zod.union([zod.iso.date(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "pdf_file_key": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de entrada para criação de contrato.')
 
+export const contractsCreateResponseWeddingNameDefault = ``;
 export const contractsCreateResponseContractTypeDefault = `SUPPLIER`;
 export const contractsCreateResponseNameDefault = ``;
 export const contractsCreateResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -152,6 +157,8 @@ export const contractsCreateResponseSupplierPhoneDefault = ``;
 export const contractsCreateResponseSupplierEmailDefault = ``;
 export const contractsCreateResponseClientNameDefault = ``;
 export const contractsCreateResponseHasLinkedExpenseDefault = false;
+export const contractsCreateResponseTotalPaidDefault = `0.00`;
+export const contractsCreateResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateResponseProgressPercentDefault = 0;
 export const contractsCreateResponseAddendumsCountDefault = 0;
 export const contractsCreateResponseAddendumsTotalAmountDefault = `0.00`;
@@ -162,16 +169,18 @@ export const contractsCreateResponseBaseAmountDefault = `0.00`;
 export const contractsCreateResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateResponseAddendumsTotalDefault = `0.00`;
 export const contractsCreateResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsCreateResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsCreateResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateResponseEffectiveAmountDefault = `0.00`;
 export const contractsCreateResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateResponseAddendumsItemHasFileDefault = false;
 export const contractsCreateResponseHasFileDefault = false;
-export const contractsCreateResponseIsAddendumDefault = false;
 
 export const ContractsCreateResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsCreateResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsCreateResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -190,15 +199,16 @@ export const ContractsCreateResponse = zod.object({
   "supplier_email": zod.string().default(contractsCreateResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsCreateResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsCreateResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsCreateResponseTotalPaidRegExp).default(contractsCreateResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsCreateResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsCreateResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsCreateResponseAddendumsTotalAmountRegExp).default(contractsCreateResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsCreateResponseTotalAmountWithAddendumsRegExp).default(contractsCreateResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsCreateResponseBaseAmountRegExp).default(contractsCreateResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsCreateResponseAddendumsTotalRegExp).default(contractsCreateResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsCreateResponseAddendumsPendingTotalRegExp).default(contractsCreateResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsCreateResponseEffectiveAmountRegExp).default(contractsCreateResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -214,9 +224,44 @@ export const ContractsCreateResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsCreateResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsCreateResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
+
+/**
+ * Retorna métricas e contadores agregados de contratos do tenant ativo.
+ * @summary Get Contracts Summary
+ */
+export const ContractsSummaryGetQueryParams = zod.object({
+  "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier_id": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_type": zod.union([zod.string(),zod.null()]).optional()
+})
+
+export const contractsSummaryGetResponseTotalDefault = 0;
+export const contractsSummaryGetResponseDraftDefault = 0;
+export const contractsSummaryGetResponsePendingDefault = 0;
+export const contractsSummaryGetResponseSignedDefault = 0;
+export const contractsSummaryGetResponseCanceledDefault = 0;
+export const contractsSummaryGetResponseSupplierCountDefault = 0;
+export const contractsSummaryGetResponsePlannerCountDefault = 0;
+export const contractsSummaryGetResponseEffectiveTotalDefault = `0.00`;
+export const contractsSummaryGetResponseEffectiveTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsSummaryGetResponsePendingAddendumsTotalDefault = `0.00`;
+export const contractsSummaryGetResponsePendingAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsSummaryGetResponseExpiringSoonDefault = 0;
+
+export const ContractsSummaryGetResponse = zod.object({
+  "total": zod.int().default(contractsSummaryGetResponseTotalDefault),
+  "draft": zod.int().default(contractsSummaryGetResponseDraftDefault),
+  "pending": zod.int().default(contractsSummaryGetResponsePendingDefault),
+  "signed": zod.int().default(contractsSummaryGetResponseSignedDefault),
+  "canceled": zod.int().default(contractsSummaryGetResponseCanceledDefault),
+  "supplier_count": zod.int().default(contractsSummaryGetResponseSupplierCountDefault),
+  "planner_count": zod.int().default(contractsSummaryGetResponsePlannerCountDefault),
+  "effective_total": zod.string().regex(contractsSummaryGetResponseEffectiveTotalRegExp).default(contractsSummaryGetResponseEffectiveTotalDefault),
+  "pending_addendums_total": zod.string().regex(contractsSummaryGetResponsePendingAddendumsTotalRegExp).default(contractsSummaryGetResponsePendingAddendumsTotalDefault),
+  "expiring_soon": zod.int().default(contractsSummaryGetResponseExpiringSoonDefault)
+}).describe('Schema consolidado de métricas e contadores de contratos.')
 
 /**
  * Exibe cláusulas, itens e termos aditivos agregados de um contrato.
@@ -226,6 +271,7 @@ export const ContractsDetailsReadParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsDetailsReadResponseContractWeddingNameDefault = ``;
 export const contractsDetailsReadResponseContractContractTypeDefault = `SUPPLIER`;
 export const contractsDetailsReadResponseContractNameDefault = ``;
 export const contractsDetailsReadResponseContractTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -236,6 +282,8 @@ export const contractsDetailsReadResponseContractSupplierPhoneDefault = ``;
 export const contractsDetailsReadResponseContractSupplierEmailDefault = ``;
 export const contractsDetailsReadResponseContractClientNameDefault = ``;
 export const contractsDetailsReadResponseContractHasLinkedExpenseDefault = false;
+export const contractsDetailsReadResponseContractTotalPaidDefault = `0.00`;
+export const contractsDetailsReadResponseContractTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetailsReadResponseContractProgressPercentDefault = 0;
 export const contractsDetailsReadResponseContractAddendumsCountDefault = 0;
 export const contractsDetailsReadResponseContractAddendumsTotalAmountDefault = `0.00`;
@@ -246,12 +294,15 @@ export const contractsDetailsReadResponseContractBaseAmountDefault = `0.00`;
 export const contractsDetailsReadResponseContractBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetailsReadResponseContractAddendumsTotalDefault = `0.00`;
 export const contractsDetailsReadResponseContractAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsDetailsReadResponseContractAddendumsPendingTotalDefault = `0.00`;
+export const contractsDetailsReadResponseContractAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetailsReadResponseContractEffectiveAmountDefault = `0.00`;
 export const contractsDetailsReadResponseContractEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetailsReadResponseContractAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetailsReadResponseContractAddendumsItemHasFileDefault = false;
 export const contractsDetailsReadResponseContractHasFileDefault = false;
-export const contractsDetailsReadResponseContractIsAddendumDefault = false;
+export const contractsDetailsReadResponseItemsItemContractNameDefault = ``;
+export const contractsDetailsReadResponseItemsItemSupplierNameDefault = ``;
 export const contractsDetailsReadResponseItemsItemScopeStatusDefault = `INCLUDED`;
 export const contractsDetailsReadResponseItemsItemRejectionReasonDefault = ``;
 export const contractsDetailsReadResponseItemsItemProcurementStatusDefault = `CONTRATADO`;
@@ -263,6 +314,7 @@ export const ContractsDetailsReadResponse = zod.object({
   "contract": zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsDetailsReadResponseContractWeddingNameDefault),
   "contract_type": zod.string().default(contractsDetailsReadResponseContractContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -281,15 +333,16 @@ export const ContractsDetailsReadResponse = zod.object({
   "supplier_email": zod.string().default(contractsDetailsReadResponseContractSupplierEmailDefault),
   "client_name": zod.string().default(contractsDetailsReadResponseContractClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsDetailsReadResponseContractHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsDetailsReadResponseContractTotalPaidRegExp).default(contractsDetailsReadResponseContractTotalPaidDefault),
   "progress_percent": zod.int().default(contractsDetailsReadResponseContractProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsDetailsReadResponseContractAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsDetailsReadResponseContractAddendumsTotalAmountRegExp).default(contractsDetailsReadResponseContractAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsDetailsReadResponseContractTotalAmountWithAddendumsRegExp).default(contractsDetailsReadResponseContractTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsDetailsReadResponseContractBaseAmountRegExp).default(contractsDetailsReadResponseContractBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsDetailsReadResponseContractAddendumsTotalRegExp).default(contractsDetailsReadResponseContractAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsDetailsReadResponseContractAddendumsPendingTotalRegExp).default(contractsDetailsReadResponseContractAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsDetailsReadResponseContractEffectiveAmountRegExp).default(contractsDetailsReadResponseContractEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -305,13 +358,14 @@ export const ContractsDetailsReadResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsDetailsReadResponseContractHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsDetailsReadResponseContractIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.'),
   "items": zod.array(zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(contractsDetailsReadResponseItemsItemContractNameDefault),
+  "supplier_name": zod.string().default(contractsDetailsReadResponseItemsItemSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -345,6 +399,7 @@ export const ContractsReadParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsReadResponseWeddingNameDefault = ``;
 export const contractsReadResponseContractTypeDefault = `SUPPLIER`;
 export const contractsReadResponseNameDefault = ``;
 export const contractsReadResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -355,6 +410,8 @@ export const contractsReadResponseSupplierPhoneDefault = ``;
 export const contractsReadResponseSupplierEmailDefault = ``;
 export const contractsReadResponseClientNameDefault = ``;
 export const contractsReadResponseHasLinkedExpenseDefault = false;
+export const contractsReadResponseTotalPaidDefault = `0.00`;
+export const contractsReadResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsReadResponseProgressPercentDefault = 0;
 export const contractsReadResponseAddendumsCountDefault = 0;
 export const contractsReadResponseAddendumsTotalAmountDefault = `0.00`;
@@ -365,16 +422,18 @@ export const contractsReadResponseBaseAmountDefault = `0.00`;
 export const contractsReadResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsReadResponseAddendumsTotalDefault = `0.00`;
 export const contractsReadResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsReadResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsReadResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsReadResponseEffectiveAmountDefault = `0.00`;
 export const contractsReadResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsReadResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsReadResponseAddendumsItemHasFileDefault = false;
 export const contractsReadResponseHasFileDefault = false;
-export const contractsReadResponseIsAddendumDefault = false;
 
 export const ContractsReadResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsReadResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsReadResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -393,15 +452,16 @@ export const ContractsReadResponse = zod.object({
   "supplier_email": zod.string().default(contractsReadResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsReadResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsReadResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsReadResponseTotalPaidRegExp).default(contractsReadResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsReadResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsReadResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsReadResponseAddendumsTotalAmountRegExp).default(contractsReadResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsReadResponseTotalAmountWithAddendumsRegExp).default(contractsReadResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsReadResponseBaseAmountRegExp).default(contractsReadResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsReadResponseAddendumsTotalRegExp).default(contractsReadResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsReadResponseAddendumsPendingTotalRegExp).default(contractsReadResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsReadResponseEffectiveAmountRegExp).default(contractsReadResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -417,7 +477,6 @@ export const ContractsReadResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsReadResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsReadResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -435,7 +494,7 @@ export const contractsUpdateBodyTotalAmountOneMin = 0;
 
 export const contractsUpdateBodyTotalAmountTwoRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 
-export const contractsUpdateBodyDescriptionDefault = ``;
+
 
 export const ContractsUpdateBody = zod.object({
   "contract_type": zod.union([zod.string(),zod.null()]).optional(),
@@ -446,14 +505,14 @@ export const ContractsUpdateBody = zod.object({
   "total_amount": zod.union([zod.number().min(contractsUpdateBodyTotalAmountOneMin),zod.string().regex(contractsUpdateBodyTotalAmountTwoRegExp),zod.null()]).optional(),
   "installments_count": zod.union([zod.int().min(1),zod.null()]).optional(),
   "status": zod.union([zod.string(),zod.null()]).optional(),
-  "description": zod.string().default(contractsUpdateBodyDescriptionDefault),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
+  "description": zod.union([zod.string(),zod.null()]).optional(),
   "pdf_file_key": zod.union([zod.string(),zod.null()]).optional(),
   "expiration_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "signed_date": zod.union([zod.iso.date(),zod.null()]).optional()
 }).describe('Schema de entrada para atualização parcial de contrato.')
 
+export const contractsUpdateResponseWeddingNameDefault = ``;
 export const contractsUpdateResponseContractTypeDefault = `SUPPLIER`;
 export const contractsUpdateResponseNameDefault = ``;
 export const contractsUpdateResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -464,6 +523,8 @@ export const contractsUpdateResponseSupplierPhoneDefault = ``;
 export const contractsUpdateResponseSupplierEmailDefault = ``;
 export const contractsUpdateResponseClientNameDefault = ``;
 export const contractsUpdateResponseHasLinkedExpenseDefault = false;
+export const contractsUpdateResponseTotalPaidDefault = `0.00`;
+export const contractsUpdateResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUpdateResponseProgressPercentDefault = 0;
 export const contractsUpdateResponseAddendumsCountDefault = 0;
 export const contractsUpdateResponseAddendumsTotalAmountDefault = `0.00`;
@@ -474,16 +535,18 @@ export const contractsUpdateResponseBaseAmountDefault = `0.00`;
 export const contractsUpdateResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUpdateResponseAddendumsTotalDefault = `0.00`;
 export const contractsUpdateResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsUpdateResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsUpdateResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUpdateResponseEffectiveAmountDefault = `0.00`;
 export const contractsUpdateResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUpdateResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUpdateResponseAddendumsItemHasFileDefault = false;
 export const contractsUpdateResponseHasFileDefault = false;
-export const contractsUpdateResponseIsAddendumDefault = false;
 
 export const ContractsUpdateResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsUpdateResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsUpdateResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -502,15 +565,16 @@ export const ContractsUpdateResponse = zod.object({
   "supplier_email": zod.string().default(contractsUpdateResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsUpdateResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsUpdateResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsUpdateResponseTotalPaidRegExp).default(contractsUpdateResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsUpdateResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsUpdateResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsUpdateResponseAddendumsTotalAmountRegExp).default(contractsUpdateResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsUpdateResponseTotalAmountWithAddendumsRegExp).default(contractsUpdateResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsUpdateResponseBaseAmountRegExp).default(contractsUpdateResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsUpdateResponseAddendumsTotalRegExp).default(contractsUpdateResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsUpdateResponseAddendumsPendingTotalRegExp).default(contractsUpdateResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsUpdateResponseEffectiveAmountRegExp).default(contractsUpdateResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -526,7 +590,6 @@ export const ContractsUpdateResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsUpdateResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsUpdateResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -566,6 +629,7 @@ export const ContractsUploadFileBody = zod.object({
   "pdf_file_key": zod.string()
 }).describe('Schema de entrada para associar a chave do arquivo enviado.')
 
+export const contractsUploadFileResponseWeddingNameDefault = ``;
 export const contractsUploadFileResponseContractTypeDefault = `SUPPLIER`;
 export const contractsUploadFileResponseNameDefault = ``;
 export const contractsUploadFileResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -576,6 +640,8 @@ export const contractsUploadFileResponseSupplierPhoneDefault = ``;
 export const contractsUploadFileResponseSupplierEmailDefault = ``;
 export const contractsUploadFileResponseClientNameDefault = ``;
 export const contractsUploadFileResponseHasLinkedExpenseDefault = false;
+export const contractsUploadFileResponseTotalPaidDefault = `0.00`;
+export const contractsUploadFileResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUploadFileResponseProgressPercentDefault = 0;
 export const contractsUploadFileResponseAddendumsCountDefault = 0;
 export const contractsUploadFileResponseAddendumsTotalAmountDefault = `0.00`;
@@ -586,16 +652,18 @@ export const contractsUploadFileResponseBaseAmountDefault = `0.00`;
 export const contractsUploadFileResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUploadFileResponseAddendumsTotalDefault = `0.00`;
 export const contractsUploadFileResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsUploadFileResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsUploadFileResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUploadFileResponseEffectiveAmountDefault = `0.00`;
 export const contractsUploadFileResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUploadFileResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsUploadFileResponseAddendumsItemHasFileDefault = false;
 export const contractsUploadFileResponseHasFileDefault = false;
-export const contractsUploadFileResponseIsAddendumDefault = false;
 
 export const ContractsUploadFileResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsUploadFileResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsUploadFileResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -614,15 +682,16 @@ export const ContractsUploadFileResponse = zod.object({
   "supplier_email": zod.string().default(contractsUploadFileResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsUploadFileResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsUploadFileResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsUploadFileResponseTotalPaidRegExp).default(contractsUploadFileResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsUploadFileResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsUploadFileResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsUploadFileResponseAddendumsTotalAmountRegExp).default(contractsUploadFileResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsUploadFileResponseTotalAmountWithAddendumsRegExp).default(contractsUploadFileResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsUploadFileResponseBaseAmountRegExp).default(contractsUploadFileResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsUploadFileResponseAddendumsTotalRegExp).default(contractsUploadFileResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsUploadFileResponseAddendumsPendingTotalRegExp).default(contractsUploadFileResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsUploadFileResponseEffectiveAmountRegExp).default(contractsUploadFileResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -638,7 +707,6 @@ export const ContractsUploadFileResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsUploadFileResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsUploadFileResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -656,6 +724,18 @@ export const contractsCreateFullBodyInstallmentsCountDefault = 1;
 
 export const contractsCreateFullBodyStatusDefault = `DRAFT`;
 export const contractsCreateFullBodyDescriptionDefault = ``;
+export const contractsCreateFullBodyAlertDaysBeforeDefault = 30;
+export const contractsCreateFullBodyItemsItemNameMax = 255;
+
+export const contractsCreateFullBodyItemsItemDescriptionDefault = ``;
+export const contractsCreateFullBodyItemsItemQuantityDefault = 1;
+export const contractsCreateFullBodyItemsItemQuantityExclusiveMin = 0;
+
+export const contractsCreateFullBodyItemsItemScopeStatusDefault = `INCLUDED`;
+export const contractsCreateFullBodyItemsItemRejectionReasonDefault = ``;
+export const contractsCreateFullBodyItemsItemProcurementStatusDefault = `CONTRATADO`;
+export const contractsCreateFullBodyItemsItemDeliveryStatusDefault = `PENDING`;
+export const contractsCreateFullBodyItemsItemAcquisitionStatusDefault = `PENDING`;
 export const contractsCreateFullBodyCreateExpenseDefault = false;
 
 export const ContractsCreateFullBody = zod.object({
@@ -669,9 +749,22 @@ export const ContractsCreateFullBody = zod.object({
   "installments_count": zod.int().min(1).default(contractsCreateFullBodyInstallmentsCountDefault),
   "status": zod.string().default(contractsCreateFullBodyStatusDefault),
   "description": zod.string().default(contractsCreateFullBodyDescriptionDefault),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
+  "expiration_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "alert_days_before": zod.int().default(contractsCreateFullBodyAlertDaysBeforeDefault),
+  "signed_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "pdf_file_key": zod.union([zod.string(),zod.null()]).optional(),
-  "items": zod.array(zod.unknown()).optional(),
+  "items": zod.array(zod.object({
+  "wedding": zod.union([zod.string(),zod.null()]).optional(),
+  "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "name": zod.string().min(1).max(contractsCreateFullBodyItemsItemNameMax),
+  "description": zod.string().default(contractsCreateFullBodyItemsItemDescriptionDefault),
+  "quantity": zod.int().gt(contractsCreateFullBodyItemsItemQuantityExclusiveMin).default(contractsCreateFullBodyItemsItemQuantityDefault),
+  "scope_status": zod.string().default(contractsCreateFullBodyItemsItemScopeStatusDefault),
+  "rejection_reason": zod.string().default(contractsCreateFullBodyItemsItemRejectionReasonDefault),
+  "procurement_status": zod.string().default(contractsCreateFullBodyItemsItemProcurementStatusDefault),
+  "delivery_status": zod.string().default(contractsCreateFullBodyItemsItemDeliveryStatusDefault),
+  "acquisition_status": zod.string().default(contractsCreateFullBodyItemsItemAcquisitionStatusDefault)
+}).describe('Schema de entrada para criação de item de logística.')).optional(),
   "items_data": zod.union([zod.string(),zod.null()]).optional(),
   "create_expense": zod.boolean().default(contractsCreateFullBodyCreateExpenseDefault),
   "expense_category": zod.union([zod.string(),zod.null()]).optional(),
@@ -679,6 +772,7 @@ export const ContractsCreateFullBody = zod.object({
   "expense_first_due_date": zod.union([zod.iso.date(),zod.null()]).optional()
 }).describe('Schema de entrada para criação de contrato com itens e despesa opcional.')
 
+export const contractsCreateFullResponseWeddingNameDefault = ``;
 export const contractsCreateFullResponseContractTypeDefault = `SUPPLIER`;
 export const contractsCreateFullResponseNameDefault = ``;
 export const contractsCreateFullResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -689,6 +783,8 @@ export const contractsCreateFullResponseSupplierPhoneDefault = ``;
 export const contractsCreateFullResponseSupplierEmailDefault = ``;
 export const contractsCreateFullResponseClientNameDefault = ``;
 export const contractsCreateFullResponseHasLinkedExpenseDefault = false;
+export const contractsCreateFullResponseTotalPaidDefault = `0.00`;
+export const contractsCreateFullResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateFullResponseProgressPercentDefault = 0;
 export const contractsCreateFullResponseAddendumsCountDefault = 0;
 export const contractsCreateFullResponseAddendumsTotalAmountDefault = `0.00`;
@@ -699,16 +795,18 @@ export const contractsCreateFullResponseBaseAmountDefault = `0.00`;
 export const contractsCreateFullResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateFullResponseAddendumsTotalDefault = `0.00`;
 export const contractsCreateFullResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsCreateFullResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsCreateFullResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateFullResponseEffectiveAmountDefault = `0.00`;
 export const contractsCreateFullResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateFullResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateFullResponseAddendumsItemHasFileDefault = false;
 export const contractsCreateFullResponseHasFileDefault = false;
-export const contractsCreateFullResponseIsAddendumDefault = false;
 
 export const ContractsCreateFullResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsCreateFullResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsCreateFullResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -727,15 +825,16 @@ export const ContractsCreateFullResponse = zod.object({
   "supplier_email": zod.string().default(contractsCreateFullResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsCreateFullResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsCreateFullResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsCreateFullResponseTotalPaidRegExp).default(contractsCreateFullResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsCreateFullResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsCreateFullResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsCreateFullResponseAddendumsTotalAmountRegExp).default(contractsCreateFullResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsCreateFullResponseTotalAmountWithAddendumsRegExp).default(contractsCreateFullResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsCreateFullResponseBaseAmountRegExp).default(contractsCreateFullResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsCreateFullResponseAddendumsTotalRegExp).default(contractsCreateFullResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsCreateFullResponseAddendumsPendingTotalRegExp).default(contractsCreateFullResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsCreateFullResponseEffectiveAmountRegExp).default(contractsCreateFullResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -751,7 +850,6 @@ export const ContractsCreateFullResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsCreateFullResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsCreateFullResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -768,6 +866,7 @@ export const ContractsSignBody = zod.union([zod.object({
   "pdf_file_key": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de entrada para formalização de assinatura de contrato.'),zod.null()])
 
+export const contractsSignResponseWeddingNameDefault = ``;
 export const contractsSignResponseContractTypeDefault = `SUPPLIER`;
 export const contractsSignResponseNameDefault = ``;
 export const contractsSignResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -778,6 +877,8 @@ export const contractsSignResponseSupplierPhoneDefault = ``;
 export const contractsSignResponseSupplierEmailDefault = ``;
 export const contractsSignResponseClientNameDefault = ``;
 export const contractsSignResponseHasLinkedExpenseDefault = false;
+export const contractsSignResponseTotalPaidDefault = `0.00`;
+export const contractsSignResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSignResponseProgressPercentDefault = 0;
 export const contractsSignResponseAddendumsCountDefault = 0;
 export const contractsSignResponseAddendumsTotalAmountDefault = `0.00`;
@@ -788,16 +889,18 @@ export const contractsSignResponseBaseAmountDefault = `0.00`;
 export const contractsSignResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSignResponseAddendumsTotalDefault = `0.00`;
 export const contractsSignResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsSignResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsSignResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSignResponseEffectiveAmountDefault = `0.00`;
 export const contractsSignResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSignResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSignResponseAddendumsItemHasFileDefault = false;
 export const contractsSignResponseHasFileDefault = false;
-export const contractsSignResponseIsAddendumDefault = false;
 
 export const ContractsSignResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsSignResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsSignResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -816,15 +919,16 @@ export const ContractsSignResponse = zod.object({
   "supplier_email": zod.string().default(contractsSignResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsSignResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsSignResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsSignResponseTotalPaidRegExp).default(contractsSignResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsSignResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsSignResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsSignResponseAddendumsTotalAmountRegExp).default(contractsSignResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsSignResponseTotalAmountWithAddendumsRegExp).default(contractsSignResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsSignResponseBaseAmountRegExp).default(contractsSignResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsSignResponseAddendumsTotalRegExp).default(contractsSignResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsSignResponseAddendumsPendingTotalRegExp).default(contractsSignResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsSignResponseEffectiveAmountRegExp).default(contractsSignResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -840,7 +944,6 @@ export const ContractsSignResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsSignResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsSignResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -859,6 +962,7 @@ export const ContractsStatusTransitionBody = zod.object({
   "status": zod.string().min(1)
 }).describe('Schema de entrada para transição de status de contrato.')
 
+export const contractsStatusTransitionResponseWeddingNameDefault = ``;
 export const contractsStatusTransitionResponseContractTypeDefault = `SUPPLIER`;
 export const contractsStatusTransitionResponseNameDefault = ``;
 export const contractsStatusTransitionResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -869,6 +973,8 @@ export const contractsStatusTransitionResponseSupplierPhoneDefault = ``;
 export const contractsStatusTransitionResponseSupplierEmailDefault = ``;
 export const contractsStatusTransitionResponseClientNameDefault = ``;
 export const contractsStatusTransitionResponseHasLinkedExpenseDefault = false;
+export const contractsStatusTransitionResponseTotalPaidDefault = `0.00`;
+export const contractsStatusTransitionResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsStatusTransitionResponseProgressPercentDefault = 0;
 export const contractsStatusTransitionResponseAddendumsCountDefault = 0;
 export const contractsStatusTransitionResponseAddendumsTotalAmountDefault = `0.00`;
@@ -879,16 +985,18 @@ export const contractsStatusTransitionResponseBaseAmountDefault = `0.00`;
 export const contractsStatusTransitionResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsStatusTransitionResponseAddendumsTotalDefault = `0.00`;
 export const contractsStatusTransitionResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsStatusTransitionResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsStatusTransitionResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsStatusTransitionResponseEffectiveAmountDefault = `0.00`;
 export const contractsStatusTransitionResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsStatusTransitionResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsStatusTransitionResponseAddendumsItemHasFileDefault = false;
 export const contractsStatusTransitionResponseHasFileDefault = false;
-export const contractsStatusTransitionResponseIsAddendumDefault = false;
 
 export const ContractsStatusTransitionResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsStatusTransitionResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsStatusTransitionResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -907,15 +1015,16 @@ export const ContractsStatusTransitionResponse = zod.object({
   "supplier_email": zod.string().default(contractsStatusTransitionResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsStatusTransitionResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsStatusTransitionResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsStatusTransitionResponseTotalPaidRegExp).default(contractsStatusTransitionResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsStatusTransitionResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsStatusTransitionResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsStatusTransitionResponseAddendumsTotalAmountRegExp).default(contractsStatusTransitionResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsStatusTransitionResponseTotalAmountWithAddendumsRegExp).default(contractsStatusTransitionResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsStatusTransitionResponseBaseAmountRegExp).default(contractsStatusTransitionResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsStatusTransitionResponseAddendumsTotalRegExp).default(contractsStatusTransitionResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsStatusTransitionResponseAddendumsPendingTotalRegExp).default(contractsStatusTransitionResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsStatusTransitionResponseEffectiveAmountRegExp).default(contractsStatusTransitionResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -931,7 +1040,6 @@ export const ContractsStatusTransitionResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsStatusTransitionResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsStatusTransitionResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -943,6 +1051,7 @@ export const ContractsSendToPendingParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsSendToPendingResponseWeddingNameDefault = ``;
 export const contractsSendToPendingResponseContractTypeDefault = `SUPPLIER`;
 export const contractsSendToPendingResponseNameDefault = ``;
 export const contractsSendToPendingResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -953,6 +1062,8 @@ export const contractsSendToPendingResponseSupplierPhoneDefault = ``;
 export const contractsSendToPendingResponseSupplierEmailDefault = ``;
 export const contractsSendToPendingResponseClientNameDefault = ``;
 export const contractsSendToPendingResponseHasLinkedExpenseDefault = false;
+export const contractsSendToPendingResponseTotalPaidDefault = `0.00`;
+export const contractsSendToPendingResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSendToPendingResponseProgressPercentDefault = 0;
 export const contractsSendToPendingResponseAddendumsCountDefault = 0;
 export const contractsSendToPendingResponseAddendumsTotalAmountDefault = `0.00`;
@@ -963,16 +1074,18 @@ export const contractsSendToPendingResponseBaseAmountDefault = `0.00`;
 export const contractsSendToPendingResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSendToPendingResponseAddendumsTotalDefault = `0.00`;
 export const contractsSendToPendingResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsSendToPendingResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsSendToPendingResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSendToPendingResponseEffectiveAmountDefault = `0.00`;
 export const contractsSendToPendingResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSendToPendingResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsSendToPendingResponseAddendumsItemHasFileDefault = false;
 export const contractsSendToPendingResponseHasFileDefault = false;
-export const contractsSendToPendingResponseIsAddendumDefault = false;
 
 export const ContractsSendToPendingResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsSendToPendingResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsSendToPendingResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -991,15 +1104,16 @@ export const ContractsSendToPendingResponse = zod.object({
   "supplier_email": zod.string().default(contractsSendToPendingResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsSendToPendingResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsSendToPendingResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsSendToPendingResponseTotalPaidRegExp).default(contractsSendToPendingResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsSendToPendingResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsSendToPendingResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsSendToPendingResponseAddendumsTotalAmountRegExp).default(contractsSendToPendingResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsSendToPendingResponseTotalAmountWithAddendumsRegExp).default(contractsSendToPendingResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsSendToPendingResponseBaseAmountRegExp).default(contractsSendToPendingResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsSendToPendingResponseAddendumsTotalRegExp).default(contractsSendToPendingResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsSendToPendingResponseAddendumsPendingTotalRegExp).default(contractsSendToPendingResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsSendToPendingResponseEffectiveAmountRegExp).default(contractsSendToPendingResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -1015,7 +1129,6 @@ export const ContractsSendToPendingResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsSendToPendingResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsSendToPendingResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -1027,6 +1140,7 @@ export const ContractsCancelParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsCancelResponseWeddingNameDefault = ``;
 export const contractsCancelResponseContractTypeDefault = `SUPPLIER`;
 export const contractsCancelResponseNameDefault = ``;
 export const contractsCancelResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -1037,6 +1151,8 @@ export const contractsCancelResponseSupplierPhoneDefault = ``;
 export const contractsCancelResponseSupplierEmailDefault = ``;
 export const contractsCancelResponseClientNameDefault = ``;
 export const contractsCancelResponseHasLinkedExpenseDefault = false;
+export const contractsCancelResponseTotalPaidDefault = `0.00`;
+export const contractsCancelResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCancelResponseProgressPercentDefault = 0;
 export const contractsCancelResponseAddendumsCountDefault = 0;
 export const contractsCancelResponseAddendumsTotalAmountDefault = `0.00`;
@@ -1047,16 +1163,18 @@ export const contractsCancelResponseBaseAmountDefault = `0.00`;
 export const contractsCancelResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCancelResponseAddendumsTotalDefault = `0.00`;
 export const contractsCancelResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsCancelResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsCancelResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCancelResponseEffectiveAmountDefault = `0.00`;
 export const contractsCancelResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCancelResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCancelResponseAddendumsItemHasFileDefault = false;
 export const contractsCancelResponseHasFileDefault = false;
-export const contractsCancelResponseIsAddendumDefault = false;
 
 export const ContractsCancelResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsCancelResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsCancelResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -1075,15 +1193,16 @@ export const ContractsCancelResponse = zod.object({
   "supplier_email": zod.string().default(contractsCancelResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsCancelResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsCancelResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsCancelResponseTotalPaidRegExp).default(contractsCancelResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsCancelResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsCancelResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsCancelResponseAddendumsTotalAmountRegExp).default(contractsCancelResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsCancelResponseTotalAmountWithAddendumsRegExp).default(contractsCancelResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsCancelResponseBaseAmountRegExp).default(contractsCancelResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsCancelResponseAddendumsTotalRegExp).default(contractsCancelResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsCancelResponseAddendumsPendingTotalRegExp).default(contractsCancelResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsCancelResponseEffectiveAmountRegExp).default(contractsCancelResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -1099,7 +1218,6 @@ export const ContractsCancelResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsCancelResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsCancelResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -1111,6 +1229,7 @@ export const ContractsRevertToDraftParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsRevertToDraftResponseWeddingNameDefault = ``;
 export const contractsRevertToDraftResponseContractTypeDefault = `SUPPLIER`;
 export const contractsRevertToDraftResponseNameDefault = ``;
 export const contractsRevertToDraftResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -1121,6 +1240,8 @@ export const contractsRevertToDraftResponseSupplierPhoneDefault = ``;
 export const contractsRevertToDraftResponseSupplierEmailDefault = ``;
 export const contractsRevertToDraftResponseClientNameDefault = ``;
 export const contractsRevertToDraftResponseHasLinkedExpenseDefault = false;
+export const contractsRevertToDraftResponseTotalPaidDefault = `0.00`;
+export const contractsRevertToDraftResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsRevertToDraftResponseProgressPercentDefault = 0;
 export const contractsRevertToDraftResponseAddendumsCountDefault = 0;
 export const contractsRevertToDraftResponseAddendumsTotalAmountDefault = `0.00`;
@@ -1131,16 +1252,18 @@ export const contractsRevertToDraftResponseBaseAmountDefault = `0.00`;
 export const contractsRevertToDraftResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsRevertToDraftResponseAddendumsTotalDefault = `0.00`;
 export const contractsRevertToDraftResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsRevertToDraftResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsRevertToDraftResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsRevertToDraftResponseEffectiveAmountDefault = `0.00`;
 export const contractsRevertToDraftResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsRevertToDraftResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsRevertToDraftResponseAddendumsItemHasFileDefault = false;
 export const contractsRevertToDraftResponseHasFileDefault = false;
-export const contractsRevertToDraftResponseIsAddendumDefault = false;
 
 export const ContractsRevertToDraftResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsRevertToDraftResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsRevertToDraftResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -1159,15 +1282,16 @@ export const ContractsRevertToDraftResponse = zod.object({
   "supplier_email": zod.string().default(contractsRevertToDraftResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsRevertToDraftResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsRevertToDraftResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsRevertToDraftResponseTotalPaidRegExp).default(contractsRevertToDraftResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsRevertToDraftResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsRevertToDraftResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsRevertToDraftResponseAddendumsTotalAmountRegExp).default(contractsRevertToDraftResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsRevertToDraftResponseTotalAmountWithAddendumsRegExp).default(contractsRevertToDraftResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsRevertToDraftResponseBaseAmountRegExp).default(contractsRevertToDraftResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsRevertToDraftResponseAddendumsTotalRegExp).default(contractsRevertToDraftResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsRevertToDraftResponseAddendumsPendingTotalRegExp).default(contractsRevertToDraftResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsRevertToDraftResponseEffectiveAmountRegExp).default(contractsRevertToDraftResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -1183,9 +1307,21 @@ export const ContractsRevertToDraftResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsRevertToDraftResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsRevertToDraftResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
+
+/**
+ * Gera URL pré-assinada (GET) para leitura segura do documento anexado.
+ * @summary Get Contract Download Url
+ */
+export const ContractsDownloadUrlParams = zod.object({
+  "uuid": zod.string()
+})
+
+export const ContractsDownloadUrlResponse = zod.object({
+  "download_url": zod.string(),
+  "file_name": zod.string()
+}).describe('Schema de saída com URL pré-assinada para leitura do anexo do contrato.')
 
 /**
  * Remove o anexo PDF de um contrato não assinado.
@@ -1195,6 +1331,7 @@ export const ContractsDetachFileParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsDetachFileResponseWeddingNameDefault = ``;
 export const contractsDetachFileResponseContractTypeDefault = `SUPPLIER`;
 export const contractsDetachFileResponseNameDefault = ``;
 export const contractsDetachFileResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
@@ -1205,6 +1342,8 @@ export const contractsDetachFileResponseSupplierPhoneDefault = ``;
 export const contractsDetachFileResponseSupplierEmailDefault = ``;
 export const contractsDetachFileResponseClientNameDefault = ``;
 export const contractsDetachFileResponseHasLinkedExpenseDefault = false;
+export const contractsDetachFileResponseTotalPaidDefault = `0.00`;
+export const contractsDetachFileResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetachFileResponseProgressPercentDefault = 0;
 export const contractsDetachFileResponseAddendumsCountDefault = 0;
 export const contractsDetachFileResponseAddendumsTotalAmountDefault = `0.00`;
@@ -1215,16 +1354,18 @@ export const contractsDetachFileResponseBaseAmountDefault = `0.00`;
 export const contractsDetachFileResponseBaseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetachFileResponseAddendumsTotalDefault = `0.00`;
 export const contractsDetachFileResponseAddendumsTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsDetachFileResponseAddendumsPendingTotalDefault = `0.00`;
+export const contractsDetachFileResponseAddendumsPendingTotalRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetachFileResponseEffectiveAmountDefault = `0.00`;
 export const contractsDetachFileResponseEffectiveAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetachFileResponseAddendumsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetachFileResponseAddendumsItemHasFileDefault = false;
 export const contractsDetachFileResponseHasFileDefault = false;
-export const contractsDetachFileResponseIsAddendumDefault = false;
 
 export const ContractsDetachFileResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
+  "wedding_name": zod.string().default(contractsDetachFileResponseWeddingNameDefault),
   "contract_type": zod.string().default(contractsDetachFileResponseContractTypeDefault),
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
@@ -1243,15 +1384,16 @@ export const ContractsDetachFileResponse = zod.object({
   "supplier_email": zod.string().default(contractsDetachFileResponseSupplierEmailDefault),
   "client_name": zod.string().default(contractsDetachFileResponseClientNameDefault),
   "has_linked_expense": zod.boolean().default(contractsDetachFileResponseHasLinkedExpenseDefault),
+  "total_paid": zod.string().regex(contractsDetachFileResponseTotalPaidRegExp).default(contractsDetachFileResponseTotalPaidDefault),
   "progress_percent": zod.int().default(contractsDetachFileResponseProgressPercentDefault),
   "alert_days_before": zod.union([zod.int(),zod.null()]).optional(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
-  "parent": zod.union([zod.string(),zod.null()]).optional(),
   "addendums_count": zod.int().default(contractsDetachFileResponseAddendumsCountDefault),
   "addendums_total_amount": zod.string().regex(contractsDetachFileResponseAddendumsTotalAmountRegExp).default(contractsDetachFileResponseAddendumsTotalAmountDefault),
   "total_amount_with_addendums": zod.string().regex(contractsDetachFileResponseTotalAmountWithAddendumsRegExp).default(contractsDetachFileResponseTotalAmountWithAddendumsDefault),
   "base_amount": zod.string().regex(contractsDetachFileResponseBaseAmountRegExp).default(contractsDetachFileResponseBaseAmountDefault),
   "addendums_total": zod.string().regex(contractsDetachFileResponseAddendumsTotalRegExp).default(contractsDetachFileResponseAddendumsTotalDefault),
+  "addendums_pending_total": zod.string().regex(contractsDetachFileResponseAddendumsPendingTotalRegExp).default(contractsDetachFileResponseAddendumsPendingTotalDefault),
   "effective_amount": zod.string().regex(contractsDetachFileResponseEffectiveAmountRegExp).default(contractsDetachFileResponseEffectiveAmountDefault),
   "addendums": zod.array(zod.object({
   "uuid": zod.string(),
@@ -1267,7 +1409,6 @@ export const ContractsDetachFileResponse = zod.object({
 }).describe('Schema de saída para representação de termo aditivo.')).optional(),
   "has_file": zod.boolean().default(contractsDetachFileResponseHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
-  "is_addendum": zod.boolean().default(contractsDetachFileResponseIsAddendumDefault),
   "allowed_transitions": zod.array(zod.string()).optional()
 }).describe('Schema de saída para exibição de contrato.')
 
@@ -1279,22 +1420,36 @@ export const ContractsAddendumsListParams = zod.object({
   "contract_id": zod.string()
 })
 
-export const contractsAddendumsListResponseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
-export const contractsAddendumsListResponseHasFileDefault = false;
+export const contractsAddendumsListQueryLimitDefault = 100;
 
-export const ContractsAddendumsListResponseItem = zod.object({
+export const contractsAddendumsListQueryOffsetDefault = 0;
+export const contractsAddendumsListQueryOffsetMin = 0;
+
+
+
+export const ContractsAddendumsListQueryParams = zod.object({
+  "limit": zod.int().min(1).default(contractsAddendumsListQueryLimitDefault),
+  "offset": zod.int().min(contractsAddendumsListQueryOffsetMin).default(contractsAddendumsListQueryOffsetDefault)
+})
+
+export const contractsAddendumsListResponseItemsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsAddendumsListResponseItemsItemHasFileDefault = false;
+
+export const ContractsAddendumsListResponse = zod.object({
+  "items": zod.array(zod.object({
   "uuid": zod.string(),
   "contract_id": zod.string(),
-  "amount": zod.string().regex(contractsAddendumsListResponseAmountRegExp),
+  "amount": zod.string().regex(contractsAddendumsListResponseItemsItemAmountRegExp),
   "signed_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "justification": zod.string(),
   "status": zod.string(),
-  "has_file": zod.boolean().default(contractsAddendumsListResponseHasFileDefault),
+  "has_file": zod.boolean().default(contractsAddendumsListResponseItemsItemHasFileDefault),
   "file_name": zod.union([zod.string(),zod.null()]).optional(),
   "created_at": zod.iso.datetime({"offset":true}),
   "updated_at": zod.iso.datetime({"offset":true})
-}).describe('Schema de saída para representação de termo aditivo.')
-export const ContractsAddendumsListResponse = zod.array(ContractsAddendumsListResponseItem)
+}).describe('Schema de saída para representação de termo aditivo.')),
+  "count": zod.int()
+})
 
 /**
  * Cria um novo termo aditivo formalizado vinculado ao contrato.

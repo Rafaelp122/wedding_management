@@ -57,6 +57,10 @@ export function CreateEventDialog({
     onOpenChange,
   });
 
+  const recurrenceRule = form.watch("recurrence_rule");
+  const recurrenceCount = form.watch("recurrence_count") ?? 4;
+  const isRecurring = Boolean(recurrenceRule && recurrenceRule !== "none");
+
   return (
     <FormDialog
       open={open}
@@ -227,7 +231,14 @@ export function CreateEventDialog({
             <FormItem>
               <FormLabel>Recorrência</FormLabel>
               <Select
-                onValueChange={field.onChange}
+                onValueChange={(nextValue) => {
+                  field.onChange(nextValue);
+                  if (nextValue === "none") {
+                    form.setValue("recurrence_count", 1);
+                  } else if ((form.getValues("recurrence_count") ?? 1) < 2) {
+                    form.setValue("recurrence_count", 4);
+                  }
+                }}
                 value={field.value ?? "none"}
               >
                 <FormControl>
@@ -249,6 +260,41 @@ export function CreateEventDialog({
         />
       </div>
 
+      {isRecurring ? (
+        <FormField
+          control={form.control}
+          name="recurrence_count"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Ocorrências</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={1}
+                  max={12}
+                  className="w-28 font-mono"
+                  {...field}
+                  value={field.value ?? 4}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    field.onChange(
+                      e.target.value === "" || Number.isNaN(parsed)
+                        ? 1
+                        : Math.min(12, Math.max(1, parsed)),
+                    );
+                  }}
+                />
+              </FormControl>
+              <p className="text-xs text-muted-foreground">
+                Serão criados {recurrenceCount}{" "}
+                {recurrenceCount === 1 ? "compromisso" : "compromissos consecutivos"} (máx. 12).
+              </p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      ) : null}
+
       <FormInput
         control={form.control}
         name="location"
@@ -263,49 +309,54 @@ export function CreateEventDialog({
         placeholder="Detalhes adicionais do evento..."
       />
 
-      <div className="flex items-center gap-6">
-        <FormField
-          control={form.control}
-          name="reminder_enabled"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-              <FormControl>
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-              <FormLabel className="cursor-pointer">Ativar Lembrete</FormLabel>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-6">
+          <FormField
+            control={form.control}
+            name="reminder_enabled"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormLabel className="cursor-pointer">Ativar Lembrete</FormLabel>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-        <FormField
-          control={form.control}
-          name="reminder_minutes_before"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Minutos antes</FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  min={0}
-                  step={5}
-                  className="w-24"
-                  {...field}
-                  value={field.value ?? 60}
-                  onChange={(e) =>
-                    field.onChange(
-                      e.target.value === "" ? 60 : Number(e.target.value),
-                    )
-                  }
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+          <FormField
+            control={form.control}
+            name="reminder_minutes_before"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Minutos antes</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={0}
+                    step={5}
+                    className="w-24 font-mono"
+                    {...field}
+                    value={field.value ?? 60}
+                    onChange={(e) =>
+                      field.onChange(
+                        e.target.value === "" ? 60 : Number(e.target.value),
+                      )
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Lembretes automáticos são processados uma vez por dia no lote diário (janela de 24h).
+        </p>
       </div>
     </FormDialog>
   );

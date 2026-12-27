@@ -9,6 +9,7 @@
  * Resumo de gastos por categoria no orçamento do casamento.
  */
 export interface WeddingDashboardCategoryOut {
+  uuid?: string | null;
   name: string;
   allocated: string;
   spent: string;

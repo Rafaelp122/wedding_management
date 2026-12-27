@@ -25,9 +25,10 @@ export const CreateItemDialog = memo(function CreateItemDialog({
 }: CreateItemDialogProps) {
   const { mutate, isPending } = useLogisticsItemsCreate();
 
-  const { data: contractsResponse } = useContractsList({
-    wedding_id: weddingUuid,
-  });
+  const { data: contractsResponse } = useContractsList(
+    { wedding_id: weddingUuid },
+    { query: { enabled: open && Boolean(weddingUuid) } },
+  );
   const contracts = contractsResponse?.data?.items ?? [];
 
   const onSubmit = (data: CreateItemFormData, onDone: () => void) => {

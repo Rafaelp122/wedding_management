@@ -103,6 +103,7 @@ depends_on = [
     { path = "apps.core" },
     { path = "apps.tenants" },
     { path = "apps.users" },
+    { path = "apps.weddings" },
 ]
 
 [[modules]]
@@ -183,8 +184,6 @@ from = ["apps.contracts"]
 expose = [
     "interfaces.*",
     "schemas.*",
-    "services.*",
-    "selectors.*",
 ]
 
 [[interfaces]]
@@ -192,11 +191,6 @@ from = ["apps.suppliers"]
 expose = [
     "interfaces.*",
     "schemas.*",
-    "models.*",
-    "selectors.*",
-    "services.*",
-    "managers.*",
-    "api.*",
 ]
 
 [[interfaces]]

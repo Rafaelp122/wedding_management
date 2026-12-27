@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { WeddingOut } from "@/api/generated/v1/models/weddingOut";
 import {
@@ -22,8 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { formatCurrencyBRCompact, formatDateBR } from "@/lib/formatters";
-import { AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 
 interface ConvertToPlanningDialogProps {
   wedding: WeddingOut;
@@ -51,12 +54,22 @@ export function ConvertToPlanningDialog({
 }: ConvertToPlanningDialogProps) {
   const queryClient = useQueryClient();
   const { mutate, isPending } = useConvertWeddingToPlanning();
+  const [confirmAutoSign, setConfirmAutoSign] = useState(false);
 
   const hasContract = Boolean(wedding.planner_contract);
   const contract = wedding.planner_contract;
+  const willAutoSign = Boolean(hasContract && contract?.status !== "SIGNED");
+
+  useEffect(() => {
+    if (!open) {
+      setConfirmAutoSign(false);
+    }
+  }, [open]);
+
+  const canConvert = hasContract && (!willAutoSign || confirmAutoSign);
 
   const handleConvert = () => {
-    if (!hasContract) return;
+    if (!canConvert) return;
 
     mutate(
       { uuid: wedding.uuid, data: null },
@@ -145,14 +158,42 @@ export function ConvertToPlanningDialog({
             </div>
           )}
 
-          <div className="text-xs text-muted-foreground bg-muted/40 p-3 rounded-md flex items-start gap-2">
-            <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-            <p>
-              Ao efetivar, as despesas de honorários serão geradas
-              automaticamente no financeiro e os módulos de tarefas e
-              cronograma serão habilitados.
-            </p>
-          </div>
+          {willAutoSign ? (
+            <Alert className="border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <AlertTitle>Assinatura automática do contrato</AlertTitle>
+              <AlertDescription className="space-y-3 mt-1">
+                <p>
+                  O contrato da assessoria ainda não está assinado. Ao efetivar,
+                  ele será marcado como <strong>Assinado</strong> automaticamente
+                  e a despesa de honorários será gerada no financeiro.
+                </p>
+                <div className="flex items-start gap-2 pt-1">
+                  <Checkbox
+                    id="confirm-auto-sign"
+                    checked={confirmAutoSign}
+                    onCheckedChange={(checked) => setConfirmAutoSign(checked === true)}
+                  />
+                  <Label
+                    htmlFor="confirm-auto-sign"
+                    className="text-xs font-medium leading-snug cursor-pointer"
+                  >
+                    Confirmo a assinatura automática do contrato da assessoria e a
+                    geração da despesa de honorários.
+                  </Label>
+                </div>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <div className="text-xs text-muted-foreground bg-muted/40 p-3 rounded-md flex items-start gap-2">
+              <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <p>
+                Ao efetivar, as despesas de honorários serão geradas
+                automaticamente no financeiro e os módulos de tarefas e
+                cronograma serão habilitados.
+              </p>
+            </div>
+          )}
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
@@ -179,7 +220,7 @@ export function ConvertToPlanningDialog({
             <Button
               type="button"
               onClick={handleConvert}
-              disabled={!hasContract || isPending}
+              disabled={!canConvert || isPending}
             >
               {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
               Efetivar Casamento

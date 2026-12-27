@@ -30,22 +30,30 @@ def list_installments(
     request: AuthRequest,
     wedding_id: UUID4 | None = None,
     expense_id: UUID4 | None = None,
+    category_id: UUID4 | None = None,
     status: str | None = None,
     due_date_gte: date | None = None,
     due_date_lte: date | None = None,
     exclude_paid: bool = False,
+    overdue_only: bool = False,
+    search: str | None = None,
+    ordering: str | None = None,
 ) -> QuerySet[Installment]:
     """
-    Lista parcelas com filtros opcionais por casamento, despesa,
-    status e período de vencimento.
+    Lista parcelas com filtros opcionais por casamento, despesa, categoria,
+    status, busca textual, ordenação e período de vencimento.
     """
     return installment_list_selector(
         wedding_id=wedding_id,
         expense_id=expense_id,
+        category_id=category_id,
         status=status,
         due_date_gte=due_date_gte,
         due_date_lte=due_date_lte,
         exclude_paid=exclude_paid,
+        overdue_only=overdue_only,
+        search=search,
+        ordering=ordering,
     )
 
 

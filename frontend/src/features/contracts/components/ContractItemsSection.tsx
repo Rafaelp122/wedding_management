@@ -3,8 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import type { ItemOut } from "@/api/generated/v1/models/itemOut";
 import {
+  getContractsDetailsReadQueryKey,
+} from "@/api/generated/v1/endpoints/contracts/contracts";
+import {
   useLogisticsItemsCreate,
   getLogisticsItemsListQueryKey,
+  getLogisticsItemsSummaryGetQueryKey,
 } from "@/api/generated/v1/endpoints/logistics/logistics";
 import { getApiErrorInfo } from "@/api/error-utils";
 import {
@@ -46,6 +50,12 @@ export function ContractItemsSection({
           onDone();
           queryClient.invalidateQueries({
             queryKey: getLogisticsItemsListQueryKey(),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getLogisticsItemsSummaryGetQueryKey(),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getContractsDetailsReadQueryKey(contractUuid),
           });
         },
         onError: (error) => {

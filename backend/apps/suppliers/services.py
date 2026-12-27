@@ -6,7 +6,9 @@ import logging
 from typing import TYPE_CHECKING
 
 from django.db import transaction
+from django.db.models import ProtectedError
 
+from apps.core.exceptions import BusinessRuleViolation
 from apps.suppliers.models import Supplier
 from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
 from apps.tenants.shortcuts import validate_current_tenant_ownership
@@ -117,7 +119,16 @@ class SupplierService:
             tenant_id,
         )
 
-        instance.delete()
+        try:
+            instance.delete()
+        except ProtectedError as e:
+            raise BusinessRuleViolation(
+                detail=(
+                    "Não é possível excluir um fornecedor com contratos vinculados. "
+                    "Inative o fornecedor para impedir novos vínculos preservando o histórico."
+                ),
+                code="supplier_has_contracts",
+            ) from e
         logger.warning(
             "Fornecedor uuid=%s DESTRUÍDO pela company_id=%s",
             instance.uuid,

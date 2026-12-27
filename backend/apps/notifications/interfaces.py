@@ -37,6 +37,7 @@ def _format_due_date(due_date: date | str) -> str:
 def notify_installment_overdue(
     *,
     installment_uuid: UUID | str,
+    expense_uuid: UUID | str | None = None,
     expense_name: str,
     installment_number: int,
     amount: Decimal | str,
@@ -56,7 +57,14 @@ def notify_installment_overdue(
 
     resolved_wedding_name = wedding_name or ""
     formatted_date = _format_due_date(due_date)
-    link = f"/weddings/{wedding_uuid}?tab=finances" if wedding_uuid else "/weddings"
+    if wedding_uuid:
+        link = (
+            f"/weddings/{wedding_uuid}?tab=finances&expense_id={expense_uuid}"
+            if expense_uuid
+            else f"/weddings/{wedding_uuid}?tab=finances"
+        )
+    else:
+        link = "/weddings"
     message = (
         f"A parcela {installment_number} de '{expense_name}' "
         f"no valor de R$ {amount} venceu em {formatted_date}."
@@ -83,6 +91,7 @@ def notify_contract_addendum_signed(
     contract_name: str,
     addendum_amount: Decimal | str,
     addendum_uuid: UUID | str,
+    contract_uuid: UUID | str | None = None,
     wedding_uuid: UUID | str | None = None,
     wedding_name: str | None = None,
     users: Sequence[Any],
@@ -97,7 +106,12 @@ def notify_contract_addendum_signed(
         return
 
     resolved_wedding_name = wedding_name or ""
-    link = "/contracts"
+    target_contract_uuid = contract_uuid or addendum_uuid
+    link = (
+        f"/weddings/{wedding_uuid}?tab=logistics&contract_id={target_contract_uuid}"
+        if wedding_uuid and contract_uuid
+        else "/contracts"
+    )
     message = (
         f"Termo aditivo de R$ {addendum_amount} assinado no contrato '{contract_name}'."
     )
@@ -112,7 +126,7 @@ def notify_contract_addendum_signed(
             notification_type="ADDENDUM_SIGNED",
             link=link,
             target_type="contract",
-            target_id=addendum_uuid,
+            target_id=target_contract_uuid,
             wedding_id=wedding_uuid,
             wedding_name=resolved_wedding_name,
         )

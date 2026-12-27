@@ -6,10 +6,14 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
-from django.db.models import Count, OuterRef, QuerySet, Subquery
+from django.core.exceptions import ValidationError
+from django.db.models import Count, OuterRef, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
+from apps.core.exceptions import ObjectNotFoundError
 from apps.finances.models import Budget, Installment
 from apps.scheduler.models import Task
 from apps.tenants.context import get_current_tenant_id, is_tenant_bypass_active
@@ -44,6 +48,7 @@ class WeddingSummarySelector:
             .by_status(status)
         )
 
+        today = timezone.localdate()
         return qs.annotate(
             total_budget=Subquery(
                 Budget.unscoped.filter(
@@ -53,9 +58,13 @@ class WeddingSummarySelector:
             overdue_installments=Coalesce(
                 Subquery(
                     Installment.unscoped.filter(
+                        Q(status=Installment.StatusChoices.OVERDUE)
+                        | Q(
+                            status=Installment.StatusChoices.PENDING,
+                            due_date__lt=today,
+                        ),
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
-                        status=Installment.StatusChoices.OVERDUE,
                     )
                     .values("wedding")
                     .annotate(cnt=Count("id"))
@@ -77,6 +86,22 @@ class WeddingSummarySelector:
                 0,
             ),
         )
+
+    @staticmethod
+    def get_wedding_with_metrics(*, uuid: UUID | str) -> Wedding:
+        """Retorna um casamento específico anotado com métricas do tenant ativo.
+
+        Raises:
+            ObjectNotFoundError: Se o casamento não existir, pertencer a outro tenant
+                ou não houver contexto de tenant ativo.
+        """
+        try:
+            return WeddingSummarySelector.list_weddings_with_metrics().get(uuid=uuid)
+        except (Wedding.DoesNotExist, ValueError, ValidationError) as e:
+            raise ObjectNotFoundError(
+                detail="Casamento não encontrado ou acesso negado.",
+                code="wedding_not_found_or_denied",
+            ) from e
 
     @staticmethod
     def critical_weddings(
@@ -135,9 +160,13 @@ class WeddingSummarySelector:
             overdue_installments=Coalesce(
                 Subquery(
                     Installment.unscoped.filter(
+                        Q(status=Installment.StatusChoices.OVERDUE)
+                        | Q(
+                            status=Installment.StatusChoices.PENDING,
+                            due_date__lt=today,
+                        ),
                         wedding=OuterRef("pk"),
                         company=OuterRef("company"),
-                        status=Installment.StatusChoices.OVERDUE,
                     )
                     .values("wedding")
                     .annotate(cnt=Count("id"))

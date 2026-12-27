@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Trash2 } from "lucide-react";
 import { EVENT_TYPE_OPTIONS, RECURRENCE_OPTIONS } from "../../constants";
 import { toDateTimeLocalValue, toISODateTime } from "../../utils";
 
@@ -31,6 +31,7 @@ interface EditEventDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  onDelete?: (event: EventOut) => void;
 }
 
 export function EditEventDialog({
@@ -38,6 +39,7 @@ export function EditEventDialog({
   open,
   onOpenChange,
   onSuccess,
+  onDelete,
 }: EditEventDialogProps) {
   const {
     form,
@@ -243,50 +245,71 @@ export function EditEventDialog({
         placeholder="Detalhes adicionais do evento..."
       />
 
-      <div className="flex items-center gap-6">
-        <FormField
-          control={form.control}
-          name="reminder_enabled"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-              <FormControl>
-                <Checkbox
-                  checked={field.value ?? false}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-              <FormLabel className="cursor-pointer">Ativar Lembrete</FormLabel>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-6">
+          <FormField
+            control={form.control}
+            name="reminder_enabled"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormLabel className="cursor-pointer">Ativar Lembrete</FormLabel>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-        <FormField
-          control={form.control}
-          name="reminder_minutes_before"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Minutos antes</FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  min={0}
-                  step={5}
-                  className="w-24"
-                  {...field}
-                  value={field.value ?? 60}
-                  onChange={(e) =>
-                    field.onChange(
-                      e.target.value === "" ? 60 : Number(e.target.value),
-                    )
-                  }
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+          <FormField
+            control={form.control}
+            name="reminder_minutes_before"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Minutos antes</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={0}
+                    step={5}
+                    className="w-24 font-mono"
+                    {...field}
+                    value={field.value ?? 60}
+                    onChange={(e) =>
+                      field.onChange(
+                        e.target.value === "" ? 60 : Number(e.target.value),
+                      )
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Lembretes automáticos são processados uma vez por dia no lote diário (janela de 24h).
+        </p>
       </div>
+
+      {onDelete && !readOnly ? (
+        <div className="border-t pt-3 flex justify-start">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onDelete(event)}
+            disabled={isPending}
+            className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+          >
+            <Trash2 className="size-4" />
+            Excluir evento
+          </Button>
+        </div>
+      ) : null}
     </FormDialog>
   );
 }

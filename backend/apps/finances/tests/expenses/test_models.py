@@ -290,13 +290,13 @@ class TestExpenseDomainProperties:
             expense=expense,
             installment_number=1,
             amount=Decimal("100.00"),
-            due_date=dt.date(2026, 6, 1),
+            due_date=dt.date.today() + dt.timedelta(days=30),
         )
         i2 = InstallmentFactory(
             expense=expense,
             installment_number=2,
             amount=Decimal("100.00"),
-            due_date=dt.date(2026, 7, 1),
+            due_date=dt.date.today() + dt.timedelta(days=60),
         )
         assert expense.status == "PENDING"
 

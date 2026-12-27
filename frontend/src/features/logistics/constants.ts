@@ -52,3 +52,29 @@ export const DELIVERY_STATUS_STYLES: Record<string, string> = {
   RETURNED: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300",
 };
 
+export const PROCUREMENT_STATUS_LABELS: Record<string, string> = {
+  A_COTAR: "A Cotar",
+  EM_NEGOCIACAO: "Em Negociação",
+  CONTRATADO: "Contratado",
+};
+
+export const PROCUREMENT_STATUS_STYLES: Record<string, string> = {
+  A_COTAR:
+    "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-200",
+  EM_NEGOCIACAO:
+    "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-200",
+  CONTRATADO:
+    "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-200",
+};
+
+export const PROCUREMENT_STATUS_OPTIONS = [
+  { value: "A_COTAR", label: "A Cotar" },
+  { value: "EM_NEGOCIACAO", label: "Em Negociação" },
+  { value: "CONTRATADO", label: "Contratado" },
+] as const;
+
+export const DELIVERY_STATUS_OPTIONS = [
+  { value: "PENDING", label: "Aguardando" },
+  { value: "DELIVERED", label: "Entregue" },
+  { value: "RETURNED", label: "Devolvido" },
+] as const;

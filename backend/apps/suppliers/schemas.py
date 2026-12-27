@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import re
+from typing import Any
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from ninja import Field, Schema
@@ -19,8 +20,8 @@ class SupplierIn(Schema):
 
     name: str
     cnpj: str = Field(default="", max_length=18)
-    phone: str
-    email: str
+    phone: str = ""
+    email: str = ""
     is_active: bool = True
     address: str = ""
     city: str = ""
@@ -110,8 +111,14 @@ class SupplierOut(Schema):
     state: str = Field(default="", min_length=0, max_length=2)
     website: str = ""
     notes: str = ""
+    contracts_count: int = 0
     created_at: datetime.datetime
     updated_at: datetime.datetime
+
+    @staticmethod
+    def resolve_contracts_count(obj: Any) -> int:
+        """Retorna a contagem de contratos vinculados a partir da anotação SQL."""
+        return int(getattr(obj, "contracts_count", 0) or 0)
 
 
 class PagedSupplierOut(Schema):

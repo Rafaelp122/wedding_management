@@ -685,3 +685,241 @@ class TestEventServiceDelete:
 
         with pytest.raises(ObjectNotFoundError):
             EventService.delete(instance=event)
+
+
+@pytest.mark.django_db
+class TestEventServiceRecurrence:
+    """Testes de materialização atômica de eventos recorrentes (BR-S02)."""
+
+    @pytest.mark.parametrize(
+        ("rule", "expected_days"),
+        [
+            (Event.RecurrenceChoices.WEEKLY, 7),
+            (Event.RecurrenceChoices.BIWEEKLY, 14),
+            (Event.RecurrenceChoices.MONTHLY, 30),
+        ],
+    )
+    def test_create_recurring_events_materializes_occurrences(
+        self, user: Any, rule: str, expected_days: int
+    ) -> None:
+        """Cria evento base + ocorrências com deslocamento exato de start e end."""
+        wedding = WeddingFactory(user_context=user)
+        base_start = timezone.now() + timedelta(days=5)
+        base_end = base_start + timedelta(hours=1)
+
+        with tenant_context(user.company):
+            base_event = EventService.create(
+                EventIn(
+                    wedding=wedding.uuid,
+                    title="Reunião de alinhamento",
+                    event_type=Event.TypeChoices.MEETING,
+                    start_time=base_start,
+                    end_time=base_end,
+                    recurrence_rule=rule,
+                    recurrence_count=3,
+                ),
+            )
+            events = list(Event.objects.filter(wedding=wedding).order_by("start_time"))
+
+        assert len(events) == 3
+        assert events[0].uuid == base_event.uuid
+        for idx, event in enumerate(events):
+            assert event.start_time == base_start + timedelta(days=expected_days * idx)
+            assert event.end_time == base_end + timedelta(days=expected_days * idx)
+
+    def test_create_recurring_conflict_rolls_back_all_occurrences(
+        self, user: Any
+    ) -> None:
+        """Conflito em ocorrência futura desfaz toda a série atomicamente."""
+        wedding = WeddingFactory(user_context=user)
+        base_start = timezone.now() + timedelta(days=10)
+        base_end = base_start + timedelta(hours=2)
+
+        EventFactory(
+            wedding=wedding,
+            start_time=base_start + timedelta(days=7),
+            end_time=base_end + timedelta(days=7),
+            event_type=Event.TypeChoices.VISIT,
+        )
+
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                EventService.create(
+                    EventIn(
+                        wedding=wedding.uuid,
+                        title="Reunião semanal",
+                        event_type=Event.TypeChoices.MEETING,
+                        start_time=base_start,
+                        end_time=base_end,
+                        recurrence_rule=Event.RecurrenceChoices.WEEKLY,
+                        recurrence_count=3,
+                        force_overlap=False,
+                    ),
+                )
+            remaining = Event.objects.filter(wedding=wedding).count()
+
+        assert exc_info.value.code == "event_schedule_conflict"
+        assert remaining == 1
+
+    def test_create_recurring_with_force_overlap_allows_all_occurrences(
+        self, user: Any
+    ) -> None:
+        """force_overlap=True permite criar série mesmo com conflito futuro."""
+        wedding = WeddingFactory(user_context=user)
+        base_start = timezone.now() + timedelta(days=10)
+        base_end = base_start + timedelta(hours=2)
+
+        EventFactory(
+            wedding=wedding,
+            start_time=base_start + timedelta(days=7),
+            end_time=base_end + timedelta(days=7),
+            event_type=Event.TypeChoices.VISIT,
+        )
+
+        with tenant_context(user.company):
+            EventService.create(
+                EventIn(
+                    wedding=wedding.uuid,
+                    title="Reunião semanal",
+                    event_type=Event.TypeChoices.MEETING,
+                    start_time=base_start,
+                    end_time=base_end,
+                    recurrence_rule=Event.RecurrenceChoices.WEEKLY,
+                    recurrence_count=3,
+                    force_overlap=True,
+                ),
+            )
+            total = Event.objects.filter(wedding=wedding).count()
+
+        assert total == 4
+
+
+@pytest.mark.django_db
+class TestEventServiceReminders:
+    """Testes de idempotência e reset de lembretes de eventos."""
+
+    def test_notify_upcoming_events_is_idempotent_and_isolated(
+        self, user: Any, mocker: Any
+    ) -> None:
+        """Notifica apenas uma vez eventos na janela de 24h com reminder_enabled=True."""
+        mock_send = mocker.patch(
+            "apps.scheduler.services.events.send_notification_async"
+        )
+        now = timezone.now()
+        wedding = WeddingFactory(user_context=user)
+        other_user = UserFactory()
+        other_wedding = WeddingFactory(user_context=other_user)
+
+        target_event = EventFactory(
+            wedding=wedding,
+            title="Degustação Final",
+            start_time=now + timedelta(hours=4),
+            reminder_enabled=True,
+            reminder_sent_at=None,
+        )
+        EventFactory(
+            wedding=wedding,
+            start_time=now + timedelta(hours=4),
+            reminder_enabled=False,
+        )
+        EventFactory(
+            wedding=wedding,
+            start_time=now + timedelta(hours=48),
+            reminder_enabled=True,
+        )
+        EventFactory(
+            wedding=other_wedding,
+            start_time=now + timedelta(hours=4),
+            reminder_enabled=True,
+        )
+
+        first_count = EventService.notify_upcoming_events(
+            company=user.company, window_hours=24, now=now
+        )
+        second_count = EventService.notify_upcoming_events(
+            company=user.company, window_hours=24, now=now
+        )
+
+        assert first_count == 1
+        assert second_count == 0
+        mock_send.assert_called_once()
+        assert mock_send.call_args.kwargs["notification_type"] == "EVENT_REMINDER"
+        assert mock_send.call_args.kwargs["target_type"] == "event"
+        assert mock_send.call_args.kwargs["target_id"] == target_event.uuid
+        target_event.refresh_from_db()
+        assert target_event.reminder_sent_at is not None
+
+    def test_notify_upcoming_events_without_company_uses_bypass(
+        self, user: Any, mocker: Any
+    ) -> None:
+        """Sem company informada, varre todas as empresas ativas sob tenant_bypass."""
+        mock_send = mocker.patch(
+            "apps.scheduler.services.events.send_notification_async"
+        )
+        now = timezone.now()
+        wedding_a = WeddingFactory(user_context=user)
+        user_b = UserFactory()
+        wedding_b = WeddingFactory(user_context=user_b)
+
+        EventFactory(
+            wedding=wedding_a,
+            title="Evento A",
+            start_time=now + timedelta(hours=3),
+            reminder_enabled=True,
+            reminder_sent_at=None,
+        )
+        EventFactory(
+            wedding=wedding_b,
+            title="Evento B",
+            start_time=now + timedelta(hours=5),
+            reminder_enabled=True,
+            reminder_sent_at=None,
+        )
+
+        count = EventService.notify_upcoming_events(
+            company=None, window_hours=24, now=now
+        )
+        assert count == 2
+        assert mock_send.call_count == 2
+
+    def test_reschedule_resets_reminder_sent_at(self, user: Any) -> None:
+        """Alterar start_time limpa reminder_sent_at no banco."""
+        wedding = WeddingFactory(user_context=user)
+        new_start = timezone.now() + timedelta(days=2)
+        event = EventFactory(
+            wedding=wedding,
+            start_time=timezone.now() + timedelta(hours=5),
+            reminder_enabled=True,
+            reminder_sent_at=timezone.now(),
+        )
+
+        with tenant_context(user.company):
+            EventService.update(
+                event,
+                EventPatchIn(
+                    start_time=new_start, end_time=new_start + timedelta(hours=1)
+                ),
+            )
+
+        event.refresh_from_db()
+        assert event.reminder_sent_at is None
+
+    def test_update_reminder_minutes_resets_reminder_sent_at(self, user: Any) -> None:
+        """Alterar reminder_minutes_before com lembrete ativo limpa reminder_sent_at."""
+        wedding = WeddingFactory(user_context=user)
+        event = EventFactory(
+            wedding=wedding,
+            start_time=timezone.now() + timedelta(hours=5),
+            reminder_enabled=True,
+            reminder_minutes_before=60,
+            reminder_sent_at=timezone.now(),
+        )
+
+        with tenant_context(user.company):
+            EventService.update(
+                event,
+                EventPatchIn(reminder_minutes_before=120),
+            )
+
+        event.refresh_from_db()
+        assert event.reminder_sent_at is None

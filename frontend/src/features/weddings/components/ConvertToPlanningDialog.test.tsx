@@ -56,10 +56,59 @@ describe("ConvertToPlanningDialog", () => {
     expect(screen.getByText(/8\.000/)).toBeInTheDocument();
   });
 
-  it("calls conversion endpoint and shows success toast when submitted", async () => {
+  it("requires explicit confirmation when planner contract is DRAFT before converting", async () => {
     const contract = createMockPlannerContract({
       service_tier: "COMPLETA",
       effective_amount: "5000.00",
+      status: "DRAFT",
+    });
+
+    const wedding = createMockWedding({
+      status: "PROPOSAL",
+      planner_contract: contract,
+    });
+
+    const onSuccess = vi.fn();
+    const onOpenChange = vi.fn();
+
+    render(
+      <ConvertToPlanningDialog
+        wedding={wedding}
+        open={true}
+        onOpenChange={onOpenChange}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    expect(
+      screen.getByText("Assinatura automática do contrato"),
+    ).toBeInTheDocument();
+
+    const convertBtn = screen.getByRole("button", {
+      name: /efetivar casamento/i,
+    });
+    expect(convertBtn).toBeDisabled();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox"));
+    expect(convertBtn).not.toBeDisabled();
+
+    await user.click(convertBtn);
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(
+        "Casamento convertido para planejamento com sucesso!",
+      );
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("calls conversion endpoint directly when contract is already SIGNED", async () => {
+    const contract = createMockPlannerContract({
+      service_tier: "COMPLETA",
+      effective_amount: "5000.00",
+      status: "SIGNED",
     });
 
     const wedding = createMockWedding({

@@ -89,7 +89,7 @@ def create_wedding_proposal(
     operation_id="weddings_read",
 )
 def retrieve_wedding(request: AuthRequest, uuid: UUID4) -> Wedding:
-    return wedding_get_selector(uuid=uuid)
+    return WeddingSummarySelector.get_wedding_with_metrics(uuid=uuid)
 
 
 @router.post(
