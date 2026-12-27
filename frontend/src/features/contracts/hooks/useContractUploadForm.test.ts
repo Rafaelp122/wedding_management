@@ -10,6 +10,7 @@ import {
   getContractsUploadUrlMockHandler,
 } from "@/api/generated/v1/endpoints/contracts/contracts.msw";
 import { getFinancesCategoriesListMockHandler } from "@/api/generated/v1/endpoints/finances/finances.msw";
+import { getLogisticsItemsListMockHandler } from "@/api/generated/v1/endpoints/logistics/logistics.msw";
 
 describe("useContractUploadForm", () => {
   const weddingUuid = "wedding-1";
@@ -31,12 +32,30 @@ describe("useContractUploadForm", () => {
     name: "Decoração",
   };
 
+  const mockUnlinkedItem = {
+    uuid: "item-unlinked-1",
+    name: "Mesa Redonda",
+    quantity: 10,
+    scope_status: "INCLUDED",
+  };
+
+  const mockDiscardedItem = {
+    uuid: "item-discarded-1",
+    name: "Item Descartado",
+    quantity: 2,
+    scope_status: "DISCARDED",
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
     server.use(
       getSuppliersListMockHandler({ items: [mockSupplier as any], count: 1 }),
       getContractsListMockHandler({ items: [mockContract as any], count: 1 }),
       getFinancesCategoriesListMockHandler({ items: [mockCategory as any], count: 1 }),
+      getLogisticsItemsListMockHandler({
+        items: [mockUnlinkedItem as any, mockDiscardedItem as any],
+        count: 2,
+      }),
       getContractsCreateFullMockHandler({ uuid: "contract-new" } as any),
       getContractsUploadUrlMockHandler({
         upload_url: "https://r2.example.com/upload",
@@ -49,7 +68,7 @@ describe("useContractUploadForm", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fetches data and initializes form with defaults", async () => {
+  it("fetches data and initializes form with defaults filtering discarded items", async () => {
     const { result } = renderHook(() =>
       useContractUploadForm({
         weddingUuid,
@@ -68,10 +87,45 @@ describe("useContractUploadForm", () => {
     await waitFor(() => {
       expect(result.current.suppliers).toHaveLength(1);
       expect(result.current.categories).toHaveLength(1);
+      expect(result.current.unlinkedItems).toHaveLength(1);
+      expect(result.current.unlinkedItems[0].uuid).toBe("item-unlinked-1");
     });
   });
 
-  it("resets form, selected file, item drafts, and expense fields on close", async () => {
+  it("blocks submit with error toast when expense is enabled without category", async () => {
+    let called = false;
+    server.use(
+      getContractsCreateFullMockHandler(async () => {
+        called = true;
+        return { uuid: "contract-new" } as any;
+      }),
+    );
+
+    const { result } = renderHook(() =>
+      useContractUploadForm({
+        weddingUuid,
+        onOpenChange,
+        onSuccess,
+      }),
+    );
+
+    await act(async () => {
+      await result.current.onSubmit({
+        wedding: weddingUuid,
+        supplier: "supplier-1",
+        name: "Contrato Sem Categoria",
+        total_amount: 1000,
+        status: "DRAFT",
+      });
+    });
+
+    expect(called).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(
+      "Selecione a categoria da despesa ou desmarque a criação automática.",
+    );
+  });
+
+  it("resets form, file, drafts, selected existing items, and expense fields on close", async () => {
     let submittedPayload: unknown;
     server.use(
       getContractsCreateFullMockHandler(async ({ request }) => {
@@ -94,6 +148,7 @@ describe("useContractUploadForm", () => {
       result.current.setItemDrafts([
         { key: "1", name: "Item 1", quantity: 2, acquisition_status: "PENDING" },
       ]);
+      result.current.setSelectedExistingItemUuids(["item-unlinked-1"]);
       result.current.handleExpenseChange({
         checked: true,
         category: "cat-1",
@@ -104,6 +159,7 @@ describe("useContractUploadForm", () => {
 
     expect(result.current.selectedFile).toBe(file);
     expect(result.current.itemDrafts).toHaveLength(1);
+    expect(result.current.selectedExistingItemUuids).toEqual(["item-unlinked-1"]);
 
     act(() => {
       result.current.handleOpenChange(false);
@@ -112,8 +168,32 @@ describe("useContractUploadForm", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(result.current.selectedFile).toBeNull();
     expect(result.current.itemDrafts).toEqual([]);
+    expect(result.current.selectedExistingItemUuids).toEqual([]);
 
-    // Submit after reset to verify expense fields were reset
+    // Após reset, despesa volta marcada porém sem categoria — deve bloquear submit
+    await act(async () => {
+      await result.current.onSubmit({
+        wedding: weddingUuid,
+        supplier: "supplier-1",
+        name: "Test",
+        total_amount: 100,
+        status: "DRAFT",
+      });
+    });
+    expect(toast.error).toHaveBeenCalledWith(
+      "Selecione a categoria da despesa ou desmarque a criação automática.",
+    );
+
+    // Desmarcando a criação de despesa, permite enviar sem categoria
+    act(() => {
+      result.current.handleExpenseChange({
+        checked: false,
+        category: "",
+        numInstallments: 1,
+        firstDueDate: "2026-12-01",
+      });
+    });
+
     await act(async () => {
       await result.current.onSubmit({
         wedding: weddingUuid,
@@ -129,10 +209,11 @@ describe("useContractUploadForm", () => {
       expense_category: null,
       expense_num_installments: null,
       expense_first_due_date: null,
+      existing_item_uuids: [],
     });
   });
 
-  it("submits form data successfully without file", async () => {
+  it("submits form data with new drafts, existing items, and expense", async () => {
     let submittedPayload: unknown;
     server.use(
       getContractsCreateFullMockHandler(async ({ request }) => {
@@ -159,6 +240,7 @@ describe("useContractUploadForm", () => {
       result.current.setItemDrafts([
         { key: "1", name: "Mesas", quantity: 10, acquisition_status: "PENDING" },
       ]);
+      result.current.setSelectedExistingItemUuids(["item-unlinked-1"]);
     });
 
     const formData = {
@@ -192,6 +274,7 @@ describe("useContractUploadForm", () => {
           acquisition_status: "PENDING",
         },
       ],
+      existing_item_uuids: ["item-unlinked-1"],
       create_expense: true,
       expense_category: "category-1",
       expense_num_installments: 3,
@@ -235,6 +318,12 @@ describe("useContractUploadForm", () => {
     const file = new File(["pdf data"], "doc.pdf", { type: "application/pdf" });
     act(() => {
       result.current.setSelectedFile(file);
+      result.current.handleExpenseChange({
+        checked: false,
+        category: "",
+        numInstallments: 1,
+        firstDueDate: "2026-09-01",
+      });
     });
 
     const formData = {
@@ -273,6 +362,15 @@ describe("useContractUploadForm", () => {
         onSuccess,
       }),
     );
+
+    act(() => {
+      result.current.handleExpenseChange({
+        checked: false,
+        category: "",
+        numInstallments: 1,
+        firstDueDate: "2026-09-01",
+      });
+    });
 
     const formData = {
       wedding: weddingUuid,

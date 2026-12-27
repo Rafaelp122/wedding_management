@@ -12,9 +12,11 @@ import {
   useContractsUploadUrl,
 } from "@/api/generated/v1/endpoints/contracts/contracts";
 import {
+  useLogisticsItemsList,
   getLogisticsItemsListQueryKey,
   getLogisticsItemsSummaryGetQueryKey,
 } from "@/api/generated/v1/endpoints/logistics/logistics";
+import { invalidateWeddingFinanceQueries } from "@/features/finances/utils/invalidateFinanceQueries";
 import { useSuppliersList } from "@/api/generated/v1/endpoints/suppliers/suppliers";
 import { useFinancesCategoriesList } from "@/api/generated/v1/endpoints/finances/finances";
 import { ContractsCreateBody } from "@/api/generated/v1/zod/contracts/contracts";
@@ -53,7 +55,10 @@ export function useContractUploadForm({
   const queryClient = useQueryClient();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [itemDrafts, setItemDrafts] = useState<ItemDraft[]>([]);
-  const [expenseChecked, setExpenseChecked] = useState(false);
+  const [selectedExistingItemUuids, setSelectedExistingItemUuids] = useState<
+    string[]
+  >([]);
+  const [expenseChecked, setExpenseChecked] = useState(true);
   const [expenseCategory, setExpenseCategory] = useState("");
   const [expenseNumInstallments, setExpenseNumInstallments] = useState(1);
   const [expenseFirstDueDate, setExpenseFirstDueDate] = useState(
@@ -73,6 +78,14 @@ export function useContractUploadForm({
     { query: { enabled: open && Boolean(weddingUuid) } },
   );
   const categories = categoriesResponse?.data?.items ?? [];
+
+  const { data: unlinkedItemsResponse } = useLogisticsItemsList(
+    { wedding_id: weddingUuid, unlinked_only: true, limit: 100 },
+    { query: { enabled: open && Boolean(weddingUuid) } },
+  );
+  const unlinkedItems = (unlinkedItemsResponse?.data?.items ?? []).filter(
+    (item) => item.scope_status !== "DISCARDED",
+  );
 
   const form = useForm<CreateContractFormData>({
     resolver: zodResolver(ContractsCreateBody) as Resolver<CreateContractFormData>,
@@ -109,8 +122,9 @@ export function useContractUploadForm({
       if (!nextOpen) {
         form.reset();
         setItemDrafts([]);
+        setSelectedExistingItemUuids([]);
         setSelectedFile(null);
-        setExpenseChecked(false);
+        setExpenseChecked(true);
         setExpenseCategory("");
         setExpenseNumInstallments(1);
         setExpenseFirstDueDate(new Date().toLocaleDateString("sv"));
@@ -121,6 +135,13 @@ export function useContractUploadForm({
   );
 
   const onSubmit = async (data: CreateContractFormData) => {
+    if (expenseChecked && !expenseCategory) {
+      toast.error(
+        "Selecione a categoria da despesa ou desmarque a criação automática.",
+      );
+      return;
+    }
+
     try {
       let pdfFileKey: string | null = null;
       if (selectedFile) {
@@ -152,6 +173,7 @@ export function useContractUploadForm({
           status: data.status,
           description: data.description,
           items,
+          existing_item_uuids: selectedExistingItemUuids,
           create_expense: expenseChecked,
           expense_category: expenseChecked ? expenseCategory : null,
           expense_num_installments: expenseChecked
@@ -168,7 +190,7 @@ export function useContractUploadForm({
       queryClient.invalidateQueries({
         queryKey: getContractsSummaryGetQueryKey(),
       });
-      if (items.length > 0) {
+      if (items.length > 0 || selectedExistingItemUuids.length > 0) {
         queryClient.invalidateQueries({
           queryKey: getLogisticsItemsListQueryKey(),
         });
@@ -176,10 +198,14 @@ export function useContractUploadForm({
           queryKey: getLogisticsItemsSummaryGetQueryKey(),
         });
       }
+      if (expenseChecked) {
+        invalidateWeddingFinanceQueries(queryClient, weddingUuid);
+      }
 
       toast.success("Contrato criado com sucesso!");
       form.reset();
       setItemDrafts([]);
+      setSelectedExistingItemUuids([]);
       setSelectedFile(null);
       onSuccess();
     } catch (error) {
@@ -192,6 +218,9 @@ export function useContractUploadForm({
     form,
     suppliers,
     categories,
+    unlinkedItems,
+    selectedExistingItemUuids,
+    setSelectedExistingItemUuids,
     selectedFile,
     setSelectedFile,
     itemDrafts,

@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 
 import { FormInput, FormSelect, FormNumber, FormTextarea } from "@/components/form-fields";
+import { ContractExistingItemsPicker } from "./ContractExistingItemsPicker";
 import { ContractItemDrafts } from "./ContractItemDrafts";
 import { ContractCreateExpenseFields } from "./ContractCreateExpenseFields";
 import { useContractUploadForm } from "../hooks/useContractUploadForm";
@@ -43,6 +44,9 @@ export const ContractUploadDialog = memo(function ContractUploadDialog({
     form,
     suppliers,
     categories,
+    unlinkedItems,
+    selectedExistingItemUuids,
+    setSelectedExistingItemUuids,
     setSelectedFile,
     itemDrafts,
     setItemDrafts,
@@ -136,6 +140,12 @@ export const ContractUploadDialog = memo(function ContractUploadDialog({
             </div>
 
             <Separator />
+
+            <ContractExistingItemsPicker
+              items={unlinkedItems}
+              selectedUuids={selectedExistingItemUuids}
+              onChange={setSelectedExistingItemUuids}
+            />
 
             <ContractItemDrafts
               drafts={itemDrafts}

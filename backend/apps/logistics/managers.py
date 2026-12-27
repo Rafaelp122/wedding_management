@@ -36,6 +36,10 @@ class ItemQuerySet(WeddingOwnedQuerySet["SupplyItem"]):
             return self.filter(contract__uuid=contract.uuid)
         return self.filter(contract__uuid=contract)
 
+    def unlinked(self) -> ItemQuerySet:
+        """Filtra itens ainda não vinculados a nenhum contrato."""
+        return self.filter(contract__isnull=True)
+
     def by_status(self, status: str | None = None) -> ItemQuerySet:
         """Filtra itens pelo status de aquisição."""
         if not status:

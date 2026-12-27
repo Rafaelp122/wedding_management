@@ -164,7 +164,15 @@ export function WeddingDetailTabs({
 
       <TabsContent value="contracts" className="space-y-4 pt-4">
         <Suspense fallback={<TabLoadingFallback />}>
-          <WeddingContractsTab weddingUuid={wedding.uuid} />
+          <WeddingContractsTab
+            weddingUuid={wedding.uuid}
+            onNavigateToFinances={(expenseUuid) =>
+              handleTabChange(
+                "finances",
+                expenseUuid ? { key: "expense_id", value: expenseUuid } : undefined,
+              )
+            }
+          />
         </Suspense>
       </TabsContent>
 

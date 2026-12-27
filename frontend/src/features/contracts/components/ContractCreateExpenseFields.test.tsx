@@ -17,7 +17,7 @@ const mockCategories = [
 ];
 
 function getTodayString(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Date().toLocaleDateString("sv");
 }
 
 describe("ContractCreateExpenseFields", () => {
@@ -27,7 +27,7 @@ describe("ContractCreateExpenseFields", () => {
     vi.clearAllMocks();
   });
 
-  it("renders checkbox unchecked initially with correct label", () => {
+  it("renders checkbox checked by default with expense fields visible", () => {
     render(
       <ContractCreateExpenseFields
         categories={mockCategories}
@@ -37,42 +37,32 @@ describe("ContractCreateExpenseFields", () => {
 
     const checkbox = screen.getByRole("checkbox", { name: /criar despesa/i });
     expect(checkbox).toBeInTheDocument();
-    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeChecked();
     expect(
       screen.getByText("Criar despesa a partir deste contrato"),
     ).toBeInTheDocument();
-  });
-
-  it("does not show category, installments, and date fields when unchecked", () => {
-    render(
-      <ContractCreateExpenseFields
-        categories={mockCategories}
-        onExpenseChange={onExpenseChange}
-      />,
-    );
-
-    expect(screen.queryByText("Categoria da Despesa")).not.toBeInTheDocument();
-    expect(screen.queryByText("Nº de Parcelas")).not.toBeInTheDocument();
-    expect(screen.queryByText("Venc. 1ª Parcela")).not.toBeInTheDocument();
-  });
-
-  it("reveals additional fields when checkbox is checked", async () => {
-    const user = userEvent.setup();
-    render(
-      <ContractCreateExpenseFields
-        categories={mockCategories}
-        onExpenseChange={onExpenseChange}
-      />,
-    );
-
-    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
-
     expect(screen.getByText("Categoria da Despesa")).toBeInTheDocument();
     expect(screen.getByText("Nº de Parcelas")).toBeInTheDocument();
     expect(screen.getByText("Venc. 1ª Parcela")).toBeInTheDocument();
   });
 
-  it("hides additional fields when checkbox is unchecked", async () => {
+  it("respects defaultChecked=false hiding additional fields", () => {
+    render(
+      <ContractCreateExpenseFields
+        categories={mockCategories}
+        defaultChecked={false}
+        onExpenseChange={onExpenseChange}
+      />,
+    );
+
+    const checkbox = screen.getByRole("checkbox", { name: /criar despesa/i });
+    expect(checkbox).not.toBeChecked();
+    expect(screen.queryByText("Categoria da Despesa")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nº de Parcelas")).not.toBeInTheDocument();
+    expect(screen.queryByText("Venc. 1ª Parcela")).not.toBeInTheDocument();
+  });
+
+  it("hides and reveals additional fields when checkbox is toggled", async () => {
     const user = userEvent.setup();
     render(
       <ContractCreateExpenseFields
@@ -84,12 +74,19 @@ describe("ContractCreateExpenseFields", () => {
     const checkbox = screen.getByRole("checkbox", { name: /criar despesa/i });
 
     await user.click(checkbox);
-    expect(screen.getByText("Categoria da Despesa")).toBeInTheDocument();
-
-    await user.click(checkbox);
+    expect(onExpenseChange).toHaveBeenCalledWith(
+      expect.objectContaining({ checked: false }),
+    );
     expect(screen.queryByText("Categoria da Despesa")).not.toBeInTheDocument();
-    expect(screen.queryByText("Nº de Parcelas")).not.toBeInTheDocument();
-    expect(screen.queryByText("Venc. 1ª Parcela")).not.toBeInTheDocument();
+
+    onExpenseChange.mockClear();
+    await user.click(checkbox);
+    expect(onExpenseChange).toHaveBeenCalledWith(
+      expect.objectContaining({ checked: true }),
+    );
+    expect(screen.getByText("Categoria da Despesa")).toBeInTheDocument();
+    expect(screen.getByText("Nº de Parcelas")).toBeInTheDocument();
+    expect(screen.getByText("Venc. 1ª Parcela")).toBeInTheDocument();
   });
 
   it("selecting a category calls onExpenseChange with correct uuid", async () => {
@@ -101,15 +98,12 @@ describe("ContractCreateExpenseFields", () => {
       />,
     );
 
-    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
-    onExpenseChange.mockClear();
-
     await user.click(screen.getByRole("combobox"));
     const option = await screen.findByRole("option", { name: "Decoração" });
     await user.click(option);
 
     expect(onExpenseChange).toHaveBeenCalledWith(
-      expect.objectContaining({ category: "cat-1" }),
+      expect.objectContaining({ category: "cat-1", checked: true }),
     );
   });
 
@@ -121,9 +115,6 @@ describe("ContractCreateExpenseFields", () => {
         onExpenseChange={onExpenseChange}
       />,
     );
-
-    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
-    onExpenseChange.mockClear();
 
     const input = screen.getByDisplayValue("1");
     await user.type(input, "5", {
@@ -145,9 +136,6 @@ describe("ContractCreateExpenseFields", () => {
       />,
     );
 
-    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
-    onExpenseChange.mockClear();
-
     const input = screen.getByDisplayValue("1");
     await user.type(input, "-3", {
       initialSelectionStart: 0,
@@ -168,37 +156,12 @@ describe("ContractCreateExpenseFields", () => {
       />,
     );
 
-    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
-    onExpenseChange.mockClear();
-
     const dateInput = screen.getByDisplayValue(getTodayString());
     await user.clear(dateInput);
     await user.type(dateInput, "2026-06-15");
 
     expect(onExpenseChange).toHaveBeenCalledWith(
       expect.objectContaining({ firstDueDate: "2026-06-15" }),
-    );
-  });
-
-  it("onExpenseChange receives correct checked value when toggling", async () => {
-    const user = userEvent.setup();
-    render(
-      <ContractCreateExpenseFields
-        categories={mockCategories}
-        onExpenseChange={onExpenseChange}
-      />,
-    );
-
-    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
-    expect(onExpenseChange).toHaveBeenCalledWith(
-      expect.objectContaining({ checked: true }),
-    );
-
-    onExpenseChange.mockClear();
-
-    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
-    expect(onExpenseChange).toHaveBeenCalledWith(
-      expect.objectContaining({ checked: false }),
     );
   });
 });

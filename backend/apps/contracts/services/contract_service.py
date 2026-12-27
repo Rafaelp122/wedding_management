@@ -39,7 +39,10 @@ from apps.core.services.storage import (
     get_storage_service,
 )
 from apps.finances.interfaces import ExpenseIn, create_expense_from_contract
-from apps.logistics.interfaces import create_item_for_contract
+from apps.logistics.interfaces import (
+    create_item_for_contract,
+    link_existing_items_to_contract,
+)
 from apps.logistics.schemas import ItemIn
 from apps.tenants.context import require_current_company, require_current_tenant_id
 from apps.tenants.shortcuts import (
@@ -181,6 +184,7 @@ class ContractService:
         return ContractService.create_full(
             contract_data=contract_data,
             items_data=items_data,
+            existing_item_uuids=getattr(payload, "existing_item_uuids", None),
             expense_data=expense_data,
             pdf_file_key=payload.pdf_file_key,
         )
@@ -320,6 +324,7 @@ class ContractService:
         *,
         contract_data: ContractIn,
         items_data: list[Any] | None = None,
+        existing_item_uuids: list[UUID] | None = None,
         expense_data: ExpenseIn | None = None,
         pdf_file_key: str | None = None,
     ) -> Contract:
@@ -338,6 +343,12 @@ class ContractService:
                     contract_uuid=contract.uuid,
                     wedding_uuid=contract.wedding.uuid,
                 )
+
+        if existing_item_uuids:
+            link_existing_items_to_contract(
+                item_uuids=existing_item_uuids,
+                contract_uuid=contract.uuid,
+            )
 
         if expense_data:
             create_expense_from_contract(

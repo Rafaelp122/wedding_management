@@ -20,6 +20,7 @@ def item_list_selector(
     status: str | None = None,
     search: str | None = None,
     contract_id: UUID | str | Contract | None = None,
+    unlinked_only: bool = False,
     scope_status: str | None = None,
     delivery_status: str | None = None,
     procurement_status: str | None = None,
@@ -38,7 +39,9 @@ def item_list_selector(
         qs = qs.by_procurement_status(procurement_status)
     if search:
         qs = qs.search(search)
-    if contract_id:
+    if unlinked_only:
+        qs = qs.unlinked()
+    elif contract_id:
         qs = qs.for_contract(contract_id)
     return qs
 

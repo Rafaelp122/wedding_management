@@ -62,7 +62,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, aquisição, busca, contrato, escopo, entrega e cotação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
+ * escopo, entrega e cotação.
  * @summary List Items
  */
 export const logisticsItemsList = (

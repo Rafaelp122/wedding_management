@@ -15,6 +15,7 @@ from apps.logistics.models import SupplyItem
 from apps.logistics.schemas import ItemIn, ItemPatchIn
 from apps.tenants.context import require_current_tenant_id
 from apps.tenants.shortcuts import (
+    get_object_or_404_scoped,
     resolve_tenant_resource,
     validate_current_tenant_ownership,
 )
@@ -409,3 +410,53 @@ class ItemService:
             f"Item uuid={instance.uuid} cotação atualizada para '{procurement_status}'."
         )
         return instance
+
+    @staticmethod
+    @transaction.atomic
+    def link_existing_to_contract(
+        *,
+        item_uuids: list[UUID],
+        contract_uuid: UUID | str,
+    ) -> list[SupplyItem]:
+        """Vincula itens existentes sem contrato a um contrato do mesmo casamento.
+
+        Raises:
+            ObjectNotFoundError: Se algum item ou o contrato não pertencer ao tenant.
+            DomainIntegrityError: Se algum item pertencer a outro casamento.
+            BusinessRuleViolation: Se algum item já estiver vinculado a outro contrato
+                ou estiver descartado do escopo.
+        """
+        unique_uuids = list(dict.fromkeys(item_uuids))
+        if not unique_uuids:
+            return []
+
+        contract = ItemService._resolve_contract(contract_uuid)
+        assert contract is not None  # noqa: S101
+
+        linked: list[SupplyItem] = []
+        for item_uuid in unique_uuids:
+            item = get_object_or_404_scoped(
+                SupplyItem,
+                item_uuid,
+                select_related=["wedding", "contract"],
+                detail="Item de logística não encontrado.",
+                code="item_not_found_or_denied",
+            )
+            if item.scope_status == SupplyItem.ScopeStatus.DISCARDED:
+                raise BusinessRuleViolation(
+                    detail=f"Não é permitido vincular o item descartado '{item.name}'.",
+                    code="supply_item_discarded",
+                )
+            if item.contract_id is not None and item.contract_id != contract.pk:
+                raise BusinessRuleViolation(
+                    detail=f"O item '{item.name}' já está vinculado a outro contrato.",
+                    code="item_already_linked",
+                )
+            item.assign_contract(contract)
+            item.save(update_fields=["contract", "updated_at"])
+            linked.append(item)
+
+        logger.info(
+            f"{len(linked)} item(ns) existente(s) vinculado(s) ao contrato uuid={contract.uuid}."
+        )
+        return linked

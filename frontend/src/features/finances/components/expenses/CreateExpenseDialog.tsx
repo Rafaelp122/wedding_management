@@ -1,4 +1,7 @@
-import { useCreateExpenseForm } from "../../hooks/useCreateExpenseForm";
+import {
+  useCreateExpenseForm,
+  type ExpenseInitialContract,
+} from "../../hooks/useCreateExpenseForm";
 import { FormDialog } from "@/components/form-dialog";
 import {
   FormInput,
@@ -19,6 +22,7 @@ import { Input } from "@/components/ui/input";
 interface CreateExpenseDialogProps {
   weddingUuid: string;
   open: boolean;
+  initialContract?: ExpenseInitialContract | null;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
 }
@@ -26,12 +30,15 @@ interface CreateExpenseDialogProps {
 export function CreateExpenseDialog({
   weddingUuid,
   open,
+  initialContract,
   onOpenChange,
   onSuccess,
 }: CreateExpenseDialogProps) {
   const { form, categories, contracts, isPending, onSubmit, handleOpenChange } =
     useCreateExpenseForm({
       weddingUuid,
+      open,
+      initialContract,
       onOpenChange,
       onSuccess,
     });

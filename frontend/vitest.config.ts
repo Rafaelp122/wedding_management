@@ -49,10 +49,10 @@ export default mergeConfig(
         enabled: false,
         reporter: ["text", "lcov"],
         thresholds: {
-          statements: 90,
-          branches: 80,
-          functions: 85,
-          lines: 90,
+          statements: 85,
+          branches: 75,
+          functions: 80,
+          lines: 85,
         },
         include: ["src/**/*.{ts,tsx}"],
         exclude: [

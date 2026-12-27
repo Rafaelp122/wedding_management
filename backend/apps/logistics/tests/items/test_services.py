@@ -701,3 +701,119 @@ class TestItemServiceSemanticLifecycle:
 
             returned = ItemService.mark_returned(delivered)
             assert returned.delivery_status == Item.DeliveryStatus.RETURNED
+
+
+@pytest.mark.django_db
+class TestItemServiceLinkExistingToContract:
+    """Testes de vínculo em lote de itens existentes a um contrato."""
+
+    def test_link_existing_success_and_deduplicates(self, user: Any) -> None:
+        """Vincula itens sem contrato deduplicando UUIDs repetidos."""
+        wedding, contract = _setup_item_context(user)
+        item_a = ItemFactory(wedding=wedding, contract=None, name="Cadeiras")
+        item_b = ItemFactory(wedding=wedding, contract=None, name="Toalhas")
+
+        with tenant_context(user.company):
+            linked = ItemService.link_existing_to_contract(
+                item_uuids=[item_a.uuid, item_b.uuid, item_a.uuid],
+                contract_uuid=contract.uuid,
+            )
+
+        assert [item.uuid for item in linked] == [item_a.uuid, item_b.uuid]
+        item_a.refresh_from_db()
+        item_b.refresh_from_db()
+        assert item_a.contract_id == contract.pk
+        assert item_b.contract_id == contract.pk
+
+    def test_link_existing_empty_list_returns_empty(self, user: Any) -> None:
+        """Lista vazia retorna imediatamente sem consultar contratos."""
+        _, contract = _setup_item_context(user)
+
+        with tenant_context(user.company):
+            linked = ItemService.link_existing_to_contract(
+                item_uuids=[],
+                contract_uuid=contract.uuid,
+            )
+
+        assert linked == []
+
+    def test_link_existing_same_contract_is_idempotent(self, user: Any) -> None:
+        """Re-vincular item já associado ao mesmo contrato não gera erro."""
+        wedding, contract = _setup_item_context(user)
+        item = ItemFactory(wedding=wedding, contract=contract)
+
+        with tenant_context(user.company):
+            linked = ItemService.link_existing_to_contract(
+                item_uuids=[item.uuid],
+                contract_uuid=contract.uuid,
+            )
+
+        assert len(linked) == 1
+        assert linked[0].contract_id == contract.pk
+
+    def test_link_existing_rejects_discarded_item(self, user: Any) -> None:
+        """Itens descartados do escopo não podem ser vinculados a contrato."""
+        wedding, contract = _setup_item_context(user)
+        item = ItemFactory(
+            wedding=wedding,
+            contract=None,
+            scope_status=Item.ScopeStatus.DISCARDED,
+            rejection_reason="Fora do orçamento",
+        )
+
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                ItemService.link_existing_to_contract(
+                    item_uuids=[item.uuid],
+                    contract_uuid=contract.uuid,
+                )
+
+        assert exc_info.value.code == "supply_item_discarded"
+
+    def test_link_existing_rejects_item_linked_to_other_contract(
+        self, user: Any
+    ) -> None:
+        """Item já vinculado a outro contrato falha com item_already_linked."""
+        wedding, contract_a = _setup_item_context(user)
+        contract_b = ContractFactory(wedding=wedding, supplier=contract_a.supplier)
+        item = ItemFactory(wedding=wedding, contract=contract_a)
+
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                ItemService.link_existing_to_contract(
+                    item_uuids=[item.uuid],
+                    contract_uuid=contract_b.uuid,
+                )
+
+        assert exc_info.value.code == "item_already_linked"
+
+    def test_link_existing_rejects_different_wedding(self, user: Any) -> None:
+        """Item de outro casamento do mesmo tenant falha com DomainIntegrityError."""
+        _, contract = _setup_item_context(user)
+        other_wedding = WeddingFactory(user_context=user)
+        item = ItemFactory(wedding=other_wedding, contract=None)
+
+        with tenant_context(user.company):
+            with pytest.raises(DomainIntegrityError) as exc_info:
+                ItemService.link_existing_to_contract(
+                    item_uuids=[item.uuid],
+                    contract_uuid=contract.uuid,
+                )
+
+        assert exc_info.value.code == "item_contract_wedding_mismatch"
+
+    def test_link_existing_cross_tenant_raises_not_found(self, user: Any) -> None:
+        """Item de outro tenant levanta ObjectNotFoundError."""
+        _, contract = _setup_item_context(user)
+        other_user = UserFactory()
+        other_wedding = WeddingFactory(user_context=other_user)
+        other_item = ItemFactory(wedding=other_wedding, contract=None)
+
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                ItemService.link_existing_to_contract(
+                    item_uuids=[other_item.uuid],
+                    contract_uuid=contract.uuid,
+                )
+
+        assert exc_info.value.code == "item_not_found_or_denied"
