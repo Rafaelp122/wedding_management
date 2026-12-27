@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, userEvent, waitFor } from "@/test-utils";
-import { SuppliersTable } from "@/features/logistics/components/suppliers/SuppliersTable";
+import { SuppliersTable } from "@/features/suppliers/components/SuppliersTable";
 import { createMockSupplier } from "@/test-data";
 
 const mockSuppliers = [

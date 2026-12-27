@@ -1,7 +1,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test-utils";
-import { SupplierDetailDialog } from "@/features/logistics/components/suppliers/SupplierDetailDialog";
+import { SupplierDetailDialog } from "@/features/suppliers/components/SupplierDetailDialog";
 import { createMockSupplier } from "@/test-data";
 import { http, HttpResponse } from "msw";
 import { server } from "@/mocks/server";
@@ -203,5 +203,30 @@ describe("SupplierDetailDialog", () => {
 
     expect(await screen.findByText(/Cadastrado em:/)).toBeInTheDocument();
     expect(screen.queryByText(/Atualizado em:/)).not.toBeInTheDocument();
+  });
+
+  it("renders contracts_count, website, address, city/state and notes when present", async () => {
+    const detailedSupplier = createMockSupplier({
+      ...baseSupplier,
+      contracts_count: 3,
+      website: "https://buffetgourmet.com.br",
+      address: "Av. Paulista, 1000",
+      city: "São Paulo",
+      state: "SP",
+      notes: "Aceita degustação às terças.",
+    });
+
+    server.use(
+      http.get("*/api/v1/suppliers/:uuid/", () => {
+        return HttpResponse.json(detailedSupplier);
+      }),
+    );
+
+    render(<SupplierDetailDialog {...defaultProps} />);
+
+    expect(await screen.findByText("3 contratos vinculados")).toBeInTheDocument();
+    expect(screen.getByText("https://buffetgourmet.com.br")).toBeInTheDocument();
+    expect(screen.getByText("Av. Paulista, 1000, São Paulo - SP")).toBeInTheDocument();
+    expect(screen.getByText("Aceita degustação às terças.")).toBeInTheDocument();
   });
 });

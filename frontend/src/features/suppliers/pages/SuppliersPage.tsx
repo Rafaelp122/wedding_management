@@ -5,8 +5,8 @@ import {
   ListPageLoadingState,
 } from "@/components/page-states";
 
-import { SupplierFormDialog } from "../components/suppliers/SupplierFormDialog";
-import { SuppliersTable } from "../components/suppliers/SuppliersTable";
+import { SupplierFormDialog } from "../components/SupplierFormDialog";
+import { SuppliersTable } from "../components/SuppliersTable";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { useSuppliersPage } from "../hooks/useSuppliersPage";
@@ -28,7 +28,7 @@ import { AlertCircle, Plus } from "lucide-react";
 
 const SupplierDetailDialog = lazy(
   () =>
-    import("../components/suppliers/SupplierDetailDialog").then((m) => ({
+    import("../components/SupplierDetailDialog").then((m) => ({
       default: m.SupplierDetailDialog,
     })),
 );

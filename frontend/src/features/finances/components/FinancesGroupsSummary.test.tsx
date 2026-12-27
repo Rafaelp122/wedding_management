@@ -216,9 +216,12 @@ describe("WeddingFinancesGroupsSummary", () => {
       />,
     );
 
-    // With the mocked DropdownMenu the content is always rendered inline.
-    // Click Editar directly from the dropdown content.
-    await userEvent.click(screen.getByText("Editar"));
+    if (!screen.queryByText("Editar")) {
+      await userEvent.click(
+        screen.getByRole("button", { name: "Opções de categoria" }),
+      );
+    }
+    await userEvent.click(await screen.findByText("Editar"));
 
     await waitFor(() => {
       expect(
@@ -243,9 +246,12 @@ describe("WeddingFinancesGroupsSummary", () => {
       />,
     );
 
-    // With the mocked DropdownMenu the content is always rendered inline.
-    // Click Excluir directly from the dropdown content.
-    await userEvent.click(screen.getByText("Excluir"));
+    if (!screen.queryByText("Excluir")) {
+      await userEvent.click(
+        screen.getByRole("button", { name: "Opções de categoria" }),
+      );
+    }
+    await userEvent.click(await screen.findByText("Excluir"));
 
     await waitFor(() => {
       expect(

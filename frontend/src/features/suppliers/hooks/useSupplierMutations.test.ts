@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, act } from "@/test-utils";
-import { useSupplierMutations } from "@/features/logistics/hooks/useSupplierMutations";
+import { useSupplierMutations } from "@/features/suppliers/hooks/useSupplierMutations";
 import type { SupplierOut } from "@/api/generated/v1/models/supplierOut";
 import { createMockSupplier } from "@/test-data";
 import { server } from "@/mocks/server";

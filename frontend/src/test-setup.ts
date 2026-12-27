@@ -101,16 +101,6 @@ vi.mock("@/features/scheduler/components/planning/PlanningView", () => ({
   WeddingPlanningTab: () => React.createElement("div", { "data-testid": "mock-planning-tab" }),
 }));
 
-vi.mock("@/features/scheduler/components/events/TimelineView", () => ({
-  WeddingTimelineTab: () => React.createElement("div", { "data-testid": "mock-timeline-tab" }),
-}));
-
-
-
-vi.mock("@/features/scheduler/components/tasks/ChecklistView", () => ({
-  WeddingChecklistTab: () => React.createElement("div", { "data-testid": "mock-checklist-tab" }),
-}));
-
 vi.mock("@react-oauth/google", () => ({
   GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => children,
   GoogleLogin: ({

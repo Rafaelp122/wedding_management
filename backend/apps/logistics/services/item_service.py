@@ -57,19 +57,9 @@ class ItemService:
         if not wedding_input:
             return None
 
-        from django.apps import apps
+        from apps.weddings.interfaces import get_wedding_for_company
 
-        wedding_model = apps.get_model("weddings", "Wedding")
-
-        return cast(
-            "Wedding | None",
-            resolve_tenant_resource(
-                wedding_model,
-                wedding_input,
-                detail="Casamento não encontrado ou acesso negado.",
-                code="wedding_not_found_or_denied",
-            ),
-        )
+        return get_wedding_for_company(wedding_uuid_or_id=wedding_input)
 
     @staticmethod
     def _resolve_contract(
@@ -86,6 +76,7 @@ class ItemService:
         if not contract_input:
             return None
 
+        # Lazy via apps.get_model para evitar ciclo apps.contracts <-> apps.logistics no Tach.
         from django.apps import apps
 
         contract_model = apps.get_model("contracts", "Contract")

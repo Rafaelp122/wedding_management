@@ -12907,6 +12907,11 @@
             "title": "Notes",
             "type": "string"
           },
+          "contracts_count": {
+            "default": 0,
+            "title": "Contracts Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -12945,10 +12950,12 @@
             "type": "string"
           },
           "phone": {
+            "default": "",
             "title": "Phone",
             "type": "string"
           },
           "email": {
+            "default": "",
             "title": "Email",
             "type": "string"
           },
@@ -12986,9 +12993,7 @@
           }
         },
         "required": [
-          "name",
-          "phone",
-          "email"
+          "name"
         ],
         "title": "SupplierIn",
         "type": "object"

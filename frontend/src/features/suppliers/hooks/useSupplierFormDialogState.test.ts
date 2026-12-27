@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useSupplierFormDialogState } from "@/features/logistics/hooks/useSupplierFormDialogState";
+import { useSupplierFormDialogState } from "@/features/suppliers/hooks/useSupplierFormDialogState";
 import { renderHook, act } from "@/test-utils";
 import { createMockSupplier } from "@/test-data";
 

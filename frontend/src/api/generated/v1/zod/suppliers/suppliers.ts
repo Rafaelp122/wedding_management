@@ -36,6 +36,7 @@ export const suppliersListResponseItemsItemStateMax = 2;
 
 export const suppliersListResponseItemsItemWebsiteDefault = ``;
 export const suppliersListResponseItemsItemNotesDefault = ``;
+export const suppliersListResponseItemsItemContractsCountDefault = 0;
 
 export const SuppliersListResponse = zod.object({
   "items": zod.array(zod.object({
@@ -50,6 +51,7 @@ export const SuppliersListResponse = zod.object({
   "state": zod.string().min(suppliersListResponseItemsItemStateMin).max(suppliersListResponseItemsItemStateMax).default(suppliersListResponseItemsItemStateDefault),
   "website": zod.string().default(suppliersListResponseItemsItemWebsiteDefault),
   "notes": zod.string().default(suppliersListResponseItemsItemNotesDefault),
+  "contracts_count": zod.int().default(suppliersListResponseItemsItemContractsCountDefault),
   "created_at": zod.iso.datetime({"offset":true}),
   "updated_at": zod.iso.datetime({"offset":true})
 }).describe('Schema de saída para exibição de fornecedor.')),
@@ -63,6 +65,8 @@ export const SuppliersListResponse = zod.object({
 export const suppliersCreateBodyCnpjDefault = ``;
 export const suppliersCreateBodyCnpjMax = 18;
 
+export const suppliersCreateBodyPhoneDefault = ``;
+export const suppliersCreateBodyEmailDefault = ``;
 export const suppliersCreateBodyIsActiveDefault = true;
 export const suppliersCreateBodyAddressDefault = ``;
 export const suppliersCreateBodyCityDefault = ``;
@@ -75,8 +79,8 @@ export const suppliersCreateBodyNotesDefault = ``;
 export const SuppliersCreateBody = zod.object({
   "name": zod.string(),
   "cnpj": zod.string().max(suppliersCreateBodyCnpjMax).default(suppliersCreateBodyCnpjDefault),
-  "phone": zod.string(),
-  "email": zod.string(),
+  "phone": zod.string().default(suppliersCreateBodyPhoneDefault),
+  "email": zod.string().default(suppliersCreateBodyEmailDefault),
   "is_active": zod.boolean().default(suppliersCreateBodyIsActiveDefault),
   "address": zod.string().default(suppliersCreateBodyAddressDefault),
   "city": zod.string().default(suppliersCreateBodyCityDefault),
@@ -93,6 +97,7 @@ export const suppliersCreateResponseStateMax = 2;
 
 export const suppliersCreateResponseWebsiteDefault = ``;
 export const suppliersCreateResponseNotesDefault = ``;
+export const suppliersCreateResponseContractsCountDefault = 0;
 
 export const SuppliersCreateResponse = zod.object({
   "uuid": zod.string(),
@@ -106,6 +111,7 @@ export const SuppliersCreateResponse = zod.object({
   "state": zod.string().min(suppliersCreateResponseStateMin).max(suppliersCreateResponseStateMax).default(suppliersCreateResponseStateDefault),
   "website": zod.string().default(suppliersCreateResponseWebsiteDefault),
   "notes": zod.string().default(suppliersCreateResponseNotesDefault),
+  "contracts_count": zod.int().default(suppliersCreateResponseContractsCountDefault),
   "created_at": zod.iso.datetime({"offset":true}),
   "updated_at": zod.iso.datetime({"offset":true})
 }).describe('Schema de saída para exibição de fornecedor.')
@@ -126,6 +132,7 @@ export const suppliersReadResponseStateMax = 2;
 
 export const suppliersReadResponseWebsiteDefault = ``;
 export const suppliersReadResponseNotesDefault = ``;
+export const suppliersReadResponseContractsCountDefault = 0;
 
 export const SuppliersReadResponse = zod.object({
   "uuid": zod.string(),
@@ -139,6 +146,7 @@ export const SuppliersReadResponse = zod.object({
   "state": zod.string().min(suppliersReadResponseStateMin).max(suppliersReadResponseStateMax).default(suppliersReadResponseStateDefault),
   "website": zod.string().default(suppliersReadResponseWebsiteDefault),
   "notes": zod.string().default(suppliersReadResponseNotesDefault),
+  "contracts_count": zod.int().default(suppliersReadResponseContractsCountDefault),
   "created_at": zod.iso.datetime({"offset":true}),
   "updated_at": zod.iso.datetime({"offset":true})
 }).describe('Schema de saída para exibição de fornecedor.')
@@ -177,6 +185,7 @@ export const suppliersUpdateResponseStateMax = 2;
 
 export const suppliersUpdateResponseWebsiteDefault = ``;
 export const suppliersUpdateResponseNotesDefault = ``;
+export const suppliersUpdateResponseContractsCountDefault = 0;
 
 export const SuppliersUpdateResponse = zod.object({
   "uuid": zod.string(),
@@ -190,6 +199,7 @@ export const SuppliersUpdateResponse = zod.object({
   "state": zod.string().min(suppliersUpdateResponseStateMin).max(suppliersUpdateResponseStateMax).default(suppliersUpdateResponseStateDefault),
   "website": zod.string().default(suppliersUpdateResponseWebsiteDefault),
   "notes": zod.string().default(suppliersUpdateResponseNotesDefault),
+  "contracts_count": zod.int().default(suppliersUpdateResponseContractsCountDefault),
   "created_at": zod.iso.datetime({"offset":true}),
   "updated_at": zod.iso.datetime({"offset":true})
 }).describe('Schema de saída para exibição de fornecedor.')
