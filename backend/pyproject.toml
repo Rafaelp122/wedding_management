@@ -300,6 +300,7 @@ env = [
     "EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend",
     "DEFAULT_FROM_EMAIL=test@wedding.com",
     "DATABASE_URL=postgres://user:pass@localhost:5432/test_wedding_db", # pragma: allowlist secret
+    "SENTRY_DSN=",
 ]
 
 # Marcadores para organização de execução

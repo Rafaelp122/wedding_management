@@ -3,9 +3,10 @@ Development settings: DEBUG=True, django-zeal, console email, colored logging.
 """
 
 import socket
-from urllib.parse import urlparse, urlsplit, urlunsplit
+from urllib.parse import urlparse
 
 from .base import *
+from .base import _build_redis_cache_location
 
 
 ENABLE_DJANGO_ADMIN = env.bool("ENABLE_DJANGO_ADMIN", default=True)
@@ -107,14 +108,6 @@ def _is_redis_available(url: str) -> bool:
             return True
     except (OSError, ValueError):
         return False
-
-
-def _build_redis_cache_location(redis_url: str, default_db: int = 1) -> str:
-    parsed = urlsplit(redis_url)
-    path = parsed.path if parsed.path not in {"", "/"} else f"/{default_db}"
-    return urlunsplit(
-        (parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment)
-    )
 
 
 if _is_redis_available(REDIS_URL):

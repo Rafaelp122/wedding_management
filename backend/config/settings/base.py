@@ -9,6 +9,7 @@ Never run this directly. Always use an environment-specific module:
 
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import environ
 
@@ -196,3 +197,12 @@ TASKS = {
 
 
 REDIS_URL = env("REDIS_URL", default="redis://valkey:6379")
+
+
+def _build_redis_cache_location(redis_url: str, default_db: int = 1) -> str:
+    """Normaliza a URL do Redis garantindo DB padrão sem perder query params."""
+    parsed = urlsplit(redis_url)
+    path = parsed.path if parsed.path not in {"", "/"} else f"/{default_db}"
+    return urlunsplit(
+        (parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment)
+    )
