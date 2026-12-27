@@ -14,6 +14,7 @@ from apps.core.exceptions import (
 from apps.finances.models import BudgetCategory, Expense, Installment
 from apps.finances.schemas import ExpenseIn, ExpensePatchIn
 from apps.finances.services.installment_service import InstallmentService
+from apps.scheduler.interfaces import delete_payment_events_for_expense
 from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
 from apps.tenants.shortcuts import (
     resolve_tenant_resource,
@@ -62,6 +63,7 @@ class ExpenseService:
             select_related=["supplier"],
         )
 
+        expected_amount = getattr(contract, "effective_amount", contract.total_amount)
         return {
             "name": (
                 contract.name
@@ -74,7 +76,7 @@ class ExpenseService:
             ),
             "description": contract.description or "",
             "contract": str(contract.uuid),
-            "actual_amount": contract.total_amount,
+            "actual_amount": expected_amount,
             "category_uuid": None,
             "num_installments": None,
             "first_due_date": None,
@@ -136,17 +138,21 @@ class ExpenseService:
                 code="invalid_installment_number",
             )
 
-        # BR-F02: snapshot inicial — despesa vinculada a contrato deve ter mesmo valor
+        # BR-F02: despesa vinculada a contrato deve refletir o valor efetivo (com aditivos)
         actual_amount = data.get("actual_amount")
-        if contract and actual_amount and actual_amount != contract.total_amount:
-            raise BusinessRuleViolation(
-                detail=(
-                    f"BR-F02: O valor da despesa (R${actual_amount}) "
-                    f"deve ser igual ao valor do contrato "
-                    f"(R${contract.total_amount})."
-                ),
-                code="br_f02_violation",
+        if contract and actual_amount is not None:
+            expected_amount = getattr(
+                contract, "effective_amount", contract.total_amount
             )
+            if actual_amount != expected_amount:
+                raise BusinessRuleViolation(
+                    detail=(
+                        f"BR-F02: O valor da despesa (R${actual_amount}) "
+                        f"deve ser igual ao valor do contrato "
+                        f"(R${expected_amount})."
+                    ),
+                    code="br_f02_violation",
+                )
 
         # 3. Instanciação (company_id preenchido automaticamente pelo TenantModel)
         expense = Expense(
@@ -328,6 +334,7 @@ class ExpenseService:
             f"por company_id={tenant_id}"
         )
 
+        delete_payment_events_for_expense(expense=instance)
         instance.delete()
         logger.warning(
             f"Despesa uuid={instance.uuid} DESTRUÍDA por company_id={tenant_id}"

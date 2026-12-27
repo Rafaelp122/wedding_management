@@ -15,6 +15,7 @@ from apps.contracts.schemas import (
     ContractAddendumOut,
     ContractAddendumSignIn,
     ContractDetailAggregateOut,
+    ContractDownloadUrlOut,
     ContractFullCreateIn,
     ContractIn,
     ContractOut,
@@ -33,6 +34,7 @@ from apps.contracts.selectors import (
 )
 from apps.contracts.services import ContractAddendumService, ContractService
 from apps.core.constants import MUTATION_ERROR_RESPONSES, READ_ERROR_RESPONSES
+from apps.core.schemas import ErrorResponse
 from apps.users.types import AuthRequest
 
 
@@ -236,6 +238,17 @@ def revert_contract_to_draft(request: AuthRequest, uuid: UUID4) -> Contract:
     contract = contract_get_selector(uuid=uuid)
     ContractService.revert_to_draft(instance=contract)
     return contract_get_selector(uuid=uuid)
+
+
+@contracts_router.get(
+    "/{uuid:uuid}/download-url/",
+    response={200: ContractDownloadUrlOut, **READ_ERROR_RESPONSES, 422: ErrorResponse},
+    operation_id="contracts_download_url",
+)
+def get_contract_download_url(request: AuthRequest, uuid: UUID4) -> dict[str, str]:
+    """Gera URL pré-assinada (GET) para leitura segura do documento anexado."""
+    contract = contract_get_selector(uuid=uuid)
+    return ContractService.generate_download_url(instance=contract)
 
 
 @contracts_router.post(

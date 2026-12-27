@@ -187,12 +187,25 @@ class TestContractsAPI:
         assert res_sign.status_code == 200
         assert res_sign.json()["status"] == "SIGNED"
 
-        # 4. Cancelamento de aditivo
+        # 4. Cancelamento de aditivo SIGNED é bloqueado (imutável)
         res_cancel = auth_client.post(
             f"/api/v1/contracts/{contract.uuid}/addendums/{addendum_uuid}/cancel/",
         )
-        assert res_cancel.status_code == 200
-        assert res_cancel.json()["status"] == "CANCELED"
+        assert res_cancel.status_code == 422
+
+        # 5. Aditivo PENDING pode ser cancelado normalmente
+        res_pending = auth_client.post(
+            f"/api/v1/contracts/{contract.uuid}/addendums/",
+            data={"amount": "300.00", "justification": "Ajuste cancelável"},
+            content_type="application/json",
+        )
+        assert res_pending.status_code == 201
+        pending_uuid = res_pending.json()["uuid"]
+        res_cancel_pending = auth_client.post(
+            f"/api/v1/contracts/{contract.uuid}/addendums/{pending_uuid}/cancel/",
+        )
+        assert res_cancel_pending.status_code == 200
+        assert res_cancel_pending.json()["status"] == "CANCELED"
 
     def test_contract_lifecycle_endpoints_and_cross_tenant_404(
         self, auth_client: Client, user: Any

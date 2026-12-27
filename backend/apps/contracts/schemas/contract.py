@@ -394,6 +394,13 @@ class ContractUploadUrlOut(Schema):
     object_key: str
 
 
+class ContractDownloadUrlOut(Schema):
+    """Schema de saída com URL pré-assinada para leitura do anexo do contrato."""
+
+    download_url: str
+    file_name: str
+
+
 class ContractUploadIn(Schema):
     """Schema de entrada para associar a chave do arquivo enviado."""
 

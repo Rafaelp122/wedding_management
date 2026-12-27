@@ -23,10 +23,9 @@ def on_contract_addendum_signed_task(
 ) -> None:
     """Reação pós-commit à assinatura de termo aditivo (RFC-001 / ADR-017).
 
-    Valida a cadeia company → contrato → aditivo via interfaces internas e
-    registra o evento para consumo futuro (notifications/dashboard, Onda 4).
-    Sem efeitos colaterais: o ajuste financeiro já ocorreu de forma síncrona
-    em `ContractAddendumService.sign`.
+    Valida a cadeia company → contrato → aditivo e envia notificação in-app
+    apontando para o contrato principal. O ajuste financeiro já ocorre de forma
+    síncrona em `ContractAddendumService.sign`.
     """
     from django.db import transaction
 
@@ -88,6 +87,7 @@ def on_contract_addendum_signed_task(
             contract_name=contract.name or str(contract.uuid),
             addendum_amount=Decimal(str(amount)),
             addendum_uuid=addendum.uuid,
+            contract_uuid=contract.uuid,
             wedding_uuid=wedding.uuid if wedding is not None else None,
             wedding_name=wedding_name,
             users=users,
