@@ -65,11 +65,11 @@ class _UnscopedAdminBaseMixin(_BaseAdminTyping):
         if hasattr(self.model, "unscoped"):
             qs = cast("type[TenantModel]", self.model).unscoped.all()
         else:
-            qs = self.model._default_manager.all()
+            qs = cast("QuerySet[Any]", self.model._default_manager.all())
         ordering: Sequence[Any] = self.get_ordering(request)
         if ordering:
             qs = qs.order_by(*ordering)
-        return qs
+        return cast("QuerySet[Any]", qs)
 
     def get_field_queryset(
         self,
@@ -87,12 +87,16 @@ class _UnscopedAdminBaseMixin(_BaseAdminTyping):
             ordering = related_admin.get_ordering(request)
             if ordering:
                 if hasattr(related_model, "unscoped"):
-                    return (
+                    return cast(
+                        "QuerySet[Any]",
                         cast("type[TenantModel]", related_model)
                         .unscoped.using(db)
-                        .order_by(*ordering)
+                        .order_by(*ordering),
                     )
-                return related_model._default_manager.using(db).order_by(*ordering)
+                return cast(
+                    "QuerySet[Any]",
+                    related_model._default_manager.using(db).order_by(*ordering),
+                )
             return None
 
     def _apply_unscoped_relation_queryset(

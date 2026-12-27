@@ -275,7 +275,7 @@ Escolha a modalidade de ambiente de desenvolvimento preferida:
 <!-- sync-versions:table:start -->
 | Camada | Tecnologia Principal | Versão Exata | Papel & Responsabilidade |
 | :--- | :--- | :--- | :--- |
-| **Landing Page Comercial** | Astro, Tailwind CSS v4, React 19 | `Astro 7.1+`, `Tailwind 4.3+`, `React 19.2+` | Portal institucional público de alta conversão, renderização estática (SSG) e SEO. |
+| **Landing Page Comercial** | Astro, Tailwind CSS v4, React 19 | `Astro 7.5+`, `Tailwind 4.3+`, `React 19.2+` | Portal institucional público de alta conversão, renderização estática (SSG) e SEO. |
 | **Frontend SPA** | React 19, TypeScript, Tailwind CSS v4, shadcn/ui | `React 19.2+`, `Vite 8.2+`, `TS 7.0+` | Interface do usuário rica e autenticada para cerimonialistas e casais. |
 | **Camada de Contratos** | Django Ninja, OpenAPI 3.1, Orval, Zod | `Ninja 1.6+`, `Orval 8.24+`, `Zod 4.4+` | Sincronização automática e tipagem estrita de ponta a ponta sem clientes manuais. |
 | **Backend & APIs** | Python, Django, Django Ninja, Pydantic v2 | `Python 3.12+`, `Django 6.0+`, `Ninja 1.6+` | Roteamento performático, validação de payload, autenticação JWT e serialização. |
