@@ -240,6 +240,23 @@ class ContractService:
         )
 
     @staticmethod
+    def _resolve_active_supplier(
+        supplier_input: Any,
+        *,
+        current_supplier_id: int | None = None,
+    ) -> Any | None:
+        """Resolve o fornecedor do tenant e bloqueia vínculos novos com inativos."""
+        if not supplier_input:
+            return None
+        supplier = get_supplier_for_company(supplier_uuid_or_id=supplier_input)
+        if supplier.pk != current_supplier_id and not supplier.is_active:
+            raise BusinessRuleViolation(
+                detail=("Não é possível vincular um fornecedor inativo a um contrato."),
+                code="supplier_inactive",
+            )
+        return supplier
+
+    @staticmethod
     @transaction.atomic
     def create(payload: ContractIn) -> Contract:
         """Cria um contrato no banco de dados validando isolamento multitenant.
@@ -267,9 +284,7 @@ class ContractService:
             code="wedding_not_found_or_denied",
         )
 
-        supplier: Any | None = None
-        if supplier_input:
-            supplier = get_supplier_for_company(supplier_uuid_or_id=supplier_input)
+        supplier = ContractService._resolve_active_supplier(supplier_input)
 
         client: Any | None = None
         if client_input:
@@ -364,11 +379,9 @@ class ContractService:
             )
 
         if "supplier" in data:
-            sup_val = data.pop("supplier")
-            instance.supplier = (
-                get_supplier_for_company(supplier_uuid_or_id=sup_val)
-                if sup_val
-                else None
+            instance.supplier = ContractService._resolve_active_supplier(
+                data.pop("supplier"),
+                current_supplier_id=instance.supplier_id,
             )
             updated_fields.add("supplier")
 
@@ -427,6 +440,9 @@ class ContractService:
                 code="cannot_delete_signed_contract",
             )
 
+        old_storage = instance.pdf_file.storage if instance.pdf_file else None
+        old_name = instance.pdf_file.name if instance.pdf_file else None
+
         try:
             instance.delete()
         except ProtectedError as e:
@@ -434,6 +450,9 @@ class ContractService:
                 detail="Não é possível excluir contrato com despesas ou itens vinculados.",
                 code="contract_has_protected_dependencies",
             ) from e
+
+        if old_storage is not None and old_name:
+            _schedule_storage_delete(old_storage, old_name)
 
     @staticmethod
     @transaction.atomic
@@ -657,10 +676,18 @@ class ContractService:
         )
 
         safe_filename = _sanitize_filename(actual_filename or "")
-        content_type = "application/pdf"
         ext = safe_filename.split(".")[-1].lower() if "." in safe_filename else ""
-        if ext in ["png", "jpg", "jpeg"]:
-            content_type = f"image/{ext if ext != 'jpg' else 'jpeg'}"
+        allowed_extensions = {"pdf", "png", "jpg", "jpeg"}
+        if ext not in allowed_extensions:
+            raise BusinessRuleViolation(
+                detail="Tipo de arquivo não suportado. Use PDF, PNG ou JPEG.",
+                code="unsupported_file_type",
+            )
+        content_type = (
+            f"image/{ext if ext != 'jpg' else 'jpeg'}"
+            if ext in {"png", "jpg", "jpeg"}
+            else "application/pdf"
+        )
 
         unique_id = uuid.uuid4()
         object_key = (
@@ -685,6 +712,50 @@ class ContractService:
             expires_in=900,
         )
         return {"upload_url": upload_url, "object_key": object_key}
+
+    @staticmethod
+    def generate_download_url(
+        instance: Contract,
+        *,
+        storage_service: StorageService | None = None,
+    ) -> dict[str, str]:
+        """Gera URL pré-assinada (GET) para leitura segura do anexo do contrato.
+
+        Raises:
+            ObjectNotFoundError: Se o contrato não pertencer ao tenant ativo.
+            BusinessRuleViolation: Se não houver arquivo anexado ou storage incompleto.
+        """
+        validate_current_tenant_ownership(
+            instance,
+            detail="Contrato não encontrado ou acesso negado.",
+            code="contract_not_found_or_denied",
+        )
+        if not instance.pdf_file or not instance.pdf_file.name:
+            raise BusinessRuleViolation(
+                detail="Este contrato não possui documento anexado.",
+                code="contract_file_not_found",
+            )
+
+        r2_bucket = getattr(settings, "AWS_STORAGE_BUCKET_NAME", None) or getattr(
+            settings, "R2_BUCKET", None
+        )
+        if not r2_bucket:
+            logger.error("Configuração de storage R2/S3 incompleta no servidor.")
+            raise BusinessRuleViolation(
+                detail="Configuração de storage R2/S3 incompleta no servidor.",
+                code="storage_configuration_incomplete",
+            )
+
+        storage = storage_service or ContractService.get_storage_client()
+        download_url = storage.generate_presigned_get_url(
+            bucket=r2_bucket,
+            object_key=instance.pdf_file.name,
+            expires_in=900,
+        )
+        return {
+            "download_url": download_url,
+            "file_name": instance.file_name or "",
+        }
 
     @staticmethod
     @transaction.atomic

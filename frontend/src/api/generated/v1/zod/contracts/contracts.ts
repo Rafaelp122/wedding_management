@@ -1188,6 +1188,19 @@ export const ContractsRevertToDraftResponse = zod.object({
 }).describe('Schema de saída para exibição de contrato.')
 
 /**
+ * Gera URL pré-assinada (GET) para leitura segura do documento anexado.
+ * @summary Get Contract Download Url
+ */
+export const ContractsDownloadUrlParams = zod.object({
+  "uuid": zod.string()
+})
+
+export const ContractsDownloadUrlResponse = zod.object({
+  "download_url": zod.string(),
+  "file_name": zod.string()
+}).describe('Schema de saída com URL pré-assinada para leitura do anexo do contrato.')
+
+/**
  * Remove o anexo PDF de um contrato não assinado.
  * @summary Detach Contract File
  */

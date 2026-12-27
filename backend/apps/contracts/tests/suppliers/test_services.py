@@ -7,7 +7,7 @@ from apps.contracts.models import Contract
 from apps.contracts.tests.factories import (
     SupplierFactory as _SupplierFactory,
 )
-from apps.core.exceptions import ObjectNotFoundError
+from apps.core.exceptions import BusinessRuleViolation, ObjectNotFoundError
 from apps.logistics.tests.factories import (
     ContractFactory as _ContractFactory,
 )
@@ -173,19 +173,19 @@ class TestSupplierServiceDelete:
             SupplierService.delete(supplier)
             assert Supplier.objects.filter(uuid=supplier.uuid).count() == 0
 
-    def test_delete_supplier_cascades_to_contracts(self, user: Any) -> None:
-        """Fornecedor com contratos: CASCADE deleta contratos junto.
-        (Contract.supplier é on_delete=CASCADE, sem proteção de integridade via FK.)"""
+    def test_delete_supplier_with_contracts_is_blocked(self, user: Any) -> None:
+        """Fornecedor com contratos vinculados não pode ser excluído (PROTECT)."""
         wedding = WeddingFactory(user_context=user)
         supplier = SupplierFactory(company=user.company)
         contract = ContractFactory(wedding=wedding, supplier=supplier)
 
         with tenant_context(user.company):
-            SupplierService.delete(supplier)
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                SupplierService.delete(supplier)
 
-            # Ambos foram deletados (CASCADE)
-            assert Supplier.objects.filter(uuid=supplier.uuid).count() == 0
-            assert Contract.objects.filter(uuid=contract.uuid).count() == 0
+            assert exc_info.value.code == "supplier_has_contracts"
+            assert Supplier.objects.filter(uuid=supplier.uuid).count() == 1
+            assert Contract.objects.filter(uuid=contract.uuid).count() == 1
 
     def test_delete_supplier_cross_tenant(self, user: Any, tenant_ctx: Company) -> None:
         """Fornecedor de outro tenant não pode ser deletado."""

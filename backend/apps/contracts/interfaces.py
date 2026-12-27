@@ -54,7 +54,7 @@ def list_contracts_for_wedding(
     contract_type: str | None = None,
 ) -> list[Contract]:
     """Lista todos os contratos vinculados a um casamento no tenant ativo."""
-    qs = Contract.objects.filter(wedding__uuid=wedding_uuid)
+    qs = Contract.objects.with_totals().filter(wedding__uuid=wedding_uuid)
     if contract_type:
         qs = qs.filter(contract_type=contract_type)
     return list(qs.order_by("name"))

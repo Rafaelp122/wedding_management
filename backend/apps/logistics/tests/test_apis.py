@@ -467,9 +467,14 @@ class TestLogisticsNinjaAPI:
     def test_delete_supplier_success(
         self, auth_client: Any, seed_data: dict[str, Any]
     ) -> None:
-        """Testa exclusão de fornecedor com DELETE."""
-        supplier = seed_data["my_supplier"]
-        response = auth_client.delete(f"/api/v1/suppliers/{supplier.uuid}/")
+        """Exclusão falha (422) se há contrato vinculado; sucede (204) sem vínculos."""
+        linked_supplier = seed_data["my_supplier"]
+        res_blocked = auth_client.delete(f"/api/v1/suppliers/{linked_supplier.uuid}/")
+        assert res_blocked.status_code == 422
+        assert res_blocked.json()["code"] == "supplier_has_contracts"
+
+        free_supplier = SupplierFactory(company=linked_supplier.company)
+        response = auth_client.delete(f"/api/v1/suppliers/{free_supplier.uuid}/")
         assert response.status_code == 204
 
     def test_retrieve_contract(

@@ -17,6 +17,7 @@ from apps.scheduler.interfaces import (
     create_payment_events_for_installments,
     delete_payment_event_for_installment,
     delete_payment_events_for_expense,
+    update_payment_event_for_installment,
 )
 from apps.tenants.context import (
     get_current_tenant_id,
@@ -266,6 +267,10 @@ class InstallmentService:
                 code="paid_installment_immutable",
             )
 
+        new_due_date = data.get("due_date")
+        if new_due_date and new_due_date != instance.due_date:
+            instance.validate_chronology(new_due_date)
+
         for field, value in data.items():
             setattr(instance, field, value)
             updated_fields.add(field)
@@ -273,6 +278,12 @@ class InstallmentService:
         if updated_fields:
             updated_fields.add("updated_at")
             instance.save(update_fields=list(updated_fields))
+
+        if {"due_date", "amount"} & updated_fields:
+            update_payment_event_for_installment(
+                expense=instance.expense,
+                installment=instance,
+            )
 
         # Revalidação da Despesa Pai (Tolerância Zero)
         try:
@@ -385,8 +396,10 @@ class InstallmentService:
         _lock_expense_and_refresh_installment(instance)
         if instance.status == Installment.StatusChoices.PAID:
             raise BusinessRuleViolation(
-                detail="Não é possível ajustar uma parcela já marcada como paga. "
-                "Reversão não suportada.",
+                detail=(
+                    "Não é possível ajustar uma parcela já marcada como paga. "
+                    "Reverta o pagamento antes de ajustar."
+                ),
                 code="adjustment_on_paid_installment",
             )
 
@@ -403,6 +416,12 @@ class InstallmentService:
 
         if updated_fields:
             instance.save(update_fields=list(updated_fields | {"updated_at"}))
+
+        if {"due_date", "amount"} & updated_fields:
+            update_payment_event_for_installment(
+                expense=instance.expense,
+                installment=instance,
+            )
 
         try:
             instance.expense.full_clean()
@@ -552,8 +571,9 @@ class InstallmentService:
                             )
 
                             notify_installment_overdue(
-                                installment_uuid=(
-                                    inst.expense.uuid if inst.expense else inst.uuid
+                                installment_uuid=inst.uuid,
+                                expense_uuid=(
+                                    inst.expense.uuid if inst.expense else None
                                 ),
                                 expense_name=(
                                     inst.expense.name if inst.expense else "Despesa"

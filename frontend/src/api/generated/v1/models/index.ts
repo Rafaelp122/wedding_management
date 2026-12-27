@@ -22,6 +22,7 @@ export * from './contractAddendumIn';
 export * from './contractAddendumOut';
 export * from './contractAddendumSignIn';
 export * from './contractDetailAggregateOut';
+export * from './contractDownloadUrlOut';
 export * from './contractFullCreateIn';
 export * from './contractIn';
 export * from './contractItemIn';

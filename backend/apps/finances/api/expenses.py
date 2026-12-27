@@ -52,7 +52,7 @@ def list_contracts_lookup(
             uuid=c.uuid,
             name=c.name,
             status=c.status,
-            total_amount=c.total_amount,
+            total_amount=getattr(c, "effective_amount", c.total_amount),
         )
         for c in contracts
     ]
