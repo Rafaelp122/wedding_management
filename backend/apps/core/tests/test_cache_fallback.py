@@ -1,14 +1,11 @@
+import os
 from unittest.mock import MagicMock, patch
 
 import pytest
+import sentry_sdk
 
-from config.settings.development import (
-    _build_redis_cache_location as dev_build_redis_location,
-)
+from config.settings.base import _build_redis_cache_location
 from config.settings.development import _is_redis_available
-from config.settings.production import (
-    _build_redis_cache_location as prod_build_redis_location,
-)
 
 
 class TestCacheFallbackRegression:
@@ -45,5 +42,24 @@ class TestCacheFallbackRegression:
         self, redis_url: str, expected: str
     ) -> None:
         """Verifica que DB existente ou query params na REDIS_URL não são corrompidos."""
-        assert prod_build_redis_location(redis_url) == expected
-        assert dev_build_redis_location(redis_url) == expected
+        assert _build_redis_cache_location(redis_url) == expected
+
+    def test_sentry_is_disabled_during_tests(self) -> None:
+        """Garante que o ambiente de testes nunca inicializa o Sentry real."""
+        assert os.environ.get("SENTRY_DSN", "") == ""
+        assert not sentry_sdk.get_client().is_active()
+
+    def test_importing_production_settings_does_not_init_sentry_in_tests(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Importar config.settings.production em testes não pode ativar o Sentry."""
+        import importlib
+
+        import config.settings.production as prod_settings
+
+        monkeypatch.setenv(
+            "SENTRY_DSN", "https://examplePublicKey@o0.ingest.sentry.io/0"
+        )
+        with patch("sentry_sdk.init") as mock_init:
+            importlib.reload(prod_settings)
+            mock_init.assert_not_called()

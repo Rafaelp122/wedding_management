@@ -3,13 +3,14 @@ Production settings: DEBUG=False, security hardening, JSON logging.
 """
 
 import logging
-from urllib.parse import urlsplit, urlunsplit
+import os
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 
 from .base import *
+from .base import _build_redis_cache_location
 
 
 ENABLE_DJANGO_ADMIN = env.bool("ENABLE_DJANGO_ADMIN", default=False)
@@ -21,7 +22,11 @@ if ENABLE_DJANGO_ADMIN and "django.contrib.admin" not in INSTALLED_APPS:
 
 
 SENTRY_DSN = env("SENTRY_DSN", default="")
-if SENTRY_DSN:
+# Evita inicializar o Sentry caso este módulo seja importado fora de produção (ex.: testes).
+if (
+    SENTRY_DSN
+    and os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.production"
+):
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=env("SENTRY_ENVIRONMENT", default="production"),
@@ -157,14 +162,6 @@ STORAGES = {
 
 
 # --- Cache Configuration (Redis for production) ---
-def _build_redis_cache_location(redis_url: str, default_db: int = 1) -> str:
-    parsed = urlsplit(redis_url)
-    path = parsed.path if parsed.path not in {"", "/"} else f"/{default_db}"
-    return urlunsplit(
-        (parsed.scheme, parsed.netloc, path, parsed.query, parsed.fragment)
-    )
-
-
 _prod_redis_url = env("REDIS_URL", default="")
 if _prod_redis_url:
     CACHES = {
