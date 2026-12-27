@@ -6,6 +6,7 @@
     PROPOSAL --&gt; IN_PROGRESS : convert_to_planning()
     PROPOSAL --&gt; CANCELED : cancel()
     PLANNING --&gt; IN_PROGRESS : Entrada na Reta Final (days_before_in_progress)
+    PLANNING --&gt; COMPLETED : complete() (exige data &lt;= hoje - BR-W01)
     PLANNING --&gt; CANCELED : cancel()
     IN_PROGRESS --&gt; COMPLETED : complete() (exige data &lt;= hoje - BR-W01)
     IN_PROGRESS --&gt; CANCELED : cancel()
