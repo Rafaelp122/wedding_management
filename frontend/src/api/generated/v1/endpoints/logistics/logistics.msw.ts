@@ -14,6 +14,7 @@ import type {
 
 import type {
   ItemOut,
+  ItemSummaryOut,
   PagedItemOut
 } from '../../models';
 
@@ -29,11 +30,13 @@ import {
   getLogisticsItemsReturnResponseMock,
   getLogisticsItemsRevertToPendingResponseMock,
   getLogisticsItemsStartResponseMock,
+  getLogisticsItemsSummaryGetResponseMock,
+  getLogisticsItemsTransitionProcurementResponseMock,
   getLogisticsItemsTransitionStatusResponseMock,
   getLogisticsItemsUpdateResponseMock
 } from './logistics.faker';
 
-export { getLogisticsItemsListResponseMock, getLogisticsItemsCreateResponseMock, getLogisticsItemsReadResponseMock, getLogisticsItemsUpdateResponseMock, getLogisticsItemsTransitionStatusResponseMock, getLogisticsItemsStartResponseMock, getLogisticsItemsCompleteResponseMock, getLogisticsItemsReopenResponseMock, getLogisticsItemsRevertToPendingResponseMock, getLogisticsItemsDiscardResponseMock, getLogisticsItemsIncludeResponseMock, getLogisticsItemsDeliverResponseMock, getLogisticsItemsReturnResponseMock } from './logistics.faker';
+export { getLogisticsItemsListResponseMock, getLogisticsItemsCreateResponseMock, getLogisticsItemsSummaryGetResponseMock, getLogisticsItemsReadResponseMock, getLogisticsItemsUpdateResponseMock, getLogisticsItemsTransitionStatusResponseMock, getLogisticsItemsStartResponseMock, getLogisticsItemsCompleteResponseMock, getLogisticsItemsReopenResponseMock, getLogisticsItemsRevertToPendingResponseMock, getLogisticsItemsDiscardResponseMock, getLogisticsItemsIncludeResponseMock, getLogisticsItemsDeliverResponseMock, getLogisticsItemsReturnResponseMock, getLogisticsItemsTransitionProcurementResponseMock } from './logistics.faker';
 
 
 export const getLogisticsItemsListMockHandler = (overrideResponse?: PagedItemOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedItemOut> | PagedItemOut), options?: RequestHandlerOptions) => {
@@ -56,6 +59,18 @@ export const getLogisticsItemsCreateMockHandler = (overrideResponse?: ItemOut | 
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getLogisticsItemsCreateResponseMock(),
       { status: 201
+      })
+  }, options)
+}
+
+export const getLogisticsItemsSummaryGetMockHandler = (overrideResponse?: ItemSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ItemSummaryOut> | ItemSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/logistics/items/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLogisticsItemsSummaryGetResponseMock(),
+      { status: 200
       })
   }, options)
 }
@@ -201,9 +216,22 @@ export const getLogisticsItemsReturnMockHandler = (overrideResponse?: ItemOut | 
       })
   }, options)
 }
+
+export const getLogisticsItemsTransitionProcurementMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/logistics/items/:uuid/transition-procurement/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLogisticsItemsTransitionProcurementResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getLogisticsMock = () => [
   getLogisticsItemsListMockHandler(),
   getLogisticsItemsCreateMockHandler(),
+  getLogisticsItemsSummaryGetMockHandler(),
   getLogisticsItemsReadMockHandler(),
   getLogisticsItemsUpdateMockHandler(),
   getLogisticsItemsDeleteMockHandler(),
@@ -215,5 +243,6 @@ export const getLogisticsMock = () => [
   getLogisticsItemsDiscardMockHandler(),
   getLogisticsItemsIncludeMockHandler(),
   getLogisticsItemsDeliverMockHandler(),
-  getLogisticsItemsReturnMockHandler()
+  getLogisticsItemsReturnMockHandler(),
+  getLogisticsItemsTransitionProcurementMockHandler()
 ]

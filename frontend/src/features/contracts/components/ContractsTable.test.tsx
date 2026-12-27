@@ -16,6 +16,7 @@ describe("ContractsTable", () => {
     const contract = createMockContract({
       uuid: "c-1",
       wedding: "wedding-uuid-1",
+      wedding_name: "Lucas & Juliana",
       supplier_name: "Fornecedor Premier",
       name: "Serviço de Buffet",
       base_amount: "8000.00",
@@ -27,20 +28,15 @@ describe("ContractsTable", () => {
       status: "SIGNED",
     });
 
-    render(
-      <ContractsTable
-        contracts={[contract]}
-        weddingMap={{ "wedding-uuid-1": "Lucas & Juliana" }}
-      />,
-    );
+    render(<ContractsTable contracts={[contract]} />);
 
-    expect(screen.getByText("Lucas & Juliana")).toBeInTheDocument();
-    expect(screen.getByText("Fornecedor Premier")).toBeInTheDocument();
-    expect(screen.getByText("Serviço de Buffet")).toBeInTheDocument();
+    expect(screen.getAllByText("Lucas & Juliana").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Fornecedor Premier").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Serviço de Buffet").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("R$ 8.000,00")).toBeInTheDocument();
     expect(screen.getByText("+ R$ 1.500,00")).toBeInTheDocument();
-    expect(screen.getByText("R$ 9.500,00")).toBeInTheDocument();
-    expect(screen.getByText("Assinado")).toBeInTheDocument();
+    expect(screen.getAllByText("R$ 9.500,00").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Assinado").length).toBeGreaterThanOrEqual(1);
   });
 
   it("chama onViewDetails ao clicar no botão Detalhes", async () => {
@@ -58,10 +54,10 @@ describe("ContractsTable", () => {
       />,
     );
 
-    const detailsButton = screen.getByRole("button", { name: /detalhes/i });
-    expect(detailsButton).toBeInTheDocument();
+    const detailsButtons = screen.getAllByRole("button", { name: /detalhes/i });
+    expect(detailsButtons.length).toBeGreaterThanOrEqual(1);
 
-    await user.click(detailsButton);
+    await user.click(detailsButtons[0]);
     expect(onViewDetails).toHaveBeenCalledTimes(1);
     expect(onViewDetails).toHaveBeenCalledWith(contract);
   });

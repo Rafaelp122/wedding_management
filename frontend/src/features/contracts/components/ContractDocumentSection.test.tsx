@@ -36,6 +36,44 @@ describe("ContractDocumentSection", () => {
       expect(
         screen.getByRole("button", { name: /remover/i }),
       ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /abrir/i }),
+      ).toBeInTheDocument();
+    });
+
+    it("opens presigned download url when clicking Abrir", async () => {
+      const { http, HttpResponse } = await import("msw");
+      const { vi } = await import("vitest");
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      server.use(
+        http.get("*/api/v1/contracts/:uuid/download-url/", () =>
+          HttpResponse.json({
+            download_url: "https://r2.example.com/signed-get",
+            file_name: FILE_NAME,
+          }),
+        ),
+      );
+
+      render(
+        <ContractDocumentSection
+          contractUuid={CONTRACT_UUID}
+          hasFile={true}
+          fileName={FILE_NAME}
+          weddingUuid="wedding-1"
+        />,
+      );
+
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: /abrir/i }));
+
+      await waitFor(() => {
+        expect(openSpy).toHaveBeenCalledWith(
+          "https://r2.example.com/signed-get",
+          "_blank",
+          "noopener,noreferrer",
+        );
+      });
+      openSpy.mockRestore();
     });
   });
 

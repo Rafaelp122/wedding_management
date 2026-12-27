@@ -10,11 +10,14 @@ from apps.logistics.schemas import (
     ItemIn,
     ItemOut,
     ItemPatchIn,
+    ItemProcurementTransitionIn,
     ItemStatusTransitionIn,
+    ItemSummaryOut,
 )
 from apps.logistics.selectors import (
     item_get_selector,
     item_list_selector,
+    item_summary_selector,
 )
 from apps.logistics.services.item_service import ItemService
 from apps.users.types import AuthRequest
@@ -33,10 +36,11 @@ def list_items(
     contract_id: UUID4 | None = None,
     scope_status: str | None = None,
     delivery_status: str | None = None,
+    procurement_status: str | None = None,
 ) -> QuerySet[Item]:
     """
     Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
-    Permite filtrar por casamento, status de aquisição, busca textual, contrato, escopo e entrega.
+    Permite filtrar por casamento, aquisição, busca, contrato, escopo, entrega e cotação.
     """
     return item_list_selector(
         wedding_id=wedding_id,
@@ -45,7 +49,21 @@ def list_items(
         contract_id=contract_id,
         scope_status=scope_status,
         delivery_status=delivery_status,
+        procurement_status=procurement_status,
     )
+
+
+@items_router.get(
+    "/summary/",
+    response={200: ItemSummaryOut, **READ_ERROR_RESPONSES},
+    operation_id="logistics_items_summary_get",
+)
+def get_items_summary(
+    request: AuthRequest,
+    wedding_id: UUID4 | None = None,
+) -> dict[str, int]:
+    """Retorna contadores agregados dos itens logísticos por dimensão."""
+    return item_summary_selector(wedding_id=wedding_id)
 
 
 @items_router.get(
@@ -225,3 +243,21 @@ def return_item(request: AuthRequest, uuid: UUID4) -> Item:
     """
     item = item_get_selector(uuid=uuid)
     return ItemService.mark_returned(instance=item)
+
+
+@items_router.post(
+    "/{uuid:uuid}/transition-procurement/",
+    response={200: ItemOut, **MUTATION_ERROR_RESPONSES},
+    operation_id="logistics_items_transition_procurement",
+)
+def transition_item_procurement(
+    request: AuthRequest, uuid: UUID4, payload: ItemProcurementTransitionIn
+) -> Item:
+    """
+    Atualiza o status de cotação/contratação do item (A_COTAR, EM_NEGOCIACAO, CONTRATADO).
+    """
+    item = item_get_selector(uuid=uuid)
+    return ItemService.transition_procurement(
+        instance=item,
+        procurement_status=payload.procurement_status,
+    )

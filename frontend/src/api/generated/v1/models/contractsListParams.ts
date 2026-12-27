@@ -11,7 +11,7 @@ status?: string | null;
 contract_type?: string | null;
 supplier_id?: string | null;
 client_id?: string | null;
-parent_id?: string | null;
+search?: string | null;
 /**
  * @minimum 1
  */

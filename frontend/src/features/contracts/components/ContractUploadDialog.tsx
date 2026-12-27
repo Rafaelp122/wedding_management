@@ -1,8 +1,11 @@
 import { memo } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 
-import { SELECT_NONE_VALUE } from "@/lib/constants";
-import { CONTRACT_STATUS_OPTIONS } from "@/features/contracts/constants";
+import {
+  CONTRACT_ALLOWED_FILE_ACCEPT,
+  CONTRACT_ALLOWED_FILE_HINT,
+  CONTRACT_STATUS_OPTIONS,
+} from "@/features/contracts/constants";
 
 import {
   Dialog,
@@ -12,21 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Form } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
@@ -42,7 +31,6 @@ interface ContractUploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
-  prefilledParentUuid?: string | null;
 }
 
 export const ContractUploadDialog = memo(function ContractUploadDialog({
@@ -50,12 +38,10 @@ export const ContractUploadDialog = memo(function ContractUploadDialog({
   open,
   onOpenChange,
   onSuccess,
-  prefilledParentUuid,
 }: ContractUploadDialogProps) {
   const {
     form,
     suppliers,
-    existingContracts,
     categories,
     setSelectedFile,
     itemDrafts,
@@ -66,7 +52,7 @@ export const ContractUploadDialog = memo(function ContractUploadDialog({
     handleOpenChange,
   } = useContractUploadForm({
     weddingUuid,
-    prefilledParentUuid,
+    open,
     onOpenChange,
     onSuccess,
   });
@@ -81,9 +67,9 @@ export const ContractUploadDialog = memo(function ContractUploadDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Alert variant="default" className="border-amber-200 bg-amber-50">
-          <AlertTriangle className="size-4 text-amber-600" />
-          <AlertDescription className="text-amber-800 text-xs">
+        <Alert variant="default" className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40">
+          <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
+          <AlertDescription className="text-amber-800 dark:text-amber-200 text-xs">
             Este sistema não substitui consultoria jurídica. Documentos são
             armazenados apenas para referência.
           </AlertDescription>
@@ -134,65 +120,18 @@ export const ContractUploadDialog = memo(function ContractUploadDialog({
               />
             </div>
 
-            {(existingContracts.length > 0 || prefilledParentUuid) && (
-              <FormField
-                control={form.control}
-                name="parent"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      {prefilledParentUuid
-                        ? "Aditivo do Contrato"
-                        : "Contrato Original — Aditivo (Opcional)"}
-                    </FormLabel>
-                    {prefilledParentUuid ? (
-                      <p className="text-sm text-muted-foreground">
-                        Este contrato será criado como aditivo do contrato
-                        selecionado.
-                      </p>
-                    ) : (
-                      <Select
-                        onValueChange={(v) =>
-                          field.onChange(v === SELECT_NONE_VALUE ? null : v)
-                        }
-                        value={field.value ?? SELECT_NONE_VALUE}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Nenhum (contrato novo)" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value={SELECT_NONE_VALUE}>
-                            Nenhum (contrato novo)
-                          </SelectItem>
-                          {existingContracts.map((c) => (
-                            <SelectItem key={c.uuid} value={c.uuid}>
-                              {c.name || c.description ||
-                                c.uuid.substring(0, 8)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-
             <Separator />
 
             <div className="space-y-1">
               <label className="text-sm font-medium">Documento (Opcional)</label>
               <Input
                 type="file"
-                accept=".pdf,.docx,.doc,.xlsx,.xls,.png,.jpg,.jpeg,.txt"
+                accept={CONTRACT_ALLOWED_FILE_ACCEPT}
                 className="text-sm"
                 onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
               />
               <p className="text-[11px] text-muted-foreground">
-                Formatos: PDF, Word, Excel, imagens
+                {CONTRACT_ALLOWED_FILE_HINT}
               </p>
             </div>
 

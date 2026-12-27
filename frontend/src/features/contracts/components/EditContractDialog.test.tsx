@@ -17,9 +17,9 @@ const mockSupplier = createMockSupplier({
   name: "Buffet Gourmet Ltda",
 });
 
-const weddingUuid = "test-wedding-uuid";
-
-function createMockContractWithName(overrides: Partial<Record<string, unknown>> = {}) {
+function createMockContractWithName(
+  overrides: Partial<Record<string, unknown>> = {},
+) {
   return createMockContract({
     uuid: "contract-1",
     name: "Buffet Casamento",
@@ -41,19 +41,15 @@ describe("EditContractDialog", () => {
       http.get("*/api/v1/suppliers/", () =>
         HttpResponse.json({ items: [mockSupplier], count: 1 }),
       ),
-      http.get("*/api/v1/contracts/", () =>
-        HttpResponse.json({ items: [], count: 0 }),
-      ),
     );
   });
 
-  it("renders form with pre-filled data", () => {
+  it("renders form with pre-filled data and locks total_amount when SIGNED", () => {
     const contract = createMockContractWithName();
 
     render(
       <EditContractDialog
         contract={contract}
-        weddingUuid={weddingUuid}
         open={true}
         onOpenChange={onOpenChange}
         onSuccess={onSuccess}
@@ -61,33 +57,22 @@ describe("EditContractDialog", () => {
     );
 
     expect(screen.getByText("Editar Contrato")).toBeInTheDocument();
-    expect(
-      screen.getByText("Altere os metadados do contrato de fornecedor."),
-    ).toBeInTheDocument();
-
     expect(screen.getByLabelText("Nome do Contrato")).toHaveValue(
       "Buffet Casamento",
     );
-
     expect(screen.getByLabelText("Descrição")).toHaveValue(
       "Buffet para 150 convidados",
     );
-
-    const amountInput = screen.getByRole("spinbutton", {
-      name: /valor total/i,
-    });
-    expect(amountInput).toHaveValue(5000);
-
+    expect(
+      screen.getByRole("spinbutton", { name: /valor base/i }),
+    ).toBeDisabled();
     expect(
       screen.getByRole("combobox", { name: /fornecedor/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("combobox", { name: /status/i }),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByRole("button", { name: /salvar/i }),
-    ).toBeInTheDocument();
+      screen.queryByRole("combobox", { name: /status/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /salvar/i })).toBeInTheDocument();
   });
 
   it("submits only changed fields", async () => {
@@ -105,7 +90,6 @@ describe("EditContractDialog", () => {
     render(
       <EditContractDialog
         contract={contract}
-        weddingUuid={weddingUuid}
         open={true}
         onOpenChange={onOpenChange}
         onSuccess={onSuccess}
@@ -119,7 +103,7 @@ describe("EditContractDialog", () => {
     await user.click(screen.getByRole("button", { name: /salvar/i }));
 
     await waitFor(() => {
-      expect(capturedBody).toMatchObject({ name: "Buffet VIP Atualizado" });
+      expect(capturedBody).toEqual({ name: "Buffet VIP Atualizado" });
     });
   });
 
@@ -138,7 +122,6 @@ describe("EditContractDialog", () => {
     render(
       <EditContractDialog
         contract={contract}
-        weddingUuid={weddingUuid}
         open={true}
         onOpenChange={onOpenChange}
         onSuccess={onSuccess}
@@ -153,19 +136,17 @@ describe("EditContractDialog", () => {
 
   it("shows success toast on successful submit", async () => {
     const user = userEvent.setup();
-    const contract = createMockContractWithName();
+    const contract = createMockContractWithName({ status: "DRAFT" });
 
     server.use(
-      http.patch("*/api/v1/contracts/:uuid/", async ({ request }) => {
-        await request.json();
-        return HttpResponse.json(createMockContract({ uuid: "contract-1" }));
-      }),
+      http.patch("*/api/v1/contracts/:uuid/", () =>
+        HttpResponse.json(createMockContract({ uuid: "contract-1" })),
+      ),
     );
 
     render(
       <EditContractDialog
         contract={contract}
-        weddingUuid={weddingUuid}
         open={true}
         onOpenChange={onOpenChange}
         onSuccess={onSuccess}
@@ -187,29 +168,24 @@ describe("EditContractDialog", () => {
     expect(onSuccess).toHaveBeenCalled();
   });
 
-  it("restricts status options strictly to allowed_transitions and current status", async () => {
-    const user = userEvent.setup();
+  it("hides supplier field for PLANNER contracts", () => {
     const contract = createMockContractWithName({
-      status: "SIGNED",
-      allowed_transitions: ["CANCELED"],
+      contract_type: "PLANNER",
+      supplier: null,
+      status: "DRAFT",
     });
 
     render(
       <EditContractDialog
         contract={contract}
-        weddingUuid={weddingUuid}
         open={true}
         onOpenChange={onOpenChange}
         onSuccess={onSuccess}
       />,
     );
 
-    const statusCombobox = screen.getByRole("combobox", { name: /status/i });
-    await user.click(statusCombobox);
-
-    expect(screen.getByRole("option", { name: "Assinado" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Cancelado" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "Rascunho" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "Pendente" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: /fornecedor/i }),
+    ).not.toBeInTheDocument();
   });
 });

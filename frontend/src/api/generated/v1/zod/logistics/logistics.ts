@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, status de aquisição, busca textual, contrato, escopo e entrega.
+ * Permite filtrar por casamento, aquisição, busca, contrato, escopo, entrega e cotação.
  * @summary List Items
  */
 export const logisticsItemsListQueryLimitDefault = 100;
@@ -26,10 +26,13 @@ export const LogisticsItemsListQueryParams = zod.object({
   "contract_id": zod.union([zod.string(),zod.null()]).optional(),
   "scope_status": zod.union([zod.string(),zod.null()]).optional(),
   "delivery_status": zod.union([zod.string(),zod.null()]).optional(),
+  "procurement_status": zod.union([zod.string(),zod.null()]).optional(),
   "limit": zod.int().min(1).default(logisticsItemsListQueryLimitDefault),
   "offset": zod.int().min(logisticsItemsListQueryOffsetMin).default(logisticsItemsListQueryOffsetDefault)
 })
 
+export const logisticsItemsListResponseItemsItemContractNameDefault = ``;
+export const logisticsItemsListResponseItemsItemSupplierNameDefault = ``;
 export const logisticsItemsListResponseItemsItemScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsListResponseItemsItemRejectionReasonDefault = ``;
 export const logisticsItemsListResponseItemsItemProcurementStatusDefault = `CONTRATADO`;
@@ -40,6 +43,8 @@ export const LogisticsItemsListResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsListResponseItemsItemContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsListResponseItemsItemSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -84,6 +89,8 @@ export const LogisticsItemsCreateBody = zod.object({
   "acquisition_status": zod.string().default(logisticsItemsCreateBodyAcquisitionStatusDefault)
 }).describe('Schema de entrada para criação de item de logística.')
 
+export const logisticsItemsCreateResponseContractNameDefault = ``;
+export const logisticsItemsCreateResponseSupplierNameDefault = ``;
 export const logisticsItemsCreateResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsCreateResponseRejectionReasonDefault = ``;
 export const logisticsItemsCreateResponseProcurementStatusDefault = `CONTRATADO`;
@@ -93,6 +100,8 @@ export const LogisticsItemsCreateResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsCreateResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsCreateResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -106,6 +115,44 @@ export const LogisticsItemsCreateResponse = zod.object({
 }).describe('Schema de saída para exibição de item de logística.')
 
 /**
+ * Retorna contadores agregados dos itens logísticos por dimensão.
+ * @summary Get Items Summary
+ */
+export const LogisticsItemsSummaryGetQueryParams = zod.object({
+  "wedding_id": zod.union([zod.string(),zod.null()]).optional()
+})
+
+export const logisticsItemsSummaryGetResponseTotalDefault = 0;
+export const logisticsItemsSummaryGetResponseScopeIncludedDefault = 0;
+export const logisticsItemsSummaryGetResponseScopeDesiredDefault = 0;
+export const logisticsItemsSummaryGetResponseScopeDiscardedDefault = 0;
+export const logisticsItemsSummaryGetResponseAcquisitionPendingDefault = 0;
+export const logisticsItemsSummaryGetResponseAcquisitionInProgressDefault = 0;
+export const logisticsItemsSummaryGetResponseAcquisitionDoneDefault = 0;
+export const logisticsItemsSummaryGetResponseDeliveryPendingDefault = 0;
+export const logisticsItemsSummaryGetResponseDeliveryDeliveredDefault = 0;
+export const logisticsItemsSummaryGetResponseDeliveryReturnedDefault = 0;
+export const logisticsItemsSummaryGetResponseProcurementACotarDefault = 0;
+export const logisticsItemsSummaryGetResponseProcurementEmNegociacaoDefault = 0;
+export const logisticsItemsSummaryGetResponseProcurementContratadoDefault = 0;
+
+export const LogisticsItemsSummaryGetResponse = zod.object({
+  "total": zod.int().default(logisticsItemsSummaryGetResponseTotalDefault),
+  "scope_included": zod.int().default(logisticsItemsSummaryGetResponseScopeIncludedDefault),
+  "scope_desired": zod.int().default(logisticsItemsSummaryGetResponseScopeDesiredDefault),
+  "scope_discarded": zod.int().default(logisticsItemsSummaryGetResponseScopeDiscardedDefault),
+  "acquisition_pending": zod.int().default(logisticsItemsSummaryGetResponseAcquisitionPendingDefault),
+  "acquisition_in_progress": zod.int().default(logisticsItemsSummaryGetResponseAcquisitionInProgressDefault),
+  "acquisition_done": zod.int().default(logisticsItemsSummaryGetResponseAcquisitionDoneDefault),
+  "delivery_pending": zod.int().default(logisticsItemsSummaryGetResponseDeliveryPendingDefault),
+  "delivery_delivered": zod.int().default(logisticsItemsSummaryGetResponseDeliveryDeliveredDefault),
+  "delivery_returned": zod.int().default(logisticsItemsSummaryGetResponseDeliveryReturnedDefault),
+  "procurement_a_cotar": zod.int().default(logisticsItemsSummaryGetResponseProcurementACotarDefault),
+  "procurement_em_negociacao": zod.int().default(logisticsItemsSummaryGetResponseProcurementEmNegociacaoDefault),
+  "procurement_contratado": zod.int().default(logisticsItemsSummaryGetResponseProcurementContratadoDefault)
+}).describe('Schema consolidado de contadores de itens logísticos por dimensão.')
+
+/**
  * Mostra os detalhes nominais de um item logístico específico.
  * @summary Retrieve Item
  */
@@ -113,6 +160,8 @@ export const LogisticsItemsReadParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsReadResponseContractNameDefault = ``;
+export const logisticsItemsReadResponseSupplierNameDefault = ``;
 export const logisticsItemsReadResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsReadResponseRejectionReasonDefault = ``;
 export const logisticsItemsReadResponseProcurementStatusDefault = `CONTRATADO`;
@@ -122,6 +171,8 @@ export const LogisticsItemsReadResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsReadResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsReadResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -144,7 +195,6 @@ export const LogisticsItemsUpdateParams = zod.object({
 
 export const logisticsItemsUpdateBodyNameOneMax = 255;
 
-export const logisticsItemsUpdateBodyDescriptionDefault = ``;
 export const logisticsItemsUpdateBodyQuantityOneExclusiveMin = 0;
 
 
@@ -152,7 +202,7 @@ export const logisticsItemsUpdateBodyQuantityOneExclusiveMin = 0;
 export const LogisticsItemsUpdateBody = zod.object({
   "contract": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.union([zod.string().min(1).max(logisticsItemsUpdateBodyNameOneMax),zod.null()]).optional(),
-  "description": zod.string().default(logisticsItemsUpdateBodyDescriptionDefault),
+  "description": zod.union([zod.string(),zod.null()]).optional(),
   "quantity": zod.union([zod.int().gt(logisticsItemsUpdateBodyQuantityOneExclusiveMin),zod.null()]).optional(),
   "scope_status": zod.union([zod.string(),zod.null()]).optional(),
   "rejection_reason": zod.union([zod.string(),zod.null()]).optional(),
@@ -161,6 +211,8 @@ export const LogisticsItemsUpdateBody = zod.object({
   "acquisition_status": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de entrada para atualização parcial de item de logística.')
 
+export const logisticsItemsUpdateResponseContractNameDefault = ``;
+export const logisticsItemsUpdateResponseSupplierNameDefault = ``;
 export const logisticsItemsUpdateResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsUpdateResponseRejectionReasonDefault = ``;
 export const logisticsItemsUpdateResponseProcurementStatusDefault = `CONTRATADO`;
@@ -170,6 +222,8 @@ export const LogisticsItemsUpdateResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsUpdateResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsUpdateResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -208,6 +262,8 @@ export const LogisticsItemsTransitionStatusBody = zod.object({
   "acquisition_status": zod.string().min(1)
 }).describe('Schema de entrada para transição de status de aquisição do item.')
 
+export const logisticsItemsTransitionStatusResponseContractNameDefault = ``;
+export const logisticsItemsTransitionStatusResponseSupplierNameDefault = ``;
 export const logisticsItemsTransitionStatusResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsTransitionStatusResponseRejectionReasonDefault = ``;
 export const logisticsItemsTransitionStatusResponseProcurementStatusDefault = `CONTRATADO`;
@@ -217,6 +273,8 @@ export const LogisticsItemsTransitionStatusResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsTransitionStatusResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsTransitionStatusResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -237,6 +295,8 @@ export const LogisticsItemsStartParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsStartResponseContractNameDefault = ``;
+export const logisticsItemsStartResponseSupplierNameDefault = ``;
 export const logisticsItemsStartResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsStartResponseRejectionReasonDefault = ``;
 export const logisticsItemsStartResponseProcurementStatusDefault = `CONTRATADO`;
@@ -246,6 +306,8 @@ export const LogisticsItemsStartResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsStartResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsStartResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -266,6 +328,8 @@ export const LogisticsItemsCompleteParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsCompleteResponseContractNameDefault = ``;
+export const logisticsItemsCompleteResponseSupplierNameDefault = ``;
 export const logisticsItemsCompleteResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsCompleteResponseRejectionReasonDefault = ``;
 export const logisticsItemsCompleteResponseProcurementStatusDefault = `CONTRATADO`;
@@ -275,6 +339,8 @@ export const LogisticsItemsCompleteResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsCompleteResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsCompleteResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -295,6 +361,8 @@ export const LogisticsItemsReopenParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsReopenResponseContractNameDefault = ``;
+export const logisticsItemsReopenResponseSupplierNameDefault = ``;
 export const logisticsItemsReopenResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsReopenResponseRejectionReasonDefault = ``;
 export const logisticsItemsReopenResponseProcurementStatusDefault = `CONTRATADO`;
@@ -304,6 +372,8 @@ export const LogisticsItemsReopenResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsReopenResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsReopenResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -324,6 +394,8 @@ export const LogisticsItemsRevertToPendingParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsRevertToPendingResponseContractNameDefault = ``;
+export const logisticsItemsRevertToPendingResponseSupplierNameDefault = ``;
 export const logisticsItemsRevertToPendingResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsRevertToPendingResponseRejectionReasonDefault = ``;
 export const logisticsItemsRevertToPendingResponseProcurementStatusDefault = `CONTRATADO`;
@@ -333,6 +405,8 @@ export const LogisticsItemsRevertToPendingResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsRevertToPendingResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsRevertToPendingResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -361,6 +435,8 @@ export const LogisticsItemsDiscardBody = zod.object({
   "rejection_reason": zod.string().min(1).max(logisticsItemsDiscardBodyRejectionReasonMax)
 }).describe('Schema de entrada para descarte justificado de item de suprimento (RF-15).')
 
+export const logisticsItemsDiscardResponseContractNameDefault = ``;
+export const logisticsItemsDiscardResponseSupplierNameDefault = ``;
 export const logisticsItemsDiscardResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsDiscardResponseRejectionReasonDefault = ``;
 export const logisticsItemsDiscardResponseProcurementStatusDefault = `CONTRATADO`;
@@ -370,6 +446,8 @@ export const LogisticsItemsDiscardResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsDiscardResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsDiscardResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -390,6 +468,8 @@ export const LogisticsItemsIncludeParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsIncludeResponseContractNameDefault = ``;
+export const logisticsItemsIncludeResponseSupplierNameDefault = ``;
 export const logisticsItemsIncludeResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsIncludeResponseRejectionReasonDefault = ``;
 export const logisticsItemsIncludeResponseProcurementStatusDefault = `CONTRATADO`;
@@ -399,6 +479,8 @@ export const LogisticsItemsIncludeResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsIncludeResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsIncludeResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -419,6 +501,8 @@ export const LogisticsItemsDeliverParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsDeliverResponseContractNameDefault = ``;
+export const logisticsItemsDeliverResponseSupplierNameDefault = ``;
 export const logisticsItemsDeliverResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsDeliverResponseRejectionReasonDefault = ``;
 export const logisticsItemsDeliverResponseProcurementStatusDefault = `CONTRATADO`;
@@ -428,6 +512,8 @@ export const LogisticsItemsDeliverResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsDeliverResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsDeliverResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -448,6 +534,8 @@ export const LogisticsItemsReturnParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsReturnResponseContractNameDefault = ``;
+export const logisticsItemsReturnResponseSupplierNameDefault = ``;
 export const logisticsItemsReturnResponseScopeStatusDefault = `INCLUDED`;
 export const logisticsItemsReturnResponseRejectionReasonDefault = ``;
 export const logisticsItemsReturnResponseProcurementStatusDefault = `CONTRATADO`;
@@ -457,6 +545,8 @@ export const LogisticsItemsReturnResponse = zod.object({
   "uuid": zod.string(),
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsReturnResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsReturnResponseSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
@@ -464,6 +554,46 @@ export const LogisticsItemsReturnResponse = zod.object({
   "rejection_reason": zod.string().default(logisticsItemsReturnResponseRejectionReasonDefault),
   "procurement_status": zod.string().default(logisticsItemsReturnResponseProcurementStatusDefault),
   "delivery_status": zod.string().default(logisticsItemsReturnResponseDeliveryStatusDefault),
+  "acquisition_status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('Schema de saída para exibição de item de logística.')
+
+/**
+ * Atualiza o status de cotação/contratação do item (A_COTAR, EM_NEGOCIACAO, CONTRATADO).
+ * @summary Transition Item Procurement
+ */
+export const LogisticsItemsTransitionProcurementParams = zod.object({
+  "uuid": zod.string()
+})
+
+
+
+
+export const LogisticsItemsTransitionProcurementBody = zod.object({
+  "procurement_status": zod.string().min(1)
+}).describe('Schema de entrada para transição de status de cotação\/contratação do item.')
+
+export const logisticsItemsTransitionProcurementResponseContractNameDefault = ``;
+export const logisticsItemsTransitionProcurementResponseSupplierNameDefault = ``;
+export const logisticsItemsTransitionProcurementResponseScopeStatusDefault = `INCLUDED`;
+export const logisticsItemsTransitionProcurementResponseRejectionReasonDefault = ``;
+export const logisticsItemsTransitionProcurementResponseProcurementStatusDefault = `CONTRATADO`;
+export const logisticsItemsTransitionProcurementResponseDeliveryStatusDefault = `PENDING`;
+
+export const LogisticsItemsTransitionProcurementResponse = zod.object({
+  "uuid": zod.string(),
+  "wedding": zod.string(),
+  "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "contract_name": zod.string().default(logisticsItemsTransitionProcurementResponseContractNameDefault),
+  "supplier_name": zod.string().default(logisticsItemsTransitionProcurementResponseSupplierNameDefault),
+  "name": zod.string(),
+  "description": zod.string(),
+  "quantity": zod.int(),
+  "scope_status": zod.string().default(logisticsItemsTransitionProcurementResponseScopeStatusDefault),
+  "rejection_reason": zod.string().default(logisticsItemsTransitionProcurementResponseRejectionReasonDefault),
+  "procurement_status": zod.string().default(logisticsItemsTransitionProcurementResponseProcurementStatusDefault),
+  "delivery_status": zod.string().default(logisticsItemsTransitionProcurementResponseDeliveryStatusDefault),
   "acquisition_status": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "updated_at": zod.iso.datetime({"offset":true})

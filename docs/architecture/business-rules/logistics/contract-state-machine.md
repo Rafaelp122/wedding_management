@@ -24,22 +24,20 @@ tests:
 A gestão de contratos e suprimentos logísticos opera sobre máquinas de estados determinísticas desacopladas. Enquanto o contrato rege o vínculo jurídico e financeiro com fornecedores, a entidade `SupplyItem` gerencia o ciclo físico e operacional em **3 dimensões independentes**: escopo, cotação e entrega física.
 
 ### Invariantes da Máquina de Contratos (`Contract`):
-1. **Transições Canônicas Permitidas (`ALLOWED_TRANSITIONS`):**
-   - `DRAFT` (Rascunho) $\rightarrow$ `PENDING`, `CANCELED`.
-   - `PENDING` (Pendente de Assinatura) $\rightarrow$ `SIGNED`, `DRAFT`, `CANCELED`.
-   - `SIGNED` (Assinado) $\rightarrow$ `CANCELED`.
-   - `CANCELED` (Cancelado) $\rightarrow$ `DRAFT`.
-2. **Invariantes Estritas do Estado `SIGNED` (BR-L01):** Para formalizar a transição para `SIGNED`, o contrato exige obrigatoriamente:
-   - Upload de arquivo válido (`pdf_file` com extensão `.pdf`, `.png`, `.jpg`, `.jpeg` e tamanho $\le 10\text{MB}$ via `MaxFileSizeValidator`).
+1. **Transições Canônicas Permitidas (`ALLOWED_TRANSITIONS` / `PLANNER_ALLOWED_TRANSITIONS`):**
+   - `SUPPLIER`: `DRAFT` $\rightarrow$ `PENDING`, `CANCELED`; `PENDING` $\rightarrow$ `SIGNED`, `DRAFT`, `CANCELED`; `SIGNED` $\rightarrow$ `CANCELED`; `CANCELED` $\rightarrow$ `DRAFT`.
+   - `PLANNER`: mesmas transições, acrescida de `DRAFT` $\rightarrow$ `SIGNED` direto.
+2. **Invariantes Estritas do Estado `SIGNED` (BR-L01):** Para formalizar a transição para `SIGNED`, o contrato exige:
+   - Para `SUPPLIER`: upload de arquivo válido (`pdf_file` com extensão `.pdf`, `.png`, `.jpg`, `.jpeg` e tamanho $\le 10\text{MB}$ via `MaxFileSizeValidator`). Contratos `PLANNER` dispensam anexo.
    - Valor total estritamente positivo ($V_{\text{total}} > 0$).
    - Data de assinatura informada (`signed_date` preenchida).
 3. **Desacoplamento de Aquisição e Pagamento (BR-L04):** O status de entrega e escopo de um suprimento (`SupplyItem`) evolui de forma independente do pagamento das parcelas financeiras vinculadas.
 
-### Invariantes das 3 Dimensões de Suprimentos (`SupplyItem`):
+### Invariantes das Dimensões de Suprimentos (`SupplyItem`):
 - **Dimensão 1: Escopo (`ScopeStatus`):** `DESIRED` (Desejado), `INCLUDED` (Incluído), `DISCARDED` (Descartado).
-  - *Regra BR-L06:* Ao transitar ou marcar como `DISCARDED`, o campo `rejection_reason` é estritamente obrigatório no método `clean()`.
-- **Dimensão 2: Cotação (`ProcurementStatus`):** `A_COTAR` $\rightarrow$ `EM_NEGOCIACAO` $\rightarrow$ `CONTRATADO`.
-- **Dimensão 3: Entrega Física (`DeliveryStatus`):** `PENDING` $\rightarrow$ `DELIVERED` $\rightarrow$ `RETURNED`.
+  - *Regra BR-L06:* Ao transitar ou marcar como `DISCARDED`, o campo `rejection_reason` é estritamente obrigatório no método `clean()` e bloqueia operações de entrega, devolução, aquisição e mudança de cotação (`supply_item_discarded`).
+- **Dimensão 2: Cotação (`ProcurementStatus`):** `A_COTAR`, `EM_NEGOCIACAO`, `CONTRATADO` (com índice `["company", "procurement_status"]` e endpoint `POST /api/v1/logistics/items/{uuid}/transition-procurement/`).
+- **Dimensão 3: Entrega Física (`DeliveryStatus`):** `PENDING` $\rightarrow$ `DELIVERED` $\rightarrow$ `RETURNED` (proibido devolver item ainda `PENDING`, código `supply_item_not_delivered`).
 - **Ciclo Operacional de Aquisição (`AcquisitionStatus`):** `PENDING` $\longleftrightarrow$ `IN_PROGRESS` $\longleftrightarrow$ `DONE`.
 
 ---
@@ -97,8 +95,8 @@ A lógica de transição e invariantes de formalização reside diretamente em [
 - `contract.sign(signed_date=..., pdf_file=...)`: Atribui os dados comprobatórios e transita para `SIGNED`.
 - `contract.cancel()`: Distrata o contrato e transita para `CANCELED`.
 - `contract.revert_to_draft()`: Retorna o contrato para `DRAFT`.
-- `contract._clean_signed_requirements()`: Invariante executada em `clean()`, validando `pdf_file`, `signed_date` e `total_amount > 0`.
-- Propriedades com consumidores ativos: `contract.is_addendum` (consumida na UI e serializada em `ContractOut`), `contract.has_file`, `contract.file_name` (propriedades anêmicas de conferência de status como `is_draft`, `is_pending`, `is_signed` e `is_canceled` foram expurgadas em conformidade com YAGNI e ADR-030).
+- `contract._clean_signed_requirements()`: Invariante executada em `clean()`, validando `signed_date`, `total_amount > 0` e (somente para `SUPPLIER`) `pdf_file`.
+- Propriedades com consumidores ativos: `contract.has_file`, `contract.file_name` (o campo legado `is_addendum`/`parent` foi removido após a migração integral para `ContractAddendum`).
 
 ```python
 # Exemplo canônico de uso do modelo rico:

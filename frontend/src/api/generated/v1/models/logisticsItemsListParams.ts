@@ -12,6 +12,7 @@ search?: string | null;
 contract_id?: string | null;
 scope_status?: string | null;
 delivery_status?: string | null;
+procurement_status?: string | null;
 /**
  * @minimum 1
  */

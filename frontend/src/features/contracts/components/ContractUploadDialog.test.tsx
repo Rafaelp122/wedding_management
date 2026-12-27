@@ -189,7 +189,6 @@ describe("ContractUploadDialog", () => {
         total_amount: 1500,
         status: "DRAFT",
         description: "Descrição do contrato de teste",
-        parent: null,
         pdf_file_key: null,
       })
     );
@@ -274,60 +273,6 @@ describe("ContractUploadDialog", () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith("API Error");
     });
-  });
-
-  it("submits with parent contract", async () => {
-    const user = userEvent.setup();
-    const mockMutateAsync = vi.fn();
-
-    server.use(
-      http.get("*/api/v1/suppliers/", () => {
-        return HttpResponse.json({ items: [mockSupplier], count: 1 });
-      }),
-      http.post("*/api/v1/contracts/full/", async ({ request }) => {
-        const body = await request.json();
-        mockMutateAsync(body);
-        return HttpResponse.json({ uuid: "contract-1" }, { status: 201 });
-      })
-    );
-
-    render(
-      <ContractUploadDialog
-        {...defaultProps}
-        prefilledParentUuid="parent-1"
-      />,
-    );
-
-    await user.click(
-      screen.getByRole("combobox", { name: /fornecedor/i }),
-    );
-    const supplierOption = await screen.findByRole("option", {
-      name: /fornecedor teste/i,
-    });
-    await user.click(supplierOption);
-
-    await user.type(
-      screen.getByRole("textbox", { name: /nome do contrato/i }),
-      "Aditivo",
-    );
-    fireEvent.change(
-      screen.getByRole("spinbutton", { name: /valor total/i }),
-      { target: { value: "1000" } },
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: /criar contrato/i }),
-    );
-
-    await waitFor(() => {
-      expect(mockMutateAsync).toHaveBeenCalled();
-    });
-
-    expect(mockMutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({
-        parent: "parent-1",
-      }),
-    );
   });
 
   it("shows loading state while creating", async () => {
@@ -446,36 +391,6 @@ describe("ContractUploadDialog", () => {
         })
       );
     });
-  });
-
-  it("allows selecting an existing contract from parent dropdown when creating addendum", async () => {
-    const user = userEvent.setup();
-    const mockContract = {
-      uuid: "parent-contract-uuid",
-      name: "Contrato Principal",
-      description: "Buffet Principal",
-    };
-
-    server.use(
-      http.get("*/api/v1/contracts/", () => {
-        return HttpResponse.json({ items: [mockContract], count: 1 });
-      })
-    );
-
-    render(<ContractUploadDialog {...defaultProps} />);
-
-    const parentSelect = await screen.findByRole("combobox", {
-      name: /contrato original/i,
-    });
-    expect(parentSelect).toBeInTheDocument();
-    await user.click(parentSelect);
-
-    const option = await screen.findByRole("option", {
-      name: /contrato principal/i,
-    });
-    await user.click(option);
-
-    expect(parentSelect).toHaveTextContent(/contrato principal/i);
   });
 
   it("allows toggling expense creation fields", async () => {

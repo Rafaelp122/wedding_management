@@ -129,31 +129,31 @@
 ### Módulo 4: Gestão de Fornecedores, Contratos e Suprimentos (Suppliers, Contracts & Logistics)
 
 #### RF-12 — Catálogo Corporativo de Fornecedores e Validação de CNPJ (Módulo 11)
-- **Descrição:** O sistema deve gerenciar um catálogo de fornecedores (`apps.suppliers`) compartilhado entre os casamentos da assessoria (`Company`), validando obrigatoriamente a integridade do CNPJ via algoritmo Módulo 11 com rejeição de sequências homogêneas repetidas.
+- **Descrição:** O sistema deve gerenciar um catálogo de fornecedores (`apps.suppliers`) compartilhado entre os casamentos da assessoria (`Company`), validando a integridade do CNPJ via algoritmo Módulo 11 (máscara `XX.XXX.XXX/XXXX-XX`, 18 caracteres no schema) e rejeitando sequências homogêneas repetidas.
 - **Regras de Negócio Vinculadas:** [BR-SUP-01 / BR-SUP-02 (Regras de Fornecedores)](domains/suppliers-domain.md) e [BR-L05 (Validação e Sanitização de CNPJ)](business-rules/logistics/cnpj-validation-rules.md).
 - **Critérios de Aceitação:**
-  - *Cenário 1 (CNPJ Válido):* Cadastro aceito com cálculo correto dos dígitos verificadores (DV1 e DV2), armazenando 14 dígitos puros e exibindo máscara formatada.
+  - *Cenário 1 (CNPJ Válido):* Cadastro aceito com cálculo correto dos dígitos verificadores (DV1 e DV2) e máscara formatada.
   - *Cenário 2 (CNPJ Falso Rejeitado):* Entrada de `11.111.111/1111-11` ou com DV incorreto é rejeitada com erro de validação sintática (HTTP 422).
 
 #### RF-13 — Máquina de Estados de Contratos e Entidade Dedicada de Aditivos (ContractAddendum)
-- **Descrição:** O sistema deve gerenciar o ciclo de vida contratual (`apps.contracts`: `DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`) tanto para fornecedores terceiros quanto para o contrato de assessoria, permitindo vincular Termos Aditivos através de entidade filha própria (`ContractAddendum` em relação 1:N), agregando valor ao contrato principal (\(V_{\text{efetivo}} = V_{\text{base}} + \sum V_{\text{aditivos}}\)) sem auto-relacionamentos circulares.
+- **Descrição:** O sistema deve gerenciar o ciclo de vida contratual (`apps.contracts`: `DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`, permitindo `DRAFT -> SIGNED` direto para `PLANNER`) em aba própria (`?tab=contracts`) e carteira global (`/contracts`), vinculando Termos Aditivos via entidade filha própria (`ContractAddendum` em relação 1:N, estados `PENDING`, `SIGNED` imutável e `CANCELED`), agregando apenas aditivos `SIGNED` ao valor efetivo (\(V_{\text{efetivo}} = V_{\text{base}} + \sum_{\text{SIGNED}} V_{\text{aditivos}}\)).
 - **Regras de Negócio Vinculadas:** [BR-CON-01 / BR-CON-02 (Regras de Contratos)](domains/contracts-domain.md), [BR-L01 (Máquina de Estados de Contratos)](business-rules/logistics/contract-state-machine.md), [BR-L02 (Hierarquia e Aditivos)](business-rules/logistics/contract-parent-child-hierarchy.md) e [RFC-001 (Separação de Aditivos)](rfc/001-macro-architecture-and-domain-redesign.md).
 - **Critérios de Aceitação:**
-  - *Cenário 1 (Exigência para Assinatura):* Um contrato só transita para `SIGNED` se possuir `total_amount > 0`, data de assinatura e chave do arquivo PDF anexado.
-  - *Cenário 2 (Aditivo em Entidade Filha):* Um termo aditivo (`ContractAddendum`) é criado obrigatoriamente associado a um contrato existente, com justificativa formal, valor de ajuste e documento comprobatório, atualizando em cascata o valor efetivo do contrato.
+  - *Cenário 1 (Exigência para Assinatura):* Um contrato `SUPPLIER` só transita para `SIGNED` com `total_amount > 0`, data de assinatura e arquivo anexado; `PLANNER` exige `service_tier`, valor positivo e data de assinatura.
+  - *Cenário 2 (Aditivo em Entidade Filha):* Um termo aditivo (`ContractAddendum`) nasce `PENDING`, aceita anexo opcional, e quando assinado soma ao valor efetivo do contrato e ajusta a despesa vinculada.
 
 #### RF-14 — Custódia Digital e Upload de Documentos no Cloudflare R2
-- **Descrição:** O sistema deve permitir o upload direto de minutas e contratos assinados em PDF para o Cloudflare R2 via Presigned URLs, evitando tráfego de binários pesados pelo backend Django.
+- **Descrição:** O sistema deve permitir upload direto e download seguro (`GET /api/v1/contracts/{uuid}/download-url/`) de anexos (`pdf`, `png`, `jpg`, `jpeg`, máx. 10 MB) no Cloudflare R2 via Presigned URLs (15 min), evitando tráfego de binários pelo backend Django.
 - **Regras de Negócio Vinculadas:** [BR-C04 (Limite Defensivo de Upload)](domains/core-domain.md), [BR-CON-03 (Armazenamento Seguro de Minutas)](domains/contracts-domain.md) e [ADR-004 (Presigned URLs)](adr/004-presigned-urls.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* O frontend solicita URL pré-assinada via `/upload-url/`, recebe a URL segura temporária (15 min) com HMAC SHA-256 e envia o binário via `HTTP PUT` diretamente ao bucket, confirmando a chave no contrato.
+  - *Cenário:* O frontend solicita URL pré-assinada via `/upload-url/`, envia o binário via `HTTP PUT` diretamente ao bucket e lê via `/download-url/`.
 
 #### RF-15 — Gestão Multidimensional de Itens de Suprimento (SupplyItem)
-- **Descrição:** O sistema deve permitir mapear itens físicos e suprimentos para o evento (`apps.logistics`) em três dimensões independentes: escopo (`DESIRED`, `INCLUDED`, `DISCARDED`), cotação/contratação (com fornecedor e contrato opcional) e status de entrega física no local (`PENDING` $\to$ `DELIVERED` $\to$ `RETURNED`). Itens descartados devem exigir compulsoriamente justificativa para auditoria do casal.
+- **Descrição:** O sistema deve gerenciar itens físicos e suprimentos (`apps.logistics`) em aba dedicada (`?tab=logistics`) com paginação server-side em quatro eixos: escopo (`DESIRED`, `INCLUDED`, `DISCARDED`), cotação (`A_COTAR`, `EM_NEGOCIACAO`, `CONTRATADO`), aquisição (`PENDING`, `IN_PROGRESS`, `DONE`) e entrega física (`PENDING` $\to$ `DELIVERED` $\to$ `RETURNED`). O vínculo com fornecedor ocorre indiretamente via `contract.supplier`. Itens descartados exigem justificativa obrigatória e bloqueiam operações de entrega, devolução, aquisição e cotação.
 - **Regras de Negócio Vinculadas:** [BR-LOG-01 / BR-LOG-02 (Regras de Suprimentos)](domains/logistics-domain.md), [BR-L04 (Desacoplamento de Itens e Pagamentos)](business-rules/logistics/contract-state-machine.md) e [RFC-001 (Domínio de Suprimentos)](rfc/001-macro-architecture-and-domain-redesign.md).
 - **Critérios de Aceitação:**
-  - *Cenário 1 (Descarte com Justificativa):* Ao marcar um item como `DISCARDED`, a requisição deve falhar com validação se o campo `rejection_reason` não for fornecido.
-  - *Cenário 2 (Conferência de Entrega):* O item "Doces Finos (800x)" transita para `DELIVERED` na portaria do salão independentemente do status de quitação financeira das parcelas do contrato.
+  - *Cenário 1 (Descarte com Justificativa):* Ao marcar um item como `DISCARDED`, a requisição falha com validação se `rejection_reason` estiver vazio; itens descartados recusam entrega, devolução, aquisição e alteração de cotação.
+  - *Cenário 2 (Conferência de Entrega):* Um item ativo transita para `DELIVERED` independentemente do pagamento das parcelas do contrato; devolver item ainda `PENDING` é bloqueado.
 
 ---
 

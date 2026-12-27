@@ -42,7 +42,7 @@ NotificationService.create_notification(
     title="Contrato Atualizado",
     message=f"O contrato '{contract.name}' teve seu status alterado.",
     notification_type=NotificationType.EXPIRING_CONTRACT,
-    link=f"/weddings/{contract.wedding.uuid}?tab=vendors&contract_id={contract.uuid}",
+    link=f"/weddings/{contract.wedding.uuid}?tab=contracts&contract_id={contract.uuid}",
     target_type=NotificationTargetType.CONTRACT,
     target_id=contract.uuid,
     wedding_id=contract.wedding.uuid,

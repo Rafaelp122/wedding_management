@@ -56,9 +56,11 @@ export function TabSummaryBar({
         <div
           className={cn(
             "grid gap-4 flex-1 min-w-0",
-            items.length >= 3
-              ? "grid-cols-2 sm:grid-cols-3"
-              : "grid-cols-2",
+            items.length >= 4
+              ? "grid-cols-2 sm:grid-cols-4"
+              : items.length === 3
+                ? "grid-cols-2 sm:grid-cols-3"
+                : "grid-cols-2",
           )}
         >
           {items.map((item, idx) => {
