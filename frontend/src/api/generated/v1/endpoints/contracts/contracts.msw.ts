@@ -17,7 +17,9 @@ import type {
   ContractDetailAggregateOut,
   ContractDownloadUrlOut,
   ContractOut,
+  ContractSummaryOut,
   ContractUploadUrlOut,
+  PagedContractAddendumOut,
   PagedContractOut
 } from '../../models';
 
@@ -38,12 +40,13 @@ import {
   getContractsSendToPendingResponseMock,
   getContractsSignResponseMock,
   getContractsStatusTransitionResponseMock,
+  getContractsSummaryGetResponseMock,
   getContractsUpdateResponseMock,
   getContractsUploadFileResponseMock,
   getContractsUploadUrlResponseMock
 } from './contracts.faker';
 
-export { getContractsListResponseMock, getContractsCreateResponseMock, getContractsDetailsReadResponseMock, getContractsReadResponseMock, getContractsUpdateResponseMock, getContractsUploadUrlResponseMock, getContractsUploadFileResponseMock, getContractsCreateFullResponseMock, getContractsSignResponseMock, getContractsStatusTransitionResponseMock, getContractsSendToPendingResponseMock, getContractsCancelResponseMock, getContractsRevertToDraftResponseMock, getContractsDownloadUrlResponseMock, getContractsDetachFileResponseMock, getContractsAddendumsListResponseMock, getContractsAddendumsCreateResponseMock, getContractsAddendumsSignResponseMock, getContractsAddendumsCancelResponseMock } from './contracts.faker';
+export { getContractsListResponseMock, getContractsCreateResponseMock, getContractsSummaryGetResponseMock, getContractsDetailsReadResponseMock, getContractsReadResponseMock, getContractsUpdateResponseMock, getContractsUploadUrlResponseMock, getContractsUploadFileResponseMock, getContractsCreateFullResponseMock, getContractsSignResponseMock, getContractsStatusTransitionResponseMock, getContractsSendToPendingResponseMock, getContractsCancelResponseMock, getContractsRevertToDraftResponseMock, getContractsDownloadUrlResponseMock, getContractsDetachFileResponseMock, getContractsAddendumsListResponseMock, getContractsAddendumsCreateResponseMock, getContractsAddendumsSignResponseMock, getContractsAddendumsCancelResponseMock } from './contracts.faker';
 
 
 export const getContractsListMockHandler = (overrideResponse?: PagedContractOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedContractOut> | PagedContractOut), options?: RequestHandlerOptions) => {
@@ -66,6 +69,18 @@ export const getContractsCreateMockHandler = (overrideResponse?: ContractOut | (
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getContractsCreateResponseMock(),
       { status: 201
+      })
+  }, options)
+}
+
+export const getContractsSummaryGetMockHandler = (overrideResponse?: ContractSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractSummaryOut> | ContractSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/contracts/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getContractsSummaryGetResponseMock(),
+      { status: 200
       })
   }, options)
 }
@@ -236,7 +251,7 @@ export const getContractsDetachFileMockHandler = (overrideResponse?: ContractOut
   }, options)
 }
 
-export const getContractsAddendumsListMockHandler = (overrideResponse?: ContractAddendumOut[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractAddendumOut[]> | ContractAddendumOut[]), options?: RequestHandlerOptions) => {
+export const getContractsAddendumsListMockHandler = (overrideResponse?: PagedContractAddendumOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedContractAddendumOut> | PagedContractAddendumOut), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/contracts/:contractId/addendums/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
 
@@ -296,6 +311,7 @@ export const getContractsAddendumsDeleteMockHandler = (overrideResponse?: void |
 export const getContractsMock = () => [
   getContractsListMockHandler(),
   getContractsCreateMockHandler(),
+  getContractsSummaryGetMockHandler(),
   getContractsDetailsReadMockHandler(),
   getContractsReadMockHandler(),
   getContractsUpdateMockHandler(),

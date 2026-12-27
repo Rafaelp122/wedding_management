@@ -176,16 +176,19 @@ class TestLogisticsNinjaAPI:
         assert len(data["items"]) == 1
         assert data["items"][0]["status"] == "DRAFT"
 
-    def test_list_contracts_filter_by_parent(
+    def test_list_contracts_search_filter(
         self, auth_client: Any, seed_data: dict[str, Any]
     ) -> None:
-        """GET /api/v1/contracts/?parent_id=X retorna só aditivos."""
+        """GET /api/v1/contracts/?search=X filtra por termo textual."""
         response = auth_client.get(
-            f"/api/v1/contracts/?parent_id={seed_data['my_contract'].uuid}"
+            f"/api/v1/contracts/?search={seed_data['my_contract'].name}"
         )
         assert response.status_code == 200
         data = response.json()
-        assert len(data["items"]) == 0  # seed_data não cria aditivos
+        assert len(data["items"]) >= 1
+        assert any(
+            item["uuid"] == str(seed_data["my_contract"].uuid) for item in data["items"]
+        )
 
     def test_list_items_isolation(
         self, auth_client: Any, seed_data: dict[str, Any]
@@ -1259,3 +1262,109 @@ class TestLogisticsItemsAPI:
             ).status_code
             == 404
         )
+
+    def test_items_summary_procurement_and_discard_guards(
+        self, auth_client: Any, user: Any
+    ) -> None:
+        """Valida summary, filtro/transição de cotação, busca em descrição e bloqueios."""
+        from apps.logistics.interfaces import create_item_for_contract
+
+        wedding = WeddingFactory(company=user.company)
+        contract = ContractFactory(
+            company=user.company, wedding=wedding, name="Buffet Real"
+        )
+        item = ItemFactory(
+            company=user.company,
+            wedding=wedding,
+            contract=contract,
+            name="Mesa Imperial",
+            description="Madeira maciça 12 lugares",
+            procurement_status="A_COTAR",
+        )
+
+        # Busca pela descrição e campos resolvidos
+        res_search = auth_client.get(
+            f"/api/v1/logistics/items/?wedding_id={wedding.uuid}&search=maciça"
+        )
+        assert res_search.status_code == 200
+        rows = res_search.json()["items"]
+        assert len(rows) == 1
+        assert rows[0]["contract_name"] == "Buffet Real"
+        assert contract.supplier is not None
+        assert rows[0]["supplier_name"] == contract.supplier.name
+
+        # Devolver item ainda PENDING deve ser bloqueado
+        res_ret_pending = auth_client.post(
+            f"/api/v1/logistics/items/{item.uuid}/return/"
+        )
+        assert res_ret_pending.status_code == 422
+
+        # Transição de cotação e filtro
+        res_proc = auth_client.post(
+            f"/api/v1/logistics/items/{item.uuid}/transition-procurement/",
+            data=json.dumps({"procurement_status": "EM_NEGOCIACAO"}),
+            content_type="application/json",
+        )
+        assert res_proc.status_code == 200
+        assert res_proc.json()["procurement_status"] == "EM_NEGOCIACAO"
+
+        res_filter = auth_client.get(
+            f"/api/v1/logistics/items/?wedding_id={wedding.uuid}&procurement_status=EM_NEGOCIACAO"
+        )
+        assert res_filter.status_code == 200
+        assert res_filter.json()["count"] == 1
+
+        # Summary agregado
+        res_sum = auth_client.get(
+            f"/api/v1/logistics/items/summary/?wedding_id={wedding.uuid}"
+        )
+        assert res_sum.status_code == 200
+        summary = res_sum.json()
+        assert summary["total"] == 1
+        assert summary["procurement_em_negociacao"] == 1
+        assert summary["scope_included"] == 1
+
+        # Descartado bloqueia entrega, aquisição e cotação
+        res_discard = auth_client.post(
+            f"/api/v1/logistics/items/{item.uuid}/discard/",
+            data=json.dumps({"rejection_reason": "Fora do orçamento"}),
+            content_type="application/json",
+        )
+        assert res_discard.status_code == 200
+        assert (
+            auth_client.post(
+                f"/api/v1/logistics/items/{item.uuid}/deliver/"
+            ).status_code
+            == 422
+        )
+        assert (
+            auth_client.post(f"/api/v1/logistics/items/{item.uuid}/start/").status_code
+            == 422
+        )
+        assert (
+            auth_client.post(
+                f"/api/v1/logistics/items/{item.uuid}/transition-procurement/",
+                data=json.dumps({"procurement_status": "CONTRATADO"}),
+                content_type="application/json",
+            ).status_code
+            == 422
+        )
+
+        # Interface create_item_for_contract preserva status explícitos
+        from apps.tenants.context import tenant_context
+
+        with tenant_context(user.company):
+            created = create_item_for_contract(
+                payload={
+                    "name": "Velas LED",
+                    "quantity": 10,
+                    "scope_status": "DESIRED",
+                    "procurement_status": "A_COTAR",
+                    "acquisition_status": "IN_PROGRESS",
+                },
+                contract_uuid=contract.uuid,
+                wedding_uuid=wedding.uuid,
+            )
+        assert created.scope_status == "DESIRED"
+        assert created.procurement_status == "A_COTAR"
+        assert created.acquisition_status == "IN_PROGRESS"

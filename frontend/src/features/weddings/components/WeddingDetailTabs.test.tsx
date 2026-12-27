@@ -21,17 +21,18 @@ const mockOverview = {
 };
 
 describe("WeddingDetailTabs", () => {
-  it("renders tab triggers", () => {
+  it("renders all 5 tab triggers including Contratos", () => {
     render(<WeddingDetailTabs wedding={mockWedding} />);
 
     expect(
       screen.getByRole("tab", { name: /visão geral/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /finanças/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /logística/i })).toBeInTheDocument();
     expect(
       screen.getByRole("tab", { name: /planejamento/i }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /finanças/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /contratos/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /logística/i })).toBeInTheDocument();
   });
 
   it("selects general tab by default", () => {
@@ -131,16 +132,28 @@ describe("WeddingDetailTabs", () => {
     expect(await screen.findByTestId("mock-finances-tab")).toBeInTheDocument();
   });
 
-  it("activates logistics tab dynamically when contract_id parameter is present in URL", async () => {
+  it("activates contracts tab dynamically when contract_id parameter is present in URL", async () => {
     render(<WeddingDetailTabs wedding={mockWedding} />, {
       initialEntries: ["/weddings/w-1?contract_id=contract-123"],
     });
 
-    expect(screen.getByRole("tab", { name: /logística/i })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /contratos/i })).toHaveAttribute(
       "data-state",
       "active",
     );
-    expect(await screen.findByTestId("mock-logistics-tab")).toBeInTheDocument();
+    expect(await screen.findByTestId("mock-contracts-tab")).toBeInTheDocument();
+  });
+
+  it("redirects legacy ?tab=logistics&contract_id=... to contracts tab", async () => {
+    render(<WeddingDetailTabs wedding={mockWedding} />, {
+      initialEntries: ["/weddings/w-1?tab=logistics&contract_id=contract-123"],
+    });
+
+    expect(screen.getByRole("tab", { name: /contratos/i })).toHaveAttribute(
+      "data-state",
+      "active",
+    );
+    expect(await screen.findByTestId("mock-contracts-tab")).toBeInTheDocument();
   });
 
   it("activates planning tab when task_id parameter is present in URL", async () => {

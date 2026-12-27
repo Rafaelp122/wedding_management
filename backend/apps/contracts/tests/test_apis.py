@@ -5,6 +5,7 @@ Testes de rotas da API Ninja para Contratos e Termos Aditivos (/contracts/).
 from __future__ import annotations
 
 import datetime as dt
+from decimal import Decimal
 from typing import Any, cast
 
 import pytest
@@ -173,10 +174,11 @@ class TestContractsAPI:
         assert addendum_data["amount"] == "1800.00"
         assert addendum_data["status"] == "PENDING"
 
-        # 2. Listagem de aditivos
+        # 2. Listagem paginada de aditivos
         res_list = auth_client.get(f"/api/v1/contracts/{contract.uuid}/addendums/")
         assert res_list.status_code == 200
-        assert len(res_list.json()) == 1
+        assert len(res_list.json()["items"]) == 1
+        assert res_list.json()["count"] == 1
 
         # 3. Assinatura de aditivo
         res_sign = auth_client.post(
@@ -251,3 +253,96 @@ class TestContractsAPI:
             auth_client.delete(f"/api/v1/contracts/{other_contract.uuid}/").status_code
             == 404
         )
+
+    def test_contracts_summary_search_and_progress_fields(
+        self, auth_client: Client, user: Any
+    ) -> None:
+        """GET /contracts/summary/ e campos anotados wedding_name/total_paid/progress_percent."""
+        from apps.finances.tests.factories import (
+            BudgetCategoryFactory,
+            BudgetFactory,
+            ExpenseFactory,
+            InstallmentFactory,
+        )
+
+        wedding = cast(
+            Wedding,
+            WeddingFactory(company=user.company, groom_name="Lucas", bride_name="Ana"),
+        )
+        supplier = SupplierFactory(company=user.company)
+        contract_signed = ContractFactory(
+            company=user.company,
+            wedding=wedding,
+            contract_type=Contract.ContractTypeChoices.SUPPLIER,
+            supplier=supplier,
+            service_tier=None,
+            name="Buffet Premium",
+            status=Contract.StatusChoices.SIGNED,
+            signed_date=dt.date.today(),
+            pdf_file="contracts/test/buffet.pdf",
+            expiration_date=dt.date.today() + dt.timedelta(days=10),
+            total_amount=Decimal("2000.00"),
+        )
+        ContractAddendumFactory(
+            company=user.company,
+            wedding=wedding,
+            contract=contract_signed,
+            amount=Decimal("500.00"),
+            status=ContractAddendum.StatusChoices.PENDING,
+        )
+        budget = BudgetFactory(company=user.company, wedding=wedding)
+        category = BudgetCategoryFactory(
+            company=user.company, budget=budget, wedding=wedding
+        )
+        expense: Any = ExpenseFactory(
+            company=user.company,
+            wedding=wedding,
+            category=category,
+            contract=contract_signed,
+            estimated_amount=Decimal("2000.00"),
+            actual_amount=Decimal("2000.00"),
+        )
+        InstallmentFactory(
+            company=user.company,
+            wedding=wedding,
+            expense=expense,
+            amount=Decimal("1000.00"),
+            status="PAID",
+            paid_date=dt.date.today(),
+        )
+        ContractFactory(
+            company=user.company,
+            wedding=wedding,
+            contract_type=Contract.ContractTypeChoices.PLANNER,
+            supplier=None,
+            service_tier=Contract.ServiceTierChoices.COMPLETA,
+            name="Assessoria Completa",
+            status=Contract.StatusChoices.PENDING,
+            total_amount=Decimal("3000.00"),
+        )
+
+        res_summary = auth_client.get(
+            f"/api/v1/contracts/summary/?wedding_id={wedding.uuid}"
+        )
+        assert res_summary.status_code == 200
+        summary = res_summary.json()
+        assert summary["total"] == 2
+        assert summary["signed"] == 1
+        assert summary["pending"] == 1
+        assert summary["supplier_count"] == 1
+        assert summary["planner_count"] == 1
+        assert summary["expiring_soon"] == 1
+        assert Decimal(summary["effective_total"]) == Decimal("5000.00")
+        assert Decimal(summary["pending_addendums_total"]) == Decimal("500.00")
+
+        res_search = auth_client.get("/api/v1/contracts/?search=Lucas")
+        assert res_search.status_code == 200
+        items = res_search.json()["items"]
+        assert len(items) == 2
+
+        buffet = next(i for i in items if i["uuid"] == str(contract_signed.uuid))
+        assert buffet["wedding_name"] == "Lucas & Ana"
+        assert buffet["expense_uuid"] == str(expense.uuid)
+        assert Decimal(buffet["total_paid"]) == Decimal("1000.00")
+        assert buffet["progress_percent"] == 50
+        assert Decimal(buffet["addendums_pending_total"]) == Decimal("500.00")

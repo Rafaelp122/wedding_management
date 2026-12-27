@@ -38,13 +38,24 @@ def create_item_for_contract(
     raw_w = wedding_uuid or data.get("wedding")
     c_uuid = UUID(str(raw_c)) if raw_c else None
     w_uuid = UUID(str(raw_w)) if raw_w else None
-    item_in = ItemIn(
-        name=data["name"],
-        quantity=data.get("quantity", 1),
-        description=data.get("description", ""),
-        contract=c_uuid,
-        wedding=w_uuid,
-    )
+    item_kwargs: dict[str, Any] = {
+        "name": data["name"],
+        "quantity": data.get("quantity", 1),
+        "description": data.get("description", ""),
+        "contract": c_uuid,
+        "wedding": w_uuid,
+    }
+    for optional_field in (
+        "scope_status",
+        "rejection_reason",
+        "procurement_status",
+        "delivery_status",
+        "acquisition_status",
+    ):
+        if optional_field in data and data[optional_field] is not None:
+            item_kwargs[optional_field] = data[optional_field]
+
+    item_in = ItemIn(**item_kwargs)
     return ItemService.create(payload=item_in)
 
 

@@ -22,6 +22,8 @@ import { Separator } from "@/components/ui/separator";
 import {
   STATUS_STYLES,
   STATUS_LABELS,
+  CONTRACT_TYPE_LABELS,
+  CONTRACT_TYPE_STYLES,
 } from "@/features/contracts/constants";
 import { ContractDocumentSection } from "./ContractDocumentSection";
 import { ContractItemsSection } from "./ContractItemsSection";
@@ -40,8 +42,12 @@ export interface ContractDetailDialogViewProps {
   onExpenseClick?: (expenseUuid: string | null) => void;
   onGenerateExpense?: (contract: ContractOut) => void;
   onSupplierClick?: (supplierUuid: string) => void;
+  onEdit?: (contract: ContractOut) => void;
   onCreateAddendum?: (parentUuid: string) => void;
   onSignAddendum?: (addendum: ContractAddendumOut) => void;
+  onCancelAddendum?: (addendum: ContractAddendumOut) => void;
+  onDeleteAddendum?: (addendum: ContractAddendumOut) => void;
+  isAddendumBusy?: boolean;
   onSendToPending?: (contract: ContractOut) => void;
   onSign?: (contract: ContractOut) => void;
   onCancel?: (contract: ContractOut) => void;
@@ -62,8 +68,12 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
   onExpenseClick,
   onGenerateExpense,
   onSupplierClick,
+  onEdit,
   onCreateAddendum,
   onSignAddendum,
+  onCancelAddendum,
+  onDeleteAddendum,
+  isAddendumBusy = false,
   onSendToPending,
   onSign,
   onCancel,
@@ -73,6 +83,7 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
   const baseAmount = contract?.base_amount ?? contract?.total_amount ?? "0.00";
   const addendumsTotal =
     contract?.addendums_total ?? contract?.addendums_total_amount ?? "0.00";
+  const addendumsPendingTotal = contract?.addendums_pending_total ?? "0.00";
   const effectiveAmount =
     contract?.effective_amount ??
     contract?.total_amount_with_addendums ??
@@ -83,6 +94,7 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
     addendums.length > 0 ||
     Number(addendumsTotal) > 0;
   const addendumsDisplayCount = contract?.addendums_count ?? addendums.length;
+  const contractType = contract?.contract_type ?? "SUPPLIER";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -109,13 +121,21 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center justify-between pr-8">
+              <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-8">
                 <span className="truncate">
                   {contract.name || contract.description || "Contrato"}
                 </span>
-                <Badge className={STATUS_STYLES[contract.status] || ""}>
-                  {STATUS_LABELS[contract.status] || contract.status}
-                </Badge>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Badge
+                    variant="outline"
+                    className={CONTRACT_TYPE_STYLES[contractType] || ""}
+                  >
+                    {CONTRACT_TYPE_LABELS[contractType] || contractType}
+                  </Badge>
+                  <Badge className={STATUS_STYLES[contract.status] || ""}>
+                    {STATUS_LABELS[contract.status] || contract.status}
+                  </Badge>
+                </div>
               </DialogTitle>
               <DialogDescription asChild>
                 <div className="space-y-1 pt-1">
@@ -185,6 +205,14 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
                           + R$ {formatCurrencyBR(Number(addendumsTotal))}
                         </span>
                       </div>
+                      {Number(addendumsPendingTotal) > 0 ? (
+                        <div className="flex justify-between text-amber-700 dark:text-amber-400 text-xs">
+                          <span>Aditivos pendentes de assinatura:</span>
+                          <span className="font-medium">
+                            R$ {formatCurrencyBR(Number(addendumsPendingTotal))}
+                          </span>
+                        </div>
+                      ) : null}
                       <Separator className="my-1" />
                       <div className="flex justify-between font-semibold text-foreground pt-0.5">
                         <span>Valor Efetivo Final:</span>
@@ -211,6 +239,17 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
             </DialogHeader>
 
             <div className="flex flex-wrap gap-2 pt-1 pb-1">
+              {onEdit && contract.status !== "CANCELED" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => onEdit(contract)}
+                  disabled={isTransitionPending}
+                >
+                  Editar
+                </Button>
+              )}
               {contract.status === "DRAFT" && (
                 <>
                   {onSendToPending && (
@@ -336,7 +375,7 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
                       <div className="flex items-center gap-3">
                         <div>
                           <p className="text-sm font-medium">
-                            R$ {formatCurrencyBR(Number(contract.total_amount))}
+                            R$ {formatCurrencyBR(Number(effectiveAmount))}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {contract.progress_percent || 0}% pago
@@ -385,6 +424,9 @@ export const ContractDetailDialogView = memo(function ContractDetailDialogView({
               <ContractAddendumList
                 addendums={addendums}
                 onSignAddendum={onSignAddendum}
+                onCancelAddendum={onCancelAddendum}
+                onDeleteAddendum={onDeleteAddendum}
+                isBusy={isAddendumBusy}
                 onCreateAddendum={
                   onCreateAddendum && contractUuid
                     ? () => onCreateAddendum(contractUuid)

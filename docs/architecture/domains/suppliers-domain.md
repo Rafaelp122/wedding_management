@@ -26,8 +26,7 @@ O diagrama abaixo ilustra o posicionamento da entidade `Supplier` no ecossistema
 ```mermaid
 erDiagram
     Company ||--o{ Supplier : "cataloga no tenant (CASCADE)"
-    Supplier ||--o{ Contract : "presta servico em (0..N / CASCADE)"
-    Supplier ||--o{ SupplyItem : "fornece opcionalmente (0..N / SET_NULL)"
+    Supplier ||--o{ Contract : "presta servico em (0..N / PROTECT)"
 
     Supplier {
         bigint id PK
@@ -89,9 +88,9 @@ O módulo segue o padrão **Rich Domain Model & Service Layer (ADR-030)**:
   - `SupplierIn`, `SupplierPatchIn`, `SupplierOut` com `str_strip_whitespace=True` e validadores de campo para regex de CNPJ e URL de website.
 
 ### Frontend (`frontend/src/features/logistics/components/suppliers/`)
-- **Smart Components:** `SupplierFormDialog`, `SupplierDetailDialog`, `VendorsTable` orquestrando mutações e consultas via hooks gerados pelo Orval.
-- **Dumb Components:** `SupplierFormDialogView`, `SupplierDetailDialogView`, `VendorsTableView` puramente declarativos e desacoplados de rede.
-- **Validação Antecipada:** Schemas Zod executam a máscara de CNPJ e verificação de formato antes do envio à API.
+- **Smart Components:** `SupplierFormDialog`, `SupplierDetailDialog` e página global `/suppliers` orquestrando mutações e consultas via hooks Orval (`useSuppliersList`).
+- **Dumb Components:** `SupplierFormDialogView` e `SupplierDetailDialogView` puramente declarativos e desacoplados de rede.
+- **Validação Antecipada:** Schemas Zod exigem máscara `XX.XXX.XXX/XXXX-XX` (18 chars) e verificação de formato antes do envio à API.
 
 ---
 
@@ -100,7 +99,7 @@ O módulo segue o padrão **Rich Domain Model & Service Layer (ADR-030)**:
 O módulo de fornecedores expõe serviços e seletores para outros contextos:
 
 - `apps.suppliers.selectors.supplier_get_selector`: Utilizado diretamente ou via interfaces de domínio pelo módulo de contratos para associar parceiros homologados a minutas jurídicas.
-- `apps.logistics`: Vinculação de `SupplyItem` no estágio de cotação/negociação (`EM_NEGOCIACAO`).
+- `apps.logistics`: `SupplyItem` não possui FK direta para `Supplier`; o nome do fornecedor é exposto em `ItemOut.supplier_name` através do `contract.supplier`.
 
 ---
 

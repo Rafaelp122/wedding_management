@@ -132,7 +132,7 @@ describe("resolveEntityUrl", () => {
       created_at: "2026-08-08T12:00:00Z",
     };
     expect(resolveEntityUrl(notification)).toBe(
-      "/weddings/wed-456?tab=logistics&contract_id=contract-101",
+      "/weddings/wed-456?tab=contracts&contract_id=contract-101",
     );
   });
 

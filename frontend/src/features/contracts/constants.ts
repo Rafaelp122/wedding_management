@@ -18,3 +18,19 @@ export const CONTRACT_STATUS_OPTIONS = [
   { value: "SIGNED", label: "Assinado" },
   { value: "CANCELED", label: "Cancelado" },
 ] as const;
+
+export const CONTRACT_TYPE_LABELS: Record<string, string> = {
+  SUPPLIER: "Fornecedor",
+  PLANNER: "Assessoria",
+};
+
+export const CONTRACT_TYPE_STYLES: Record<string, string> = {
+  SUPPLIER:
+    "bg-secondary text-secondary-foreground border-border",
+  PLANNER:
+    "bg-primary/10 text-primary border-primary/20",
+};
+
+export const CONTRACT_ALLOWED_FILE_ACCEPT = ".pdf,.png,.jpg,.jpeg";
+export const CONTRACT_ALLOWED_FILE_HINT =
+  "Formatos aceitos: PDF, PNG ou JPEG (máx. 10 MB)";

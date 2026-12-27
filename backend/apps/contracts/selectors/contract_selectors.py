@@ -4,12 +4,15 @@ Seletores de leitura e agregação do Bounded Context de Contratos (apps.contrac
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
-from django.db.models import Prefetch, Sum
+from django.db.models import Count, Prefetch, Q, Sum, Value
+from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from apps.contracts.managers import ContractAddendumQuerySet, ContractQuerySet
 from apps.contracts.models import Contract, ContractAddendum
@@ -36,7 +39,7 @@ def contract_list_selector(
     contract_type: str | None = None,
     supplier_id: UUID | str | None = None,
     client_id: UUID | str | None = None,
-    parent_id: UUID | str | None = None,
+    search: str | None = None,
 ) -> ContractQuerySet:
     """Lista os contratos pertencentes ao tenant ativo com filtros aplicados.
 
@@ -60,9 +63,80 @@ def contract_list_selector(
         qs = qs.filter(supplier__uuid=supplier_id)
     if client_id:
         qs = qs.filter(client__uuid=client_id)
-    if parent_id:
-        return qs.none()
+    if search:
+        qs = qs.search(search)
     return qs
+
+
+def contract_summary_selector(
+    wedding_id: UUID | str | None = None,
+    supplier_id: UUID | str | None = None,
+    contract_type: str | None = None,
+) -> dict[str, Any]:
+    """Retorna métricas agregadas de contratos no escopo do tenant ativo."""
+    empty: dict[str, Any] = {
+        "total": 0,
+        "draft": 0,
+        "pending": 0,
+        "signed": 0,
+        "canceled": 0,
+        "supplier_count": 0,
+        "planner_count": 0,
+        "effective_total": Decimal("0.00"),
+        "pending_addendums_total": Decimal("0.00"),
+        "expiring_soon": 0,
+    }
+    if get_current_tenant_id() is None and not is_tenant_bypass_active():
+        return empty
+
+    qs = Contract.objects.with_totals()
+    if wedding_id:
+        qs = qs.for_wedding(wedding_id)
+    if supplier_id:
+        qs = qs.filter(supplier__uuid=supplier_id)
+    if contract_type:
+        qs = qs.by_type(contract_type)
+
+    today = timezone.localdate()
+    expiring_limit = today + timedelta(days=30)
+
+    agg = qs.aggregate(
+        total=Count("id"),
+        draft=Count("id", filter=Q(status=Contract.StatusChoices.DRAFT)),
+        pending=Count("id", filter=Q(status=Contract.StatusChoices.PENDING)),
+        signed=Count("id", filter=Q(status=Contract.StatusChoices.SIGNED)),
+        canceled=Count("id", filter=Q(status=Contract.StatusChoices.CANCELED)),
+        supplier_count=Count(
+            "id", filter=Q(contract_type=Contract.ContractTypeChoices.SUPPLIER)
+        ),
+        planner_count=Count(
+            "id", filter=Q(contract_type=Contract.ContractTypeChoices.PLANNER)
+        ),
+        effective_total=Coalesce(
+            Sum(
+                "effective_amount",
+                filter=~Q(status=Contract.StatusChoices.CANCELED),
+            ),
+            Value(Decimal("0.00")),
+        ),
+        pending_addendums_total=Coalesce(
+            Sum(
+                "addendums_pending_total",
+                filter=~Q(status=Contract.StatusChoices.CANCELED),
+            ),
+            Value(Decimal("0.00")),
+        ),
+        expiring_soon=Count(
+            "id",
+            filter=Q(
+                expiration_date__isnull=False,
+                expiration_date__gte=today,
+                expiration_date__lte=expiring_limit,
+            )
+            & ~Q(status=Contract.StatusChoices.CANCELED),
+        ),
+    )
+    return {**empty, **agg}
 
 
 def contract_get_selector(uuid: UUID | str) -> Contract:

@@ -13,9 +13,9 @@ A organização de um casamento exige segurança jurídica estrita entre três p
 
 ### Principais Capacidades Operacionais
 - **Unificação de Contratos (`contract_type`):** Um modelo consistente para gerenciar tanto os honorários da assessoria cerimonial (`PLANNER`) quanto os contratos com prestadores logísticos externos (`SUPPLIER`).
-- **Ciclo de Vida Formal (`DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`):** Apenas contratos formalmente assinados transitam para o estado ativo e desencadeiam despesas financeiras correspondentes.
-- **Entidade Dedicada de Aditivos (`ContractAddendum`):** Reajustes de preço, acréscimos de escopo e horas extras são registrados como aditivos filhos vinculados em relação 1:N estrita, eliminando auto-relacionamentos recursivos complexos.
-- **Custódia Digital no Cloudflare R2 via Presigned URLs (ADR-004):** O upload seguro de documentos em PDF de grande porte é realizado diretamente do navegador do usuário para o bucket R2, garantindo custo zero de egresso e alívio de memória no backend Django.
+- **Ciclo de Vida Formal (`DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`):** Para `SUPPLIER`, apenas contratos com anexo PDF/PNG/JPEG, data de assinatura e valor positivo transitam para `SIGNED`. Contratos `PLANNER` permitem `DRAFT -> SIGNED` direto e dispensam PDF. A criação da despesa financeira ocorre de forma explícita via `create_expense=True` em `POST /api/v1/contracts/full/` (ou em `apps.finances` / conversão do casamento), não automaticamente dentro de `contract.sign()`.
+- **Entidade Dedicada de Aditivos (`ContractAddendum`):** Reajustes de preço e acréscimos de escopo são registrados como aditivos filhos (`PENDING` $\to$ `SIGNED` | `CANCELED`; `SIGNED` é imutável) vinculados em relação 1:N estrita, eliminando auto-relacionamentos recursivos legados (`parent`/`parent_id`/`is_addendum` removidos).
+- **Custódia Digital no Cloudflare R2 via Presigned URLs (ADR-004):** Upload e leitura segura (`GET /api/v1/contracts/{uuid}/download-url/`) de arquivos PDF/PNG/JPEG (máx. 10 MB) diretamente com o bucket R2 via URLs pré-assinadas de 15 minutos.
 
 ---
 
@@ -26,7 +26,7 @@ erDiagram
     Company ||--o{ Contract : "formaliza no tenant (CASCADE)"
     Wedding ||--o{ Contract : "vincula ao evento (PROTECT)"
     Client ||--o{ Contract : "assina como contratante (SET_NULL)"
-    Supplier ||--o{ Contract : "presta servico opcional (CASCADE)"
+    Supplier ||--o{ Contract : "presta servico opcional (PROTECT)"
     Contract ||--o{ ContractAddendum : "possui aditivos (1:N / CASCADE)"
     Contract ||--o{ SupplyItem : "atende formalmente (0..1:N / SET_NULL)"
     Contract |o--o| Expense : "ancora despesa (0..1:1 / SET_NULL)"
@@ -37,14 +37,15 @@ erDiagram
         bigint company_id FK "Company (Tenant)"
         bigint wedding_id FK "Wedding (PROTECT)"
         bigint client_id FK "Client (SET_NULL, Opcional)"
-        bigint supplier_id FK "Supplier (CASCADE, Opcional)"
+        bigint supplier_id FK "Supplier (PROTECT, Opcional)"
         string contract_type "PLANNER | SUPPLIER"
-        string service_tier "COMPLETA | PARCIAL | FINAL (Opcional)"
+        string service_tier "COMPLETA | PARCIAL | FINAL (Obrigatório para PLANNER)"
         string name "Título do Contrato"
         string description "Descrição do Objeto"
         decimal total_amount "Valor de Face (R$)"
         string status "DRAFT | PENDING | SIGNED | CANCELED"
-        date expiration_date "Data Limite de Assinatura"
+        date expiration_date "Data de Validade"
+        int alert_days_before "Dias de Alerta Prévio (padrão 30)"
         date signed_date "Data Efetiva da Assinatura"
         string pdf_file "Chave do Objeto no R2"
         datetime created_at
@@ -58,7 +59,7 @@ erDiagram
         bigint wedding_id FK "Wedding (CASCADE)"
         bigint contract_id FK "Contract (CASCADE)"
         decimal amount "Valor do Aditivo (R$)"
-        string status "DRAFT | PENDING | SIGNED | CANCELED"
+        string status "PENDING | SIGNED | CANCELED"
         string justification "Justificativa da Alteração"
         date signed_date "Data da Assinatura do Aditivo"
         string pdf_file "Chave do PDF do Aditivo no R2"
@@ -71,9 +72,9 @@ erDiagram
 
 | Entidade / Campo | Regra de Domínio | Comportamento e Validação |
 | :--- | :--- | :--- |
-| **`Contract`** | **Tipagem (`contract_type`)** | `PLANNER` exige vínculo com `client` e opcionalmente `service_tier`. `SUPPLIER` exige associação a um `supplier` cadastrado no tenant. |
-| **`Contract.status`** | **Guarda de Assinatura** | A transição para `SIGNED` (`contract.sign()`) exige compulsoriamente `total_amount > 0`, `signed_date` definido e `pdf_file` anexado. |
-| **`ContractAddendum`** | **Relação 1:N Acíclica** | Cada aditivo pertence obrigatoriamente a um único contrato-pai. Deleção do contrato propaga em cascata para seus aditivos. |
+| **`Contract`** | **Tipagem (`contract_type`)** | `PLANNER` exige `service_tier`, não aceita `supplier` e permite `DRAFT -> SIGNED` sem PDF. `SUPPLIER` exige um `supplier` ativo do tenant (`on_delete=PROTECT`). |
+| **`Contract.status`** | **Guarda de Assinatura** | A transição para `SIGNED` (`contract.sign()`) exige `total_amount > 0` e `signed_date`. Para `SUPPLIER`, exige também `pdf_file` anexado. |
+| **`ContractAddendum`** | **Relação 1:N Acíclica** | Nasce em `PENDING`; somente `SIGNED` compõe `effective_amount`. `SIGNED` é imutável (bloqueado para cancelamento e exclusão). |
 | **`effective_amount`** | **Cálculo Cumulativo** | O contrato calcula dinamicamente: \(V_{\text{efetivo}} = V_{\text{base}} + \sum_{\text{SIGNED}} V_{\text{aditivos}}\). |
 
 ---
@@ -82,10 +83,10 @@ erDiagram
 
 | Código Canônico | Regra / Especificação | Escopo / Responsabilidade | Entidades Envolvidas | Nota Detalhada |
 | :--- | :--- | :--- | :--- | :--- |
-| **`BR-L01`** | **Máquina de Estados de Contratos** | Ciclo de vida (`DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`). Proibido assinar sem PDF ou valor. | `Contract` | [contract-state-machine.md](../business-rules/logistics/contract-state-machine.md) |
-| **`BR-L02`** | **Hierarquia e Termos Aditivos** | Aditivos em entidade dedicada 1:N, com soma em cascata no valor efetivo do contrato. | `ContractAddendum`, `Contract` | [contract-parent-child-hierarchy.md](../business-rules/logistics/contract-parent-child-hierarchy.md) |
-| **`BR-F02`** | **Conformidade Financeira com Contrato** | Contrato assinado ancora atomicamente despesa (`Expense`) de mesmo valor em finanças. | `Contract`, `Expense` | [financial-integrity-rules.md](../business-rules/finances/financial-integrity-rules.md) |
-| **`BR-C04`** | **Limite Defensivo de Upload R2** | PDFs limitados a 50 MB, validação de mimetype `application/pdf` e expiração de URL assinada em 15 minutos. | `Contract`, `StorageService` | [core-domain.md](core-domain.md) |
+| **`BR-L01`** | **Máquina de Estados de Contratos** | Ciclo de vida (`DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`). `SUPPLIER` exige PDF; `PLANNER` permite `DRAFT -> SIGNED` sem PDF. | `Contract` | [contract-state-machine.md](../business-rules/logistics/contract-state-machine.md) |
+| **`BR-L02`** | **Hierarquia e Termos Aditivos** | Aditivos em entidade dedicada 1:N (`PENDING`, `SIGNED`, `CANCELED`), com soma SIGNED-only no valor efetivo e `addendums_pending_total` separado. | `ContractAddendum`, `Contract` | [contract-parent-child-hierarchy.md](../business-rules/logistics/contract-parent-child-hierarchy.md) |
+| **`BR-F02`** | **Conformidade Financeira com Contrato** | Despesa criada a partir de contrato usa `effective_amount` e `total_amount` de `SIGNED` só muda via aditivo. | `Contract`, `Expense` | [financial-integrity-rules.md](../business-rules/finances/financial-integrity-rules.md) |
+| **`BR-C04`** | **Limite Defensivo de Upload R2** | Anexos limitados a 10 MB, extensões permitidas `pdf`, `png`, `jpg`, `jpeg`, e expiração de URL pré-assinada em 15 minutos. | `Contract`, `StorageService` | [core-domain.md](core-domain.md) |
 
 ---
 
@@ -95,20 +96,23 @@ O módulo segue rigorosamente a **ADR-030** e **ADR-031**:
 
 ### Backend (`backend/apps/contracts/`)
 - **Modelos Ricos (`models/`):**
-  - `Contract`: Herda `TenantModel`, `WeddingOwnedMixin` e `SignableDocumentMixin`. Encapsula métodos semânticos `sign()`, `cancel()` e cálculos de aditivos.
-  - `ContractAddendum`: Entidade dedicada de termos aditivos com ciclo de vida e cálculo financeiro.
+  - `Contract`: Herda `TenantModel`, `WeddingOwnedMixin` e `SignableDocumentMixin`. Encapsula `sign()`, `send_to_pending()`, `revert_to_draft()`, `cancel()`, `attach_file()` e `detach_file()`.
+  - `ContractAddendum`: Entidade dedicada de termos aditivos com ciclo de vida (`PENDING`, `SIGNED`, `CANCELED`).
 - **Service Layer (`services/`):**
-  - `ContractService`: Orquestra criação de contratos, upload presigned no Cloudflare R2, formalização de assinatura e disparo atômico de despesa em `apps.finances`.
-  - `ContractAddendumService`: Orquestra emissão de termos aditivos e comunicação síncrona com `apps.finances` para ajuste do compromisso.
+  - `ContractService`: Orquestra criação (`create`, `create_full_from_payload` com despesa/itens opcionais), validação de fornecedor ativo, upload/download presigned no Cloudflare R2, limpeza pós-commit no storage e formalização de assinatura.
+  - `ContractAddendumService`: Orquestra emissão, assinatura (ajuste financeiro síncrono + task pós-commit `on_contract_addendum_signed_task`), cancelamento (somente `PENDING`) e exclusão.
 - **Seletores CQRS (`selectors/`):**
-  - `contract_list_selector`: Consultas otimizadas com filtros por casamento, tipo e status.
-  - `contract_get_selector`: Lookup por UUID com prefetch de aditivos e validação de tenant.
+  - `contract_list_selector`: Consultas paginadas com filtros (`wedding_id`, `status`, `contract_type`, `supplier_id`, `client_id`, `search`) e anotações (`wedding_name`, `total_paid`, `addendums_pending_total`, `effective_amount`).
+  - `contract_summary_selector`: Métricas consolidadas (`GET /api/v1/contracts/summary/`).
+  - `contract_get_selector` / `contract_detail_aggregate_selector`: Lookup unitário e detalhe agregado (contrato, itens e aditivos).
+  - `contract_addendum_list_selector`: Listagem paginada em `GET /api/v1/contracts/{uuid}/addendums/`.
 - **Schemas Pydantic (`schemas/`):**
-  - DTOs estritos com validação de tipos, datas e limites para contratos e aditivos.
+  - `ContractIn`, `ContractPatchIn` (`description: str | None = None`), `ContractFullCreateIn` (`items: list[ItemIn]`), `ContractOut` (`wedding_name`, `total_paid`, `addendums_pending_total`, `progress_percent`), `ContractSummaryOut`, `ContractDownloadUrlOut`.
 
 ### Frontend (`frontend/src/features/contracts/`)
-- **Smart Components:** Formulários de contratação, upload de minutas digitais e listagem de contratos integrados com hooks do TanStack Query gerados pelo Orval.
-- **Dumb Components:** Tabelas de contratos, visualizadores de aditivos e badges de status reativos.
+- **Aba dedicada `?tab=contracts` (`WeddingContractsTab`):** Paginação server-side (`10`/página), `TabSummaryBar`, `FilterChips` (`Todos | Fornecedores | Assessoria` + status), busca server-side, cards mobile + tabela shadcn.
+- **Carteira global `/contracts` (`ContractsGlobalPage`):** Paginação server-side (`10`/página), `wedding_name` direto da API e métricas via `useContractsSummaryGet`.
+- **Modais:** `ContractUploadDialog` (criação de contratos novos, `.pdf,.png,.jpg,.jpeg`), `ContractDetailDialog` (inclui `Editar` via `EditContractDialog`, abertura segura via `GET /download-url/`, upload inline na assinatura e `CreateAddendumDialog` com upload/cancelar/excluir aditivos).
 
 ---
 
@@ -128,13 +132,13 @@ flowchart LR
         AEEA["add_expense_adjustment_from_addendum()"]
     end
 
-    CS -->|"Ao assinar contrato"| CEFC
-    CAS -->|"Ao aprovar aditivo"| AEEA
+    CS -->|"create_expense=True (/full/)"| CEFC
+    CAS -->|"Ao assinar aditivo"| AEEA
 ```
 
-- `apps.finances.interfaces.create_expense_from_contract(company, payload, contract_uuid)`: Garante consistência ACID entre o instrumento jurídico e a projeção orçamentária.
-- `apps.finances.interfaces.add_expense_adjustment_from_addendum(company, contract_uuid, addendum_amount)`: Incrementa a despesa ao formalizar um termo aditivo.
-- `apps.contracts.interfaces.get_contract_for_company(company, contract_uuid)`: Interface pública para consulta de dados contratuais por outros módulos.
+- `apps.finances.interfaces.create_expense_from_contract(payload, contract_uuid)`: Executada opcionalmente durante `POST /api/v1/contracts/full/` quando `create_expense=True`.
+- `apps.finances.interfaces.add_expense_adjustment_from_addendum(contract_uuid, addendum_amount)`: Incrementa a despesa e gera parcela adicional ao assinar um termo aditivo (`amount > 0`).
+- `apps.contracts.interfaces.get_contract_for_company(contract_uuid_or_id)`: Interface pública para consulta de dados contratuais no tenant ativo.
 
 ---
 

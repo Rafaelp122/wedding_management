@@ -1,20 +1,30 @@
-import { useState, useMemo } from "react";
-import { AlertCircle, FileText, CheckCircle2, Clock } from "lucide-react";
+import { useState, useMemo, useCallback } from "react";
+import { CheckCircle2, Clock, FileText, Wallet } from "lucide-react";
 
-import { useContractsList } from "@/api/generated/v1/endpoints/contracts/contracts";
+import {
+  useContractsList,
+  useContractsSummaryGet,
+} from "@/api/generated/v1/endpoints/contracts/contracts";
 import { useSuppliersList } from "@/api/generated/v1/endpoints/suppliers/suppliers";
-import { useWeddingsList } from "@/api/generated/v1/endpoints/weddings/weddings";
 import { getApiErrorInfo } from "@/api/error-utils";
 import type { ContractOut } from "@/api/generated/v1/models/contractOut";
+import { formatCurrencyBR } from "@/lib/formatters";
 import {
   ListPageErrorState,
   ListPageLoadingState,
 } from "@/components/page-states";
-import { PageContainer } from "@/components/layouts/PageContainer";
-import { PageHeader } from "@/components/layouts/PageHeader";
-import { PageFilterBar } from "@/components/layouts/PageFilterBar";
-import { PageCardContainer } from "@/components/layouts/PageCardContainer";
-import { Card } from "@/components/ui/card";
+import { DataPagination } from "@/components/data-pagination";
+import {
+  EmptySectionState,
+  FilterChips,
+  PageContainer,
+  PageFilterBar,
+  PageHeader,
+  SectionCard,
+  TabSummaryBar,
+  type FilterChipOption,
+  type TabSummaryItem,
+} from "@/components/layouts";
 import {
   Select,
   SelectContent,
@@ -23,56 +33,146 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CONTRACT_STATUS_OPTIONS } from "@/features/contracts/constants";
-import {
-  buildWeddingMap,
-  countContractsByStatus,
-  filterContractsBySearch,
-} from "../utils/contract-list-helpers";
+import { getPaginationInfo, usePagination } from "@/hooks/use-pagination";
 import { ContractsTable } from "../components/ContractsTable";
 import { ContractDetailDialog } from "../components/ContractDetailDialog";
 
+export const CONTRACTS_PAGE_SIZE = 10;
+
+type ContractTypeFilter = "all" | "SUPPLIER" | "PLANNER";
+
 export default function ContractsGlobalPage() {
   const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<ContractTypeFilter>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [supplierFilter, setSupplierFilter] = useState<string>("all");
   const [selectedContract, setSelectedContract] = useState<ContractOut | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  // Consulta de contratos da assessoria
-  const contractsParams = useMemo(() => {
-    return {
-      status: statusFilter !== "all" ? statusFilter : undefined,
-      supplier_id: supplierFilter !== "all" ? supplierFilter : undefined,
-    };
-  }, [statusFilter, supplierFilter]);
+  const pagination = usePagination(CONTRACTS_PAGE_SIZE);
+  const { resetPage } = pagination;
+
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearch(value);
+      resetPage();
+    },
+    [resetPage],
+  );
+
+  const handleTypeChange = useCallback(
+    (value: ContractTypeFilter) => {
+      setTypeFilter(value);
+      resetPage();
+    },
+    [resetPage],
+  );
+
+  const handleStatusChange = useCallback(
+    (value: string) => {
+      setStatusFilter(value);
+      resetPage();
+    },
+    [resetPage],
+  );
+
+  const handleSupplierChange = useCallback(
+    (value: string) => {
+      setSupplierFilter(value);
+      resetPage();
+    },
+    [resetPage],
+  );
+
+  const contractsParams = useMemo(
+    () => ({
+      limit: pagination.limit,
+      offset: pagination.offset,
+      ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+      ...(typeFilter !== "all" ? { contract_type: typeFilter } : {}),
+      ...(supplierFilter !== "all" ? { supplier_id: supplierFilter } : {}),
+      ...(search.trim() ? { search: search.trim() } : {}),
+    }),
+    [pagination.limit, pagination.offset, statusFilter, typeFilter, supplierFilter, search],
+  );
+
+  const summaryParams = useMemo(
+    () => (supplierFilter !== "all" ? { supplier_id: supplierFilter } : undefined),
+    [supplierFilter],
+  );
 
   const {
     data: contractsResponse,
     isLoading: isLoadingContracts,
+    isFetching: isFetchingContracts,
     error: contractsError,
     refetch,
   } = useContractsList(contractsParams);
 
-  // Consulta de fornecedores para filtro
+  const { data: summaryResponse } = useContractsSummaryGet(summaryParams);
+  const summary = summaryResponse?.data;
+
   const { data: suppliersResponse } = useSuppliersList();
   const suppliers = suppliersResponse?.data?.items ?? [];
 
-  // Consulta de casamentos para identificação visual
-  const { data: weddingsResponse } = useWeddingsList();
-  const weddings = weddingsResponse?.data?.items ?? [];
-
-  const weddingMap = useMemo(() => buildWeddingMap(weddings), [weddings]);
-
   const contracts = contractsResponse?.data?.items ?? [];
+  const totalCount = contractsResponse?.data?.count ?? 0;
+  const paginationInfo = getPaginationInfo(
+    pagination.page,
+    pagination.pageSize,
+    totalCount,
+  );
 
+  const typeChipOptions: FilterChipOption<ContractTypeFilter>[] = useMemo(
+    () => [
+      { value: "all", label: "Todos", count: summary?.total },
+      {
+        value: "SUPPLIER",
+        label: "Fornecedores",
+        count: summary?.supplier_count,
+      },
+      {
+        value: "PLANNER",
+        label: "Assessoria",
+        count: summary?.planner_count,
+      },
+    ],
+    [summary],
+  );
 
-  const filteredContracts = useMemo(() => {
-    return filterContractsBySearch(contracts, search, weddingMap);
-  }, [contracts, search, weddingMap]);
-
-  const { total, signed: signedCount, pending: pendingCount } = useMemo(
-    () => countContractsByStatus(contracts),
-    [contracts],
+  const summaryItems: TabSummaryItem[] = useMemo(
+    () => [
+      {
+        id: "total",
+        label: "Total de Contratos",
+        value: summary?.total ?? totalCount,
+        icon: FileText,
+      },
+      {
+        id: "signed",
+        label: "Formalizados / Assinados",
+        value: summary?.signed ?? 0,
+        icon: CheckCircle2,
+      },
+      {
+        id: "pending",
+        label: "Pendentes de Assinatura",
+        value: summary?.pending ?? 0,
+        tone: (summary?.pending ?? 0) > 0 ? "warning" : "default",
+        icon: Clock,
+      },
+      {
+        id: "effective",
+        label: "Valor Efetivo Ativo",
+        value: `R$ ${formatCurrencyBR(Number(summary?.effective_total ?? 0))}`,
+        subtitle:
+          (summary?.expiring_soon ?? 0) > 0
+            ? `${summary?.expiring_soon} vencendo em 30d`
+            : undefined,
+        icon: Wallet,
+      },
+    ],
+    [summary, totalCount],
   );
 
   const handleOpenDetail = (contract: ContractOut) => {
@@ -95,53 +195,14 @@ export default function ContractsGlobalPage() {
         description="Gestão centralizada de todos os contratos e termos aditivos da assessoria."
       />
 
-      {/* Métricas rápidas da visão global */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="p-4 flex items-center gap-4">
-          <div className="p-3 bg-primary/10 rounded-full text-primary">
-            <FileText className="size-5" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground uppercase font-medium">
-              Total de Contratos
-            </p>
-            <h3 className="text-2xl font-bold">{total}</h3>
-          </div>
-        </Card>
-        <Card className="p-4 flex items-center gap-4">
-          <div className="p-3 bg-green-500/10 rounded-full text-green-600">
-            <CheckCircle2 className="size-5" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground uppercase font-medium">
-              Formalizados / Assinados
-            </p>
-            <h3 className="text-2xl font-bold">{signedCount}</h3>
-          </div>
-        </Card>
-        <Card className="p-4 flex items-center gap-4">
-          <div className="p-3 bg-yellow-500/10 rounded-full text-yellow-600">
-            <Clock className="size-5" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground uppercase font-medium">
-              Pendentes de Assinatura
-            </p>
-            <h3 className="text-2xl font-bold">{pendingCount}</h3>
-          </div>
-        </Card>
-      </div>
+      <TabSummaryBar items={summaryItems} />
 
-      {/* Barra de Filtros */}
       <PageFilterBar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={handleSearchChange}
         searchPlaceholder="Buscar por contrato, fornecedor ou casamento..."
       >
-        <Select
-          value={statusFilter}
-          onValueChange={(val) => setStatusFilter(val)}
-        >
+        <Select value={statusFilter} onValueChange={handleStatusChange}>
           <SelectTrigger className="w-full sm:w-44" aria-label="Filtrar por status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -155,10 +216,7 @@ export default function ContractsGlobalPage() {
           </SelectContent>
         </Select>
 
-        <Select
-          value={supplierFilter}
-          onValueChange={(val) => setSupplierFilter(val)}
-        >
+        <Select value={supplierFilter} onValueChange={handleSupplierChange}>
           <SelectTrigger className="w-full sm:w-52" aria-label="Filtrar por fornecedor">
             <SelectValue placeholder="Fornecedor" />
           </SelectTrigger>
@@ -173,38 +231,55 @@ export default function ContractsGlobalPage() {
         </Select>
       </PageFilterBar>
 
-      {/* Conteúdo Principal */}
-      <PageCardContainer>
-        <div className="px-6 py-4 border-b border-border">
-          <h3 className="text-base font-semibold text-foreground">
-            {isLoadingContracts
-              ? "Carregando contratos..."
-              : `${filteredContracts.length} de ${contracts.length} contratos listados`}
-          </h3>
-        </div>
-        <div className="p-6">
-          {isLoadingContracts ? (
-            <ListPageLoadingState />
-          ) : filteredContracts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <AlertCircle className="mb-4 h-12 w-12 text-muted-foreground" />
-              <h3 className="text-lg font-semibold">Nenhum contrato encontrado</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Tente ajustar os filtros de busca ou status.
-              </p>
-            </div>
-          ) : (
-            <ContractsTable
-              contracts={filteredContracts}
-              weddingMap={weddingMap}
-              onViewDetails={handleOpenDetail}
+      <SectionCard
+        icon={FileText}
+        title="Carteira de Contratos"
+        count={totalCount}
+        subHeader={
+          <FilterChips
+            options={typeChipOptions}
+            value={typeFilter}
+            onChange={handleTypeChange}
+            ariaLabel="Filtrar contratos por tipo"
+          />
+        }
+        footer={
+          totalCount > CONTRACTS_PAGE_SIZE ? (
+            <DataPagination
+              compact
+              from={paginationInfo.from}
+              to={paginationInfo.to}
+              totalCount={paginationInfo.totalCount}
+              totalPages={paginationInfo.totalPages}
+              currentPage={paginationInfo.page}
+              hasPrevious={paginationInfo.hasPrevious}
+              hasNext={paginationInfo.hasNext}
+              isFetching={isFetchingContracts}
+              onPrevious={pagination.previousPage}
+              onNext={pagination.nextPage}
+              onGoToPage={pagination.goToPage}
             />
-          )}
-        </div>
-      </PageCardContainer>
+          ) : null
+        }
+      >
+        {isLoadingContracts ? (
+          <ListPageLoadingState />
+        ) : contracts.length === 0 ? (
+          <EmptySectionState
+            icon={FileText}
+            title="Nenhum contrato encontrado"
+            description="Tente ajustar os filtros de busca, tipo ou status."
+          />
+        ) : (
+          <ContractsTable
+            contracts={contracts}
+            showWeddingColumn={true}
+            onViewDetails={handleOpenDetail}
+          />
+        )}
+      </SectionCard>
 
-      {/* Diálogo de Detalhes do Contrato Selecionado */}
-      {selectedContract && (
+      {selectedContract && detailOpen ? (
         <ContractDetailDialog
           contractUuid={selectedContract.uuid}
           weddingUuid={selectedContract.wedding}
@@ -216,7 +291,7 @@ export default function ContractsGlobalPage() {
             }
           }}
         />
-      )}
+      ) : null}
     </PageContainer>
   );
 }

@@ -22,6 +22,7 @@ from apps.contracts.schemas import (
     ContractPatchIn,
     ContractSignIn,
     ContractStatusTransitionIn,
+    ContractSummaryOut,
     ContractUploadIn,
     ContractUploadUrlIn,
     ContractUploadUrlOut,
@@ -31,6 +32,7 @@ from apps.contracts.selectors import (
     contract_detail_aggregate_selector,
     contract_get_selector,
     contract_list_selector,
+    contract_summary_selector,
 )
 from apps.contracts.services import ContractAddendumService, ContractService
 from apps.core.constants import MUTATION_ERROR_RESPONSES, READ_ERROR_RESPONSES
@@ -50,7 +52,7 @@ def list_contracts(
     contract_type: str | None = None,
     supplier_id: UUID4 | None = None,
     client_id: UUID4 | None = None,
-    parent_id: UUID4 | None = None,
+    search: str | None = None,
 ) -> QuerySet[Contract]:
     """Lista contratos associados aos casamentos do usuário autenticado."""
     return contract_list_selector(
@@ -59,7 +61,26 @@ def list_contracts(
         contract_type=contract_type,
         supplier_id=supplier_id,
         client_id=client_id,
-        parent_id=parent_id,
+        search=search,
+    )
+
+
+@contracts_router.get(
+    "/summary/",
+    response={200: ContractSummaryOut, **READ_ERROR_RESPONSES},
+    operation_id="contracts_summary_get",
+)
+def get_contracts_summary(
+    request: AuthRequest,
+    wedding_id: UUID4 | None = None,
+    supplier_id: UUID4 | None = None,
+    contract_type: str | None = None,
+) -> dict[str, Any]:
+    """Retorna métricas e contadores agregados de contratos do tenant ativo."""
+    return contract_summary_selector(
+        wedding_id=wedding_id,
+        supplier_id=supplier_id,
+        contract_type=contract_type,
     )
 
 
@@ -268,6 +289,7 @@ def detach_contract_file(request: AuthRequest, uuid: UUID4) -> Contract:
     response=list[ContractAddendumOut],
     operation_id="contracts_addendums_list",
 )
+@paginate
 def list_contract_addendums(
     request: AuthRequest, contract_id: UUID4
 ) -> QuerySet[ContractAddendum]:

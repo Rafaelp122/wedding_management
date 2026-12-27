@@ -198,13 +198,28 @@ class ItemService:
             instance.transition_to(status_input)
             updated_fields.add("acquisition_status")
 
+        procurement_input = data.pop("procurement_status", None)
+        if (
+            procurement_input is not None
+            and procurement_input != instance.procurement_status
+        ):
+            instance.transition_procurement(procurement_input)
+            updated_fields.add("procurement_status")
+
         for field, value in data.items():
             setattr(instance, field, value)
             updated_fields.add(field)
 
         if updated_fields:
             updated_fields.add("updated_at")
-            instance.save(update_fields=list(updated_fields))
+            try:
+                instance.save(update_fields=list(updated_fields))
+            except ValidationError as e:
+                detail = "; ".join(e.messages) if hasattr(e, "messages") else str(e)
+                raise BusinessRuleViolation(
+                    detail=detail,
+                    code="supply_item_validation_error",
+                ) from e
 
         logger.info(f"Item uuid={instance.uuid} atualizado com sucesso.")
         return instance
@@ -381,4 +396,25 @@ class ItemService:
         instance.mark_as_returned()
         instance.save(update_fields=["delivery_status", "updated_at"])
         logger.info(f"Item uuid={instance.uuid} marcado como devolvido pós-evento.")
+        return instance
+
+    @staticmethod
+    @transaction.atomic
+    def transition_procurement(
+        instance: SupplyItem, procurement_status: str
+    ) -> SupplyItem:
+        """Atualiza o estágio de cotação/contratação do item (A_COTAR/EM_NEGOCIACAO/CONTRATADO)."""
+        ItemService._validate_item_ownership(instance)
+        instance.transition_procurement(procurement_status)
+        try:
+            instance.save(update_fields=["procurement_status", "updated_at"])
+        except ValidationError as e:
+            detail = "; ".join(e.messages) if hasattr(e, "messages") else str(e)
+            raise BusinessRuleViolation(
+                detail=detail,
+                code="supply_item_invalid_procurement_status",
+            ) from e
+        logger.info(
+            f"Item uuid={instance.uuid} cotação atualizada para '{procurement_status}'."
+        )
         return instance

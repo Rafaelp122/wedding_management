@@ -28,7 +28,6 @@ from apps.contracts.models import Contract
 from apps.contracts.schemas import (
     ContractFullCreateIn,
     ContractIn,
-    ContractItemIn,
     ContractPatchIn,
 )
 from apps.contracts.selectors.contract_selectors import contract_get_selector
@@ -41,6 +40,7 @@ from apps.core.services.storage import (
 )
 from apps.finances.interfaces import ExpenseIn, create_expense_from_contract
 from apps.logistics.interfaces import create_item_for_contract
+from apps.logistics.schemas import ItemIn
 from apps.tenants.context import require_current_company, require_current_tenant_id
 from apps.tenants.shortcuts import (
     get_object_or_404_scoped,
@@ -170,7 +170,9 @@ class ContractService:
             installments_count=getattr(payload, "installments_count", 1),
             status=payload.status,
             description=payload.description,
-            parent=payload.parent,
+            expiration_date=getattr(payload, "expiration_date", None),
+            alert_days_before=getattr(payload, "alert_days_before", 30),
+            signed_date=getattr(payload, "signed_date", None),
         )
 
         items_data = ContractService._resolve_full_items_data(payload)
@@ -210,7 +212,7 @@ class ContractService:
                 )
 
             try:
-                return [ContractItemIn.model_validate(item) for item in parsed_items]
+                return [ItemIn.model_validate(item) for item in parsed_items]
             except Exception as e:
                 raise BusinessRuleViolation(
                     detail="items_data contém item inválido.",
@@ -275,7 +277,6 @@ class ContractService:
         supplier_input = data.pop("supplier", None)
         client_input = data.pop("client", None)
         pdf_file_key = data.pop("pdf_file_key", None)
-        data.pop("parent", None)
 
         wedding = resolve_tenant_resource(
             Wedding,
@@ -397,8 +398,6 @@ class ContractService:
             validated_key = ContractService.validate_storage_key(pdf_key)
             instance.attach_file(validated_key)
             updated_fields.add("pdf_file")
-
-        data.pop("parent", None)
 
         for field, value in data.items():
             if field == "pdf_file" and value is None:

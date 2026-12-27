@@ -23,7 +23,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { STATUS_STYLES, STATUS_LABELS } from "@/features/logistics/constants";
-import { CancelContractDialog } from "@/features/contracts/components/CancelContractDialog";
 
 export interface WeddingVendorsTableViewProps {
   contracts: ContractOut[];
@@ -31,7 +30,7 @@ export interface WeddingVendorsTableViewProps {
   onDetail?: (uuid: string) => void;
   onEdit?: (contract: ContractOut) => void;
   onGenerateExpense?: (contract: ContractOut) => void;
-  onRefresh?: () => void;
+  onCancel?: (contract: ContractOut) => void;
   onConfirmDelete: (contract: ContractOut, onDone: () => void) => void;
   isDeleting: boolean;
 }
@@ -42,12 +41,11 @@ export const WeddingVendorsTableView = memo(function WeddingVendorsTableView({
   onDetail,
   onEdit,
   onGenerateExpense,
-  onRefresh,
+  onCancel,
   onConfirmDelete,
   isDeleting,
 }: WeddingVendorsTableViewProps) {
   const [deletingContract, setDeletingContract] = useState<ContractOut | null>(null);
-  const [cancelingContract, setCancelingContract] = useState<ContractOut | null>(null);
 
   const handleDelete = () => {
     if (!deletingContract) return;
@@ -80,8 +78,7 @@ export const WeddingVendorsTableView = memo(function WeddingVendorsTableView({
           </TableHeader>
           <TableBody>
             {contracts.map((contract) => {
-              const addendum =
-                contract.is_addendum ?? (isAddendum ? isAddendum(contract) : false);
+              const addendum = isAddendum ? isAddendum(contract) : false;
               const progressLabel = contract.has_linked_expense
                 ? `${contract.progress_percent ?? 0}% pago`
                 : undefined;
@@ -188,6 +185,7 @@ export const WeddingVendorsTableView = memo(function WeddingVendorsTableView({
                             variant="ghost"
                             size="icon"
                             className="size-8"
+                            aria-label="Ações do contrato"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <MoreHorizontal className="size-4" />
@@ -204,10 +202,10 @@ export const WeddingVendorsTableView = memo(function WeddingVendorsTableView({
                               Gerar Despesa
                             </DropdownMenuItem>
                           )}
-                          {contract.status !== "CANCELED" && (
+                          {onCancel && contract.status !== "CANCELED" && (
                             <DropdownMenuItem
                               className="text-destructive"
-                              onClick={() => setCancelingContract(contract)}
+                              onClick={() => onCancel(contract)}
                             >
                               Cancelar Contrato
                             </DropdownMenuItem>
@@ -244,18 +242,6 @@ export const WeddingVendorsTableView = memo(function WeddingVendorsTableView({
         ]}
         onConfirm={handleDelete}
         isPending={isDeleting}
-      />
-
-      <CancelContractDialog
-        contract={cancelingContract}
-        open={!!cancelingContract}
-        onOpenChange={(open) => {
-          if (!open) setCancelingContract(null);
-        }}
-        onSuccess={() => {
-          setCancelingContract(null);
-          onRefresh?.();
-        }}
       />
     </>
   );

@@ -11,7 +11,7 @@
 export interface ItemPatchIn {
   contract?: string | null;
   name?: string | null;
-  description?: string;
+  description?: string | null;
   quantity?: number | null;
   scope_status?: string | null;
   rejection_reason?: string | null;

@@ -10,6 +10,7 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, cast
+from uuid import UUID
 
 from ninja import Field, Schema
 from pydantic import UUID4, ConfigDict, field_validator, model_validator
@@ -17,7 +18,7 @@ from pydantic import UUID4, ConfigDict, field_validator, model_validator
 from apps.contracts.schemas.contract_addendum import (
     ContractAddendumOut,
 )
-from apps.logistics.schemas.item import ItemOut
+from apps.logistics.schemas.item import ItemIn, ItemOut
 
 
 if TYPE_CHECKING:
@@ -42,27 +43,6 @@ class ContractStatusEnum(StrEnum):
     CANCELED = "CANCELED"
 
 
-class ContractItemIn(Schema):
-    """Schema de entrada para item de suprimento associado ao contrato."""
-
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    name: str = Field(min_length=1, max_length=255)
-    quantity: int = Field(gt=0, default=1)
-    description: str = ""
-    unit_price: Decimal | None = None
-
-
-class ContractItemOut(Schema):
-    """Schema de saída para item de suprimento associado ao contrato."""
-
-    uuid: UUID4
-    name: str
-    quantity: int
-    description: str = ""
-    status: str = "PENDING"
-
-
 class ContractIn(Schema):
     """Schema de entrada para criação de contrato."""
 
@@ -81,7 +61,6 @@ class ContractIn(Schema):
     expiration_date: date | None = None
     alert_days_before: int = 30
     signed_date: date | None = None
-    parent: UUID4 | None = None
     pdf_file_key: str | None = None
 
 
@@ -98,12 +77,26 @@ class ContractPatchIn(Schema):
     total_amount: Decimal | None = Field(default=None, ge=0)
     installments_count: int | None = Field(default=None, ge=1)
     status: str | None = None
-    description: str = ""
-    parent: UUID4 | None = None
+    description: str | None = None
     pdf_file_key: str | None = None
     expiration_date: date | None = None
     alert_days_before: int | None = None
     signed_date: date | None = None
+
+
+class ContractSummaryOut(Schema):
+    """Schema consolidado de métricas e contadores de contratos."""
+
+    total: int = 0
+    draft: int = 0
+    pending: int = 0
+    signed: int = 0
+    canceled: int = 0
+    supplier_count: int = 0
+    planner_count: int = 0
+    effective_total: Decimal = Decimal("0.00")
+    pending_addendums_total: Decimal = Decimal("0.00")
+    expiring_soon: int = 0
 
 
 class ContractStatusTransitionIn(Schema):
@@ -119,6 +112,7 @@ class ContractOut(Schema):
 
     uuid: UUID4
     wedding: UUID4 = Field(alias="wedding.uuid")
+    wedding_name: str = ""
     contract_type: str = "SUPPLIER"
     service_tier: str | None = None
     supplier: UUID4 | None = None
@@ -137,21 +131,31 @@ class ContractOut(Schema):
     supplier_email: str = ""
     client_name: str = ""
     has_linked_expense: bool = False
+    total_paid: Decimal = Decimal("0.00")
     progress_percent: int = 0
     alert_days_before: int | None = None
     expense_uuid: UUID4 | None = None
-    parent: UUID4 | None = None
     addendums_count: int = 0
     addendums_total_amount: Decimal = Decimal("0.00")
     total_amount_with_addendums: Decimal = Decimal("0.00")
     base_amount: Decimal = Decimal("0.00")
     addendums_total: Decimal = Decimal("0.00")
+    addendums_pending_total: Decimal = Decimal("0.00")
     effective_amount: Decimal = Decimal("0.00")
     addendums: list[ContractAddendumOut] = Field(default_factory=list)
     has_file: bool = False
     file_name: str | None = None
-    is_addendum: bool = False
     allowed_transitions: list[str] = Field(default_factory=list)
+
+    @staticmethod
+    def resolve_wedding_name(obj: Contract) -> str:
+        """Resolve o nome do casal a partir da anotação ou relação wedding."""
+        val = getattr(obj, "wedding_name", None)
+        if val:
+            return str(val)
+        if hasattr(obj, "wedding") and obj.wedding:
+            return f"{obj.wedding.groom_name} & {obj.wedding.bride_name}"
+        return ""
 
     @staticmethod
     def resolve_supplier(obj: Contract) -> UUID4 | None:
@@ -177,13 +181,18 @@ class ContractOut(Schema):
 
     @staticmethod
     def resolve_expense_uuid(obj: Contract) -> UUID4 | None:
-        """Resolve o UUID da despesa vinculada se existente no cache ou anotada."""
-        val = getattr(obj, "expense_id", None)
-        if val:
-            return cast("UUID4 | None", val)
+        """Resolve o UUID da despesa vinculada evitando devolver PK inteiro."""
         fields_cache = getattr(getattr(obj, "_state", None), "fields_cache", {})
         expense = fields_cache.get("expense")
-        return expense.uuid if expense else None
+        if expense is not None:
+            return cast("UUID4 | None", expense.uuid)
+        val = getattr(obj, "expense_uuid", None)
+        if isinstance(val, UUID):
+            return val
+        raw_id = getattr(obj, "expense_id", None)
+        if isinstance(raw_id, UUID):
+            return raw_id
+        return None
 
     @staticmethod
     def resolve_supplier_name(obj: Contract) -> str:
@@ -218,17 +227,22 @@ class ContractOut(Schema):
         return bool(fields_cache.get("expense"))
 
     @staticmethod
-    def resolve_progress_percent(obj: Contract) -> int:
-        """Calcula o percentual de progresso de pagamento do contrato."""
-        total_paid = getattr(obj, "total_paid", None)
-        if total_paid is not None and obj.total_amount:
-            return int(total_paid / obj.total_amount * 100)
-        return 0
+    def resolve_total_paid(obj: Contract) -> Decimal:
+        """Retorna o total já pago nas parcelas da despesa vinculada."""
+        val = getattr(obj, "total_paid", None)
+        if val is not None:
+            return Decimal(str(val))
+        return Decimal("0.00")
 
     @staticmethod
-    def resolve_parent(obj: Contract) -> UUID4 | None:
-        """Resolve o UUID do contrato pai no caso de aditivo."""
-        return None
+    def resolve_progress_percent(obj: Contract) -> int:
+        """Calcula o percentual pago sobre o valor efetivo consolidado (0..100)."""
+        total_paid = getattr(obj, "total_paid", None)
+        effective = getattr(obj, "effective_amount", None) or obj.total_amount
+        if total_paid is not None and effective and effective > 0:
+            pct = int(Decimal(str(total_paid)) / Decimal(str(effective)) * 100)
+            return max(0, min(100, pct))
+        return 0
 
     @staticmethod
     def resolve_addendums_count(obj: Contract) -> int:
@@ -266,6 +280,14 @@ class ContractOut(Schema):
         return getattr(obj, "addendums_total_amount", Decimal("0.00"))
 
     @staticmethod
+    def resolve_addendums_pending_total(obj: Contract) -> Decimal:
+        """Retorna a soma de aditivos ainda pendentes de assinatura."""
+        val = getattr(obj, "addendums_pending_total", None)
+        if val is not None:
+            return Decimal(str(val))
+        return Decimal("0.00")
+
+    @staticmethod
     def resolve_effective_amount(obj: Contract) -> Decimal:
         """Retorna o valor efetivo consolidado."""
         val = getattr(obj, "effective_amount", None)
@@ -295,11 +317,6 @@ class ContractOut(Schema):
     def resolve_file_name(obj: Contract) -> str | None:
         """Retorna o nome do arquivo PDF anexado."""
         return obj.file_name
-
-    @staticmethod
-    def resolve_is_addendum(obj: Contract) -> bool:
-        """Indica se este contrato é um termo aditivo (sempre False para Contract)."""
-        return False
 
     @staticmethod
     def resolve_allowed_transitions(obj: Contract) -> list[str]:
@@ -347,10 +364,12 @@ class ContractFullCreateIn(Schema):
     installments_count: int = Field(default=1, ge=1)
     status: str = "DRAFT"
     description: str = ""
-    parent: UUID4 | None = None
+    expiration_date: date | None = None
+    alert_days_before: int = 30
+    signed_date: date | None = None
     pdf_file_key: str | None = None
 
-    items: list[Any] = Field(default_factory=list)
+    items: list[ItemIn] = Field(default_factory=list)
     items_data: str | None = None
 
     create_expense: bool = False

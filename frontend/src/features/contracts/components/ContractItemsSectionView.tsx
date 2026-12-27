@@ -14,6 +14,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 import {
   ITEM_STATUS_STYLES,
@@ -126,32 +134,32 @@ export const ContractItemsSectionView = memo(function ContractItemsSectionView({
           Nenhum item vinculado a este contrato.
         </p>
       ) : (
-        <div className="rounded-md border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="text-left px-3 py-2 font-medium text-xs">Item</th>
-                <th className="text-center px-3 py-2 font-medium text-xs w-16">Qtd</th>
-                <th className="text-right px-3 py-2 font-medium text-xs w-28">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="rounded-md border overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead className="h-9 px-3 text-xs">Item</TableHead>
+                <TableHead className="h-9 px-3 text-xs text-center w-16">Qtd</TableHead>
+                <TableHead className="h-9 px-3 text-xs text-right w-28">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((item) => (
-                <tr key={item.uuid} className="border-b last:border-0">
-                  <td className="px-3 py-2 truncate max-w-[200px]">{item.name}</td>
-                  <td className="px-3 py-2 text-center">{item.quantity}</td>
-                  <td className="px-3 py-2 text-right">
+                <TableRow key={item.uuid}>
+                  <TableCell className="px-3 py-2 truncate max-w-[200px]">{item.name}</TableCell>
+                  <TableCell className="px-3 py-2 text-center">{item.quantity}</TableCell>
+                  <TableCell className="px-3 py-2 text-right">
                     <Badge
                       className={`text-[10px] h-5 ${ITEM_STATUS_STYLES[item.acquisition_status] || ""}`}
                     >
                       {ITEM_STATUS_LABELS[item.acquisition_status] ||
                         item.acquisition_status}
                     </Badge>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>
