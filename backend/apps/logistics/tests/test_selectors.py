@@ -77,6 +77,20 @@ class TestItemQuerySet:
             assert qs.count() == 1
             assert qs.first() == item_c
 
+    def test_unlinked_filter(self, user: User) -> None:
+        """unlinked filtra apenas itens ainda sem contrato."""
+        wedding = WeddingFactory(user_context=user)
+        contract = ContractFactory(wedding=wedding, company=user.company)
+        ItemFactory(wedding=wedding, contract=contract, company=user.company)
+        unlinked_item = ItemFactory(
+            wedding=wedding, contract=None, company=user.company
+        )
+
+        with tenant_context(user.company):
+            qs = SupplyItem.objects.unlinked()
+            assert qs.count() == 1
+            assert qs.first() == unlinked_item
+
     def test_search_filter(self, user: User) -> None:
         """search filtra itens por nome."""
         wedding = WeddingFactory(user_context=user)
@@ -150,6 +164,10 @@ class TestItemSelectors:
             assert item_list_selector(wedding_id=wedding.uuid).count() == 2
             assert item_list_selector(search="Taças").count() == 1
             assert item_list_selector(contract_id=contract.uuid).count() == 1
+            unlinked = item_list_selector(wedding_id=wedding.uuid, unlinked_only=True)
+            assert unlinked.count() == 1
+            first_unlinked = unlinked.first()
+            assert first_unlinked is not None and first_unlinked.name == "Pratos Rasos"
 
     def test_item_get_selector_success(self, user: User) -> None:
         """item_get_selector recupera item corretamente."""

@@ -40,6 +40,7 @@ from apps.finances.tests.factories import (
     InstallmentFactory,
 )
 from apps.logistics.schemas import ItemIn
+from apps.logistics.tests.factories import ItemFactory as _ItemFactory
 from apps.tenants.context import tenant_context
 from apps.tenants.exceptions import TenantContextMissingError
 from apps.tenants.models import Company
@@ -70,6 +71,10 @@ def ClientFactory(*args: Any, **kwargs: Any) -> Any:
 
 def WeddingFactory(*args: Any, **kwargs: Any) -> Any:
     return _WeddingFactory(*args, **kwargs)
+
+
+def ItemFactory(*args: Any, **kwargs: Any) -> Any:
+    return _ItemFactory(*args, **kwargs)
 
 
 @pytest.mark.django_db
@@ -178,6 +183,36 @@ class TestContractService:
         assert contract.pk is not None
         assert contract.items.count() == 2
         assert Expense.objects.filter(contract=contract).exists()
+
+    def test_create_full_links_existing_unlinked_items(
+        self, user: Any, tenant_ctx: Company
+    ) -> None:
+        """Criação atômica vincula itens logísticos pré-existentes sem contrato."""
+        wedding = cast(Wedding, WeddingFactory(company=user.company))
+        supplier = SupplierFactory(company=user.company)
+        existing_a = ItemFactory(
+            company=user.company, wedding=wedding, contract=None, name="Bolo"
+        )
+        existing_b = ItemFactory(
+            company=user.company, wedding=wedding, contract=None, name="Doces"
+        )
+
+        payload = ContractFullCreateIn(
+            wedding=wedding.uuid,
+            supplier=supplier.uuid,
+            name="Confeitaria",
+            total_amount=Decimal("2500.00"),
+            existing_item_uuids=[existing_a.uuid, existing_b.uuid],
+            items=[ItemIn(name="Bem-casados", quantity=200)],
+        )
+
+        contract = ContractService.create_full_from_payload(payload=payload)
+
+        existing_a.refresh_from_db()
+        existing_b.refresh_from_db()
+        assert existing_a.contract_id == contract.pk
+        assert existing_b.contract_id == contract.pk
+        assert contract.items.count() == 3
 
     def test_update_contract(self, user: Any, tenant_ctx: Company) -> None:
         """Atualização parcial dos campos de um contrato."""

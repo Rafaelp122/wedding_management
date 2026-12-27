@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,6 +10,8 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { getContractsDetailsReadQueryKey } from "@/api/generated/v1/endpoints/contracts/contracts";
+import type { ContractOut } from "@/api/generated/v1/models/contractOut";
 import { getApiErrorInfo } from "@/api/error-utils";
 import { formatCurrencyBR } from "@/lib/formatters";
 import { DataPagination } from "@/components/data-pagination";
@@ -25,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { invalidateWeddingFinanceQueries } from "@/features/finances/utils/invalidateFinanceQueries";
 import {
   useWeddingContractsTab,
   WEDDING_CONTRACTS_PAGE_SIZE,
@@ -46,15 +50,31 @@ const ContractUploadDialog = lazy(() =>
   })),
 );
 
+const CreateExpenseDialog = lazy(() =>
+  import("@/features/finances/components/expenses/CreateExpenseDialog").then(
+    (m) => ({
+      default: m.CreateExpenseDialog,
+    }),
+  ),
+);
+
 interface WeddingContractsTabProps {
   weddingUuid: string;
+  onNavigateToFinances?: (expenseUuid?: string) => void;
 }
 
 /**
  * Aba dedicada de Contratos do detalhe do casamento (Smart Container, ADR-024).
  * Reúne contratos de Fornecedores e Assessoria com paginação server-side (10/página).
  */
-export function WeddingContractsTab({ weddingUuid }: WeddingContractsTabProps) {
+export function WeddingContractsTab({
+  weddingUuid,
+  onNavigateToFinances,
+}: WeddingContractsTabProps) {
+  const queryClient = useQueryClient();
+  const [expenseContract, setExpenseContract] = useState<ContractOut | null>(
+    null,
+  );
   const {
     contracts,
     totalCount,
@@ -293,6 +313,36 @@ export function WeddingContractsTab({ weddingUuid }: WeddingContractsTabProps) {
             open={Boolean(detailContractUuid)}
             onOpenChange={(open) => {
               if (!open) setDetailContractUuid(null);
+            }}
+            onExpenseClick={(expenseUuid) => {
+              setDetailContractUuid(null);
+              onNavigateToFinances?.(expenseUuid ?? undefined);
+            }}
+            onGenerateExpense={(contract) => {
+              setDetailContractUuid(null);
+              setExpenseContract(contract);
+            }}
+          />
+        </Suspense>
+      ) : null}
+
+      {expenseContract ? (
+        <Suspense fallback={null}>
+          <CreateExpenseDialog
+            weddingUuid={weddingUuid}
+            open={Boolean(expenseContract)}
+            initialContract={expenseContract}
+            onOpenChange={(open) => {
+              if (!open) setExpenseContract(null);
+            }}
+            onSuccess={() => {
+              const contractUuid = expenseContract.uuid;
+              setExpenseContract(null);
+              invalidateContracts();
+              queryClient.invalidateQueries({
+                queryKey: getContractsDetailsReadQueryKey(contractUuid),
+              });
+              invalidateWeddingFinanceQueries(queryClient, weddingUuid);
             }}
           />
         </Suspense>

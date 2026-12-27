@@ -49,6 +49,9 @@ describe("ContractUploadDialog", () => {
       http.get("*/api/v1/contracts/", () => {
         return HttpResponse.json({ items: [], count: 0 });
       }),
+      http.get("*/api/v1/logistics/items/", () => {
+        return HttpResponse.json({ items: [], count: 0 });
+      }),
       http.post("*/api/v1/contracts/full/", () => {
         return HttpResponse.json({ uuid: "contract-1" }, { status: 201 });
       }),
@@ -173,6 +176,8 @@ describe("ContractUploadDialog", () => {
       "Descrição do contrato de teste",
     );
 
+    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
+
     await user.click(
       screen.getByRole("button", { name: /criar contrato/i }),
     );
@@ -222,6 +227,8 @@ describe("ContractUploadDialog", () => {
       { target: { value: "1000" } },
     );
 
+    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
+
     await user.click(
       screen.getByRole("button", { name: /criar contrato/i }),
     );
@@ -266,6 +273,8 @@ describe("ContractUploadDialog", () => {
       { target: { value: "500" } },
     );
 
+    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
+
     await user.click(
       screen.getByRole("button", { name: /criar contrato/i }),
     );
@@ -307,6 +316,8 @@ describe("ContractUploadDialog", () => {
       screen.getByRole("spinbutton", { name: /valor total/i }),
       { target: { value: "1000" } },
     );
+
+    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
 
     await user.click(
       screen.getByRole("button", { name: /criar contrato/i }),
@@ -375,6 +386,8 @@ describe("ContractUploadDialog", () => {
     ) as HTMLInputElement;
     await user.upload(fileInput, file);
 
+    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
+
     await user.click(screen.getByRole("button", { name: /criar contrato/i }));
 
     await waitFor(() => {
@@ -393,7 +406,7 @@ describe("ContractUploadDialog", () => {
     });
   });
 
-  it("allows toggling expense creation fields", async () => {
+  it("shows expense creation fields checked by default and allows toggling", async () => {
     const user = userEvent.setup();
     const mockCategory = {
       uuid: "cat-1",
@@ -409,9 +422,79 @@ describe("ContractUploadDialog", () => {
     render(<ContractUploadDialog {...defaultProps} />);
 
     const checkbox = screen.getByRole("checkbox", { name: /criar despesa/i });
-    await user.click(checkbox);
-
+    expect(checkbox).toBeChecked();
     expect(await screen.findByText("Categoria da Despesa")).toBeInTheDocument();
+
+    await user.click(checkbox);
+    expect(screen.queryByText("Categoria da Despesa")).not.toBeInTheDocument();
+
+    await user.click(checkbox);
+    expect(await screen.findByText("Categoria da Despesa")).toBeInTheDocument();
+  });
+
+  it("displays unlinked logistics items and submits existing_item_uuids", async () => {
+    const user = userEvent.setup();
+    const mockCreateFull = vi.fn();
+
+    server.use(
+      http.get("*/api/v1/suppliers/", () => {
+        return HttpResponse.json({ items: [mockSupplier], count: 1 });
+      }),
+      http.get("*/api/v1/logistics/items/", () => {
+        return HttpResponse.json({
+          items: [
+            {
+              uuid: "item-solto-1",
+              wedding: weddingUuid,
+              name: "Sousplat Dourado",
+              quantity: 80,
+              acquisition_status: "PENDING",
+              procurement_status: "A_COTAR",
+              scope_status: "INCLUDED",
+              delivery_status: "PENDING",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:00Z",
+            },
+          ],
+          count: 1,
+        });
+      }),
+      http.post("*/api/v1/contracts/full/", async ({ request }) => {
+        mockCreateFull(await request.json());
+        return HttpResponse.json({ uuid: "contract-1" }, { status: 201 });
+      }),
+    );
+
+    render(<ContractUploadDialog {...defaultProps} />);
+
+    const itemCheckbox = await screen.findByRole("checkbox", {
+      name: /sousplat dourado/i,
+    });
+    await user.click(itemCheckbox);
+
+    await user.click(screen.getByRole("combobox", { name: /fornecedor/i }));
+    await user.click(
+      await screen.findByRole("option", { name: /fornecedor teste/i }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /nome do contrato/i }),
+      "Locação Mesa Posta",
+    );
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: /valor total/i }),
+      { target: { value: "800" } },
+    );
+    await user.click(screen.getByRole("checkbox", { name: /criar despesa/i }));
+    await user.click(screen.getByRole("button", { name: /criar contrato/i }));
+
+    await waitFor(() => {
+      expect(mockCreateFull).toHaveBeenCalledWith(
+        expect.objectContaining({
+          existing_item_uuids: ["item-solto-1"],
+          create_expense: false,
+        }),
+      );
+    });
   });
 
   it("defaults status to DRAFT and excludes SIGNED and CANCELED options", async () => {

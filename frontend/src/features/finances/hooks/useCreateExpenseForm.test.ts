@@ -148,4 +148,50 @@ describe("useCreateExpenseForm", () => {
       expect(toast.error).toHaveBeenCalledWith("Erro interno");
     });
   });
+
+  it("pre-fills fields from initialContract and clamps installments to [1, 24]", () => {
+    let initialContract: Parameters<typeof useCreateExpenseForm>[0]["initialContract"] = {
+      uuid: "contract-1",
+      name: "Buffet Premium",
+      description: "Jantar completo",
+      effective_amount: "12500.50",
+      total_amount: "10000.00",
+      installments_count: 36,
+    };
+
+    const { result, rerender } = renderHook(() =>
+      useCreateExpenseForm({
+        weddingUuid,
+        open: true,
+        initialContract,
+        onOpenChange,
+        onSuccess,
+      }),
+    );
+
+    expect(result.current.form.getValues()).toMatchObject({
+      contract: "contract-1",
+      name: "Buffet Premium",
+      description: "Jantar completo",
+      estimated_amount: 12500.5,
+      actual_amount: 12500.5,
+      num_installments: 24,
+    });
+
+    initialContract = {
+      uuid: "contract-2",
+      name: "DJ",
+      total_amount: "3200.00",
+      installments_count: 0,
+    };
+    rerender();
+
+    expect(result.current.form.getValues()).toMatchObject({
+      contract: "contract-2",
+      name: "DJ",
+      estimated_amount: 3200,
+      actual_amount: 3200,
+      num_installments: 1,
+    });
+  });
 });

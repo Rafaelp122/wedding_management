@@ -241,4 +241,95 @@ describe("WeddingContractsTab", () => {
       expect(canceled).toBe(true);
     });
   });
+
+  it("navigates to finances tab with expense_uuid when clicking linked expense", async () => {
+    const onNavigateToFinances = vi.fn();
+    server.use(
+      http.get("*/api/v1/contracts/:uuid/details/", () =>
+        HttpResponse.json({
+          contract: { ...supplierContract, expense_uuid: "exp-1" },
+          items: [],
+          addendums: [],
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <WeddingContractsTab
+        weddingUuid={WEDDING_UUID}
+        onNavigateToFinances={onNavigateToFinances}
+      />,
+    );
+
+    expect((await screen.findAllByText("Buffet Jardim")).length).toBeGreaterThanOrEqual(1);
+    const detailsButtons = screen.getAllByRole("button", { name: /detalhes/i });
+    await user.click(detailsButtons[0]);
+
+    await user.click(
+      await screen.findByRole("button", { name: /ver detalhes da despesa/i }),
+    );
+    expect(onNavigateToFinances).toHaveBeenCalledWith("exp-1");
+  });
+
+  it("opens pre-filled CreateExpenseDialog when generating expense from contract", async () => {
+    let submittedBody: unknown;
+    server.use(
+      http.get("*/api/v1/contracts/:uuid/details/", () =>
+        HttpResponse.json({
+          contract: { ...plannerContract, has_linked_expense: false },
+          items: [],
+          addendums: [],
+        }),
+      ),
+      http.get("*/api/v1/finances/categories/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "cat-1", name: "Assessoria" }],
+          count: 1,
+        }),
+      ),
+      http.get("*/api/v1/finances/expenses/contracts-lookup/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "c-planner", name: "Assessoria Completa" }],
+          count: 1,
+        }),
+      ),
+      http.post("*/api/v1/finances/expenses/", async ({ request }) => {
+        submittedBody = await request.json();
+        return HttpResponse.json({ uuid: "exp-new" }, { status: 201 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingContractsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Assessoria Completa")).length).toBeGreaterThanOrEqual(1);
+    const detailsButtons = screen.getAllByRole("button", { name: /detalhes/i });
+    await user.click(detailsButtons[1]);
+
+    await user.click(
+      await screen.findByRole("button", { name: /gerar despesa/i }),
+    );
+
+    expect(await screen.findByText("Nova Despesa")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nome da Despesa")).toHaveValue(
+      "Assessoria Completa",
+    );
+    expect(screen.getByLabelText("Valor Estimado")).toHaveValue(6000);
+    expect(screen.getByLabelText("Valor Real (Contratado)")).toHaveValue(6000);
+
+    await user.click(screen.getByRole("combobox", { name: /categoria/i }));
+    await user.click(await screen.findByRole("option", { name: "Assessoria" }));
+    await user.click(screen.getByRole("button", { name: /criar despesa/i }));
+
+    await waitFor(() => {
+      expect(submittedBody).toMatchObject({
+        category: "cat-1",
+        contract: "c-planner",
+        name: "Assessoria Completa",
+        estimated_amount: 6000,
+        actual_amount: 6000,
+      });
+    });
+  });
 });

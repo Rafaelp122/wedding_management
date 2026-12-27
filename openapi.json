@@ -4766,6 +4766,16 @@
           },
           {
             "in": "query",
+            "name": "unlinked_only",
+            "schema": {
+              "default": false,
+              "title": "Unlinked Only",
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "scope_status",
             "schema": {
               "anyOf": [
@@ -4847,7 +4857,7 @@
             }
           }
         },
-        "description": "Lista os itens e materiais logísticos gerados nas tabelas de aprovação.\nPermite filtrar por casamento, aquisição, busca, contrato, escopo, entrega e cotação.",
+        "description": "Lista os itens e materiais logísticos gerados nas tabelas de aprovação.\nPermite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,\nescopo, entrega e cotação.",
         "tags": [
           "Logistics"
         ],
@@ -12547,6 +12557,14 @@
               }
             ],
             "title": "Items Data"
+          },
+          "existing_item_uuids": {
+            "items": {
+              "format": "uuid4",
+              "type": "string"
+            },
+            "title": "Existing Item Uuids",
+            "type": "array"
           },
           "create_expense": {
             "default": false,

@@ -9,9 +9,11 @@ import * as zod from 'zod';
 
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, aquisição, busca, contrato, escopo, entrega e cotação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
+ * escopo, entrega e cotação.
  * @summary List Items
  */
+export const logisticsItemsListQueryUnlinkedOnlyDefault = false;
 export const logisticsItemsListQueryLimitDefault = 100;
 
 export const logisticsItemsListQueryOffsetDefault = 0;
@@ -24,6 +26,7 @@ export const LogisticsItemsListQueryParams = zod.object({
   "status": zod.union([zod.string(),zod.null()]).optional(),
   "search": zod.union([zod.string(),zod.null()]).optional(),
   "contract_id": zod.union([zod.string(),zod.null()]).optional(),
+  "unlinked_only": zod.boolean().default(logisticsItemsListQueryUnlinkedOnlyDefault),
   "scope_status": zod.union([zod.string(),zod.null()]).optional(),
   "delivery_status": zod.union([zod.string(),zod.null()]).optional(),
   "procurement_status": zod.union([zod.string(),zod.null()]).optional(),

@@ -371,6 +371,7 @@ class ContractFullCreateIn(Schema):
 
     items: list[ItemIn] = Field(default_factory=list)
     items_data: str | None = None
+    existing_item_uuids: list[UUID4] = Field(default_factory=list)
 
     create_expense: bool = False
     expense_category: UUID4 | None = None

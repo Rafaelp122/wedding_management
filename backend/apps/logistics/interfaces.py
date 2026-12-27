@@ -59,6 +59,21 @@ def create_item_for_contract(
     return ItemService.create(payload=item_in)
 
 
+def link_existing_items_to_contract(
+    *,
+    item_uuids: list[UUID],
+    contract_uuid: UUID | str,
+) -> list[Any]:
+    """Vincula itens existentes (sem contrato) a um contrato do mesmo casamento."""
+    from apps.logistics.services.item_service import ItemService
+
+    return ItemService.link_existing_to_contract(
+        item_uuids=item_uuids,
+        contract_uuid=contract_uuid,
+    )
+
+
 __all__ = [
     "create_item_for_contract",
+    "link_existing_items_to_contract",
 ]

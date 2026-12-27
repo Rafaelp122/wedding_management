@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { useForm } from "react-hook-form";
+import { useCallback, useEffect } from "react";
+import { useForm, type DefaultValues } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
@@ -13,22 +13,61 @@ import { createMutationCallbacks } from "@/hooks/use-mutation-toast";
 
 export type CreateExpenseFormData = z.input<typeof FinancesExpensesCreateBody>;
 
+export interface ExpenseInitialContract {
+  uuid: string;
+  name?: string | null;
+  description?: string | null;
+  effective_amount?: string | number | null;
+  total_amount?: string | number | null;
+  installments_count?: number | null;
+}
+
 export interface UseCreateExpenseFormProps {
   weddingUuid: string;
+  open?: boolean;
+  initialContract?: ExpenseInitialContract | null;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+}
+
+function buildExpenseDefaultValues(
+  initialContract?: ExpenseInitialContract | null,
+): DefaultValues<CreateExpenseFormData> {
+  const rawAmount =
+    initialContract?.effective_amount ?? initialContract?.total_amount ?? null;
+  const parsedAmount =
+    rawAmount !== null && rawAmount !== undefined && rawAmount !== ""
+      ? Number(rawAmount)
+      : undefined;
+  const safeAmount =
+    parsedAmount !== undefined && Number.isFinite(parsedAmount)
+      ? parsedAmount
+      : undefined;
+
+  return {
+    category: "",
+    contract: initialContract?.uuid ?? null,
+    name: initialContract?.name || "",
+    description: initialContract?.description || "",
+    estimated_amount: safeAmount,
+    actual_amount: safeAmount,
+    num_installments: Math.min(
+      24,
+      Math.max(1, initialContract?.installments_count ?? 1),
+    ),
+    first_due_date: new Date().toLocaleDateString("sv"),
+  };
 }
 
 /**
  * Hook para gerenciar a lógica do formulário de criação de despesa.
  * Encapsula formulário, busca de categorias e contratos para seleção,
- * mutação de criação e gerenciamento de callbacks de toast e resete de estado.
- *
- * @param props Propriedades de configuração contendo o ID do casamento e callbacks.
- * @returns Instância do formulário, listas de categorias/contratos, estado de pendência e handlers.
+ * pré-preenchimento opcional via contrato, mutação e reset de estado.
  */
 export function useCreateExpenseForm({
   weddingUuid,
+  open = true,
+  initialContract,
   onOpenChange,
   onSuccess,
 }: UseCreateExpenseFormProps) {
@@ -47,22 +86,19 @@ export function useCreateExpenseForm({
 
   const form = useForm<CreateExpenseFormData>({
     resolver: zodResolver(FinancesExpensesCreateBody),
-    defaultValues: {
-      category: "",
-      contract: null,
-      name: "",
-      description: "",
-      estimated_amount: undefined,
-      actual_amount: undefined,
-      num_installments: 1,
-      first_due_date: new Date().toLocaleDateString("sv"),
-    },
+    defaultValues: buildExpenseDefaultValues(initialContract),
   });
+
+  useEffect(() => {
+    if (open) {
+      form.reset(buildExpenseDefaultValues(initialContract));
+    }
+  }, [form, initialContract, open]);
 
   const handleOpenChange = useCallback(
     (newOpen: boolean) => {
       if (!newOpen) {
-        form.reset();
+        form.reset(buildExpenseDefaultValues(null));
       }
       onOpenChange(newOpen);
     },
@@ -76,7 +112,7 @@ export function useCreateExpenseForm({
         successMsg: "Despesa criada com sucesso!",
         fallbackErrorMsg: "Erro ao criar despesa.",
         onSuccess: () => {
-          form.reset();
+          form.reset(buildExpenseDefaultValues(null));
           onSuccess();
         },
       }),

@@ -766,6 +766,7 @@ export const ContractsCreateFullBody = zod.object({
   "acquisition_status": zod.string().default(contractsCreateFullBodyItemsItemAcquisitionStatusDefault)
 }).describe('Schema de entrada para criação de item de logística.')).optional(),
   "items_data": zod.union([zod.string(),zod.null()]).optional(),
+  "existing_item_uuids": zod.array(zod.string()).optional(),
   "create_expense": zod.boolean().default(contractsCreateFullBodyCreateExpenseDefault),
   "expense_category": zod.union([zod.string(),zod.null()]).optional(),
   "expense_num_installments": zod.union([zod.int(),zod.null()]).optional(),

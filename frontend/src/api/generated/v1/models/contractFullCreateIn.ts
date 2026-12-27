@@ -31,6 +31,7 @@ export interface ContractFullCreateIn {
   pdf_file_key?: string | null;
   items?: ItemIn[];
   items_data?: string | null;
+  existing_item_uuids?: string[];
   create_expense?: boolean;
   expense_category?: string | null;
   expense_num_installments?: number | null;

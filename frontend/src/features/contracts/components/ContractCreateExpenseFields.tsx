@@ -12,6 +12,7 @@ import {
 
 interface ContractCreateExpenseFieldsProps {
   categories: { uuid: string; name: string }[];
+  defaultChecked?: boolean;
   onExpenseChange: (values: {
     category: string;
     numInstallments: number;
@@ -22,13 +23,14 @@ interface ContractCreateExpenseFieldsProps {
 
 export function ContractCreateExpenseFields({
   categories,
+  defaultChecked = true,
   onExpenseChange,
 }: ContractCreateExpenseFieldsProps) {
-  const [checked, setChecked] = useState(false);
+  const [checked, setChecked] = useState(defaultChecked);
   const [category, setCategory] = useState("");
   const [numInstallments, setNumInstallments] = useState(1);
   const [firstDueDate, setFirstDueDate] = useState(
-    () => new Date().toISOString().slice(0, 10),
+    () => new Date().toLocaleDateString("sv"),
   );
 
   const notify = useCallback(

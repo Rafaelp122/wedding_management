@@ -1160,6 +1160,22 @@ class TestLogisticsItemsAPI:
         assert len(items_filtered) == 1
         assert items_filtered[0]["name"] == "Item A"
 
+    def test_list_items_unlinked_only_filter(
+        self, auth_client: Any, user: User
+    ) -> None:
+        """unlinked_only=true retorna apenas itens sem contrato do casamento."""
+        wedding = WeddingFactory(company=user.company)
+        contract = ContractFactory(wedding=wedding)
+        ItemFactory(wedding=wedding, contract=contract, name="Item Vinculado")
+        ItemFactory(wedding=wedding, contract=None, name="Item Solto")
+
+        res = auth_client.get(
+            f"/api/v1/logistics/items/?wedding_id={wedding.uuid}&unlinked_only=true"
+        )
+        assert res.status_code == 200
+        items = res.json()["items"]
+        assert [item["name"] for item in items] == ["Item Solto"]
+
     def test_crud_and_transition_items(self, auth_client: Any, user: User) -> None:
         wedding = WeddingFactory(company=user.company)
         contract = ContractFactory(wedding=wedding)
