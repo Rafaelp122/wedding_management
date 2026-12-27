@@ -50,7 +50,7 @@ graph TD
 
     C -->|Sim| D{"contract.wedding_id == category.wedding_id?"}
     D -->|Não| ERR1["Raise DomainIntegrityError<br/>('expense_contract_wedding_mismatch')"]
-    D -->|Sim| E{"expense.actual_amount == contract.total_amount? (BR-F02)"}
+    D -->|Sim| E{"expense.actual_amount == contract.effective_amount? (BR-F02)"}
     E -->|Não| ERR2["Raise BusinessRuleViolation<br/>('br_f02_violation')"]
 
     C -->|Não| F["2. Instanciação & expense.save() (full_clean)"]
@@ -70,7 +70,7 @@ graph TD
 | Código | Nome da Regra | Gatilho / Condição | Exceção Lançada | Ação do Sistema |
 | :--- | :--- | :--- | :--- | :--- |
 | **BR-F01** | **Tolerância Zero Centesimal de Parcelas** | Criação, redistribuição ou alteração de parcelas onde a soma divirja do total (\(\sum \text{parcelas} \not\equiv \text{actual\_amount}\)). | `ValidationError` em `Expense.clean()` | Garante exatidão centesimal absoluta (\(\sum \text{parcelas} \equiv \text{actual\_amount}\)), absorvendo qualquer resíduo na última parcela. |
-| **BR-F02** | **Conformidade com Contrato** | Despesa criada a partir de um contrato com valor divergente (`actual_amount != contract.total_amount`). | `BusinessRuleViolation` (`br_f02_violation`) | Impede discrepância entre o documento jurídico e o registro financeiro. |
+| **BR-F02** | **Conformidade com Contrato** | Despesa criada/atualizada a partir de um contrato com valor divergente (`actual_amount != contract.effective_amount`, incluindo `0.00`). | `BusinessRuleViolation` (`br_f02_violation`) | Impede discrepância entre o documento jurídico consolidado (base + aditivos `SIGNED`) e o registro financeiro. |
 | **BR-F03** | **Fronteira Cross-Wedding Guard** | Contrato vinculado pertence a um casamento diferente da categoria orçamentária. | `DomainIntegrityError` (`expense_contract_wedding_mismatch`) | Impede contaminação de dados entre casamentos distintos. |
 | **BR-F04** | **Imutabilidade de Parcelas Pagas** | Tentativa de alterar valor total ou redistribuir parcelas de despesa que já tenha parcela `PAID`. | `BusinessRuleViolation` (`amount_change_blocked_by_paid`) | Exige reversão explícita do pagamento antes de qualquer alteração estrutural. |
 | **BR-F05** | **Invariante Cronológica de Parcelas** | Alteração de vencimento onde a nova data viola a ordem sequencial entre parcelas vizinhas. | `BusinessRuleViolation` (`due_date_before_previous_installment` / `due_date_after_next_installment`) | Garante ordenação temporal estrita dos vencimentos. |
@@ -96,8 +96,10 @@ last_installment_amount = expense.actual_amount - allocated_so_far
 ### B. Invariantes de Tolerância Zero e Validação com Contrato
 Implementadas em [`apps/finances/models/expense.py`](../../../../backend/apps/finances/models/expense.py) e [`apps/finances/services/expense_service.py`](../../../../backend/apps/finances/services/expense_service.py):
 
-- `Expense.clean()`: Para despesas persistidas (`self.pk`), bloqueia qualquer salvamento se a soma real das parcelas divergir de `self.actual_amount` (BR-F01).
-- `ExpenseService._validate_br_f02(instance, data)`: Valida se despesas vinculadas a contratos mantêm valor exatamente idêntico a `contract.total_amount`.
+- `Expense.clean()`: Para despesas persistidas (`self.pk and self.actual_amount is not None`), bloqueia qualquer salvamento se a soma real das parcelas divergir de `self.actual_amount` (BR-F01), inclusive quando `actual_amount == Decimal("0.00")`.
+- `ExpenseService.create()` e `ExpenseService._validate_br_f02(instance, data)`: Validam se despesas vinculadas a contratos mantêm valor exatamente idêntico a `contract.effective_amount` (valor base + aditivos `SIGNED`).
+- `ExpenseService.delete()`: Remove previamente os eventos `PAYMENT` do `scheduler` vinculados às parcelas da despesa (`delete_payment_events_for_expense`) antes de excluir a despesa, impedindo eventos órfãos read-only.
+- `InstallmentService.update()` e `InstallmentService.adjust()`: Sincronizam `start_time` e `description` do evento `PAYMENT` correspondente via `update_payment_event_for_installment`.
 
 ### C. Imutabilidade e Proteção Contra Alteração Estrutural
 - `ExpenseService.update()` (`PATCH /api/v1/finances/expenses/{uuid}/`): Restrito à atualização de metadados (`name`, `description`, `estimated_amount`, `contract`) e valor total (`actual_amount`). Caso o valor seja alterado e não haja parcelas pagas, redistribui proporcionalmente as parcelas existentes mantendo a quantidade atual (BR-F01). Se houver parcelas com status `PAID`, bloqueia qualquer alteração de montante (`amount_change_blocked_by_paid`). Não aceita parâmetros de cronograma (`num_installments`, `first_due_date`).
