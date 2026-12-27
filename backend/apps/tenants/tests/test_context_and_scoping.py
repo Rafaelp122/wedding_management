@@ -6,10 +6,11 @@ import datetime as dt
 import importlib
 from contextlib import contextmanager
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from django.db import connection, transaction
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.test import Client as DjangoTestClient
 from django.test import override_settings
@@ -189,18 +190,19 @@ class TestTenantContextAndScoping:
         """Não deve executar set_config em transação abortada (needs_rollback=True)."""
         from unittest.mock import MagicMock
 
-        from django.db import connection
-
         company = cast(Company, CompanyFactory())
-        monkeypatch.setattr(connection, "vendor", "postgresql")
-        monkeypatch.setattr(connection, "in_atomic_block", True)
-        monkeypatch.setattr(connection, "needs_rollback", False)
         mock_cursor = MagicMock()
-        monkeypatch.setattr(connection, "cursor", mock_cursor)
+        fake_conn = SimpleNamespace(
+            vendor="postgresql",
+            in_atomic_block=True,
+            needs_rollback=False,
+            cursor=mock_cursor,
+        )
+        monkeypatch.setattr("apps.tenants.context.connection", fake_conn)
 
         with pytest.raises(ValueError, match="erro_original_db"):
             with tenant_context(company):
-                monkeypatch.setattr(connection, "needs_rollback", True)
+                fake_conn.needs_rollback = True
                 raise ValueError("erro_original_db")
 
         assert mock_cursor.call_count == 1
@@ -404,20 +406,23 @@ class TestTenantContextAndScoping:
                 executed_calls.append((sql, list(params or [])))
 
         # Fora de Postgres ou fora de transação atômica é no-op.
-        monkeypatch.setattr(connection, "cursor", lambda: _RecordingCursor())
-        monkeypatch.setattr(connection, "vendor", "sqlite")
-        monkeypatch.setattr(connection, "in_atomic_block", True)
-        monkeypatch.setattr(connection, "needs_rollback", False)
+        fake_conn = SimpleNamespace(
+            cursor=lambda: _RecordingCursor(),
+            vendor="sqlite",
+            in_atomic_block=True,
+            needs_rollback=False,
+        )
+        monkeypatch.setattr("apps.tenants.context.connection", fake_conn)
         apply_postgres_rls_bypass(True)
         assert executed_calls == []
 
-        monkeypatch.setattr(connection, "vendor", "postgresql")
-        monkeypatch.setattr(connection, "in_atomic_block", False)
+        fake_conn.vendor = "postgresql"
+        fake_conn.in_atomic_block = False
         apply_postgres_rls_bypass(True)
         assert executed_calls == []
 
         # Dentro de transação PostgreSQL saudável: propaga e restaura aninhamento.
-        monkeypatch.setattr(connection, "in_atomic_block", True)
+        fake_conn.in_atomic_block = True
         with tenant_bypass():
             assert is_tenant_bypass_active() is True
             with tenant_bypass():
@@ -436,7 +441,7 @@ class TestTenantContextAndScoping:
         executed_calls.clear()
         with pytest.raises(ValueError, match="abortado"):
             with tenant_bypass():
-                monkeypatch.setattr(connection, "needs_rollback", True)
+                fake_conn.needs_rollback = True
                 raise ValueError("abortado")
 
         assert is_tenant_bypass_active() is False
@@ -579,8 +584,8 @@ class TestTenantAuthAndMiddleware:
         middleware = TenantRLSTransactionMiddleware(_ok_view)
 
         # Em Postgres fora de bloco atômico, /api/v1/weddings/ abre e fecha transação.
-        monkeypatch.setattr(connection, "vendor", "postgresql")
-        monkeypatch.setattr(connection, "in_atomic_block", False)
+        fake_conn = SimpleNamespace(vendor="postgresql", in_atomic_block=False)
+        monkeypatch.setattr("apps.tenants.middleware.connection", fake_conn)
         req_api = HttpRequest()
         req_api.path = "/api/v1/weddings/"
         resp = middleware(req_api)
@@ -600,10 +605,10 @@ class TestTenantAuthAndMiddleware:
 
         # Se já estiver em bloco atômico ou fora de Postgres, não abre outra transação.
         atomic_events.clear()
-        monkeypatch.setattr(connection, "in_atomic_block", True)
+        fake_conn.in_atomic_block = True
         middleware(req_api)
-        monkeypatch.setattr(connection, "in_atomic_block", False)
-        monkeypatch.setattr(connection, "vendor", "sqlite")
+        fake_conn.in_atomic_block = False
+        fake_conn.vendor = "sqlite"
         middleware(req_api)
         assert atomic_events == ["view:/api/v1/weddings/", "view:/api/v1/weddings/"]
 
@@ -612,21 +617,25 @@ class TestTenantAuthAndMiddleware:
     ) -> None:
         """Admin fora de HTTP sob Postgres deve abrir atomic() para propagar bypass no RLS."""
         events: list[str] = []
+        fake_conn = SimpleNamespace(
+            vendor="postgresql",
+            in_atomic_block=False,
+            needs_rollback=False,
+        )
 
         @contextmanager
         def _fake_atomic(*args: Any, **kwargs: Any) -> Any:
             events.append("atomic_enter")
-            monkeypatch.setattr(connection, "in_atomic_block", True)
+            fake_conn.in_atomic_block = True
             try:
                 yield
             finally:
-                monkeypatch.setattr(connection, "in_atomic_block", False)
+                fake_conn.in_atomic_block = False
                 events.append("atomic_exit")
 
         monkeypatch.setattr(transaction, "atomic", _fake_atomic)
-        monkeypatch.setattr(connection, "vendor", "postgresql")
-        monkeypatch.setattr(connection, "in_atomic_block", False)
-        monkeypatch.setattr(connection, "needs_rollback", False)
+        monkeypatch.setattr("apps.tenants.admin_mixins.connection", fake_conn)
+        monkeypatch.setattr("apps.tenants.context.connection", fake_conn)
         monkeypatch.setattr(
             "apps.tenants.context.apply_postgres_rls_bypass",
             lambda enabled: events.append(f"rls_bypass:{enabled}"),

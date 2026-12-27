@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable
-from typing import TYPE_CHECKING, Any, ClassVar, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Self, TypeVar, cast
 
 from django.conf import settings
 from django.db import models
@@ -67,7 +67,7 @@ class WeddingOwnedQuerySet(TenantQuerySet[_ModelT]):
 class TenantManager(models.Manager[_ModelT]):
     """Manager padrão para modelos vinculados a um Tenant."""
 
-    _queryset_class: ClassVar[type[TenantQuerySet[Any]]] = TenantQuerySet
+    _queryset_class: type[TenantQuerySet[Any]] = TenantQuerySet
 
     def _raw_queryset(self) -> TenantQuerySet[_ModelT]:
         return cast(TenantQuerySet[_ModelT], super().get_queryset())
