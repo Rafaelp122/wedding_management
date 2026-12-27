@@ -816,7 +816,9 @@ class TestContractCreateFullAPI:
                     "create_expense": True,
                     "expense_category": str(category.uuid),
                     "expense_num_installments": 2,
-                    "expense_first_due_date": "2026-12-25",
+                    "expense_first_due_date": (
+                        date.today() + timedelta(days=30)
+                    ).isoformat(),
                 }
             ),
             content_type="application/json",
@@ -846,7 +848,9 @@ class TestContractCreateFullAPI:
                     "create_expense": True,
                     "expense_category": str(category.uuid),
                     "expense_num_installments": 3,
-                    "expense_first_due_date": "2026-12-25",
+                    "expense_first_due_date": (
+                        date.today() + timedelta(days=30)
+                    ).isoformat(),
                     "pdf_file_key": f"contracts/{user.company.uuid}/contrato.pdf",
                 }
             ),
