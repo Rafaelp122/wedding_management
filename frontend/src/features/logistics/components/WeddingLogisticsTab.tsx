@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,7 +11,11 @@ import {
   Truck,
 } from "lucide-react";
 
+import { useLogisticsItemsUpdate } from "@/api/generated/v1/endpoints/logistics/logistics";
+import type { ExpenseOut } from "@/api/generated/v1/models/expenseOut";
+import type { ItemOut } from "@/api/generated/v1/models/itemOut";
 import { getApiErrorInfo } from "@/api/error-utils";
+import { invalidateWeddingFinanceQueries } from "@/features/finances/utils/invalidateFinanceQueries";
 import { DataPagination } from "@/components/data-pagination";
 import {
   EmptySectionState,
@@ -54,6 +60,14 @@ import { CreateItemDialog } from "./items/CreateItemDialog";
 import { EditItemDialog } from "./items/EditItemDialog";
 import { SupplyItemsTableView } from "./SupplyItemsTableView";
 
+const CreateExpenseDialog = lazy(() =>
+  import("@/features/finances/components/expenses/CreateExpenseDialog").then(
+    (m) => ({
+      default: m.CreateExpenseDialog,
+    }),
+  ),
+);
+
 interface WeddingLogisticsTabProps {
   weddingUuid: string;
 }
@@ -63,7 +77,10 @@ interface WeddingLogisticsTabProps {
  * Foco exclusivo em SupplyItem (escopo, cotação, aquisição e entrega) com 10 itens/página.
  */
 export function WeddingLogisticsTab({ weddingUuid }: WeddingLogisticsTabProps) {
+  const queryClient = useQueryClient();
+  const { mutateAsync: updateItem } = useLogisticsItemsUpdate();
   const [rejectionReason, setRejectionReason] = useState("");
+  const [expenseItem, setExpenseItem] = useState<ItemOut | null>(null);
   const {
     items,
     totalCount,
@@ -344,6 +361,7 @@ export function WeddingLogisticsTab({ weddingUuid }: WeddingLogisticsTabProps) {
             onDeliver={handleDeliver}
             onReturn={handleReturn}
             onTransitionProcurement={handleTransitionProcurement}
+            onCreateExpense={setExpenseItem}
           />
         )}
       </SectionCard>
@@ -373,6 +391,40 @@ export function WeddingLogisticsTab({ weddingUuid }: WeddingLogisticsTabProps) {
             invalidateItems();
           }}
         />
+      ) : null}
+
+      {expenseItem ? (
+        <Suspense fallback={null}>
+          <CreateExpenseDialog
+            weddingUuid={weddingUuid}
+            open={Boolean(expenseItem)}
+            initialItem={expenseItem}
+            onOpenChange={(open) => {
+              if (!open) setExpenseItem(null);
+            }}
+            onSuccess={async (createdExpense?: ExpenseOut) => {
+              const targetItemUuid = expenseItem.uuid;
+              setExpenseItem(null);
+              invalidateWeddingFinanceQueries(queryClient, weddingUuid);
+              if (!createdExpense?.uuid) {
+                invalidateItems();
+                return;
+              }
+              try {
+                await updateItem({
+                  uuid: targetItemUuid,
+                  data: { expense: createdExpense.uuid },
+                });
+                invalidateItems();
+                toast.success("Item vinculado à nova despesa!");
+              } catch {
+                toast.warning(
+                  "Despesa criada, mas não foi possível vincular o item automaticamente. Edite o item para vinculá-lo.",
+                );
+              }
+            }}
+          />
+        </Suspense>
       ) : null}
 
       <Dialog

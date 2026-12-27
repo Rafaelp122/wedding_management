@@ -75,7 +75,7 @@ graph TD
 | **BR-F01-B** | **Imutabilidade de Parcelas Pagas** | Tentativa de alterar valor total ou redistribuir parcelas de despesa que já tenha parcela `PAID`. | `BusinessRuleViolation` (`amount_change_blocked_by_paid`) | Exige reversão explícita do pagamento antes de qualquer alteração estrutural. |
 | **BR-F01-C** | **Invariante Cronológica de Parcelas** | Alteração de vencimento onde a nova data viola a ordem sequencial entre parcelas vizinhas. | `BusinessRuleViolation` (`due_date_before_previous_installment` / `due_date_after_next_installment`) | Garante ordenação temporal estrita dos vencimentos. |
 
-> **Nota de Relação:** A proteção contra exclusão de categorias orçamentárias que possuam despesas ativas vinculadas é tratada formalmente pela regra **BR-F04-D** em [Distribuição e Alocação de Orçamento por Categoria](budget-category-distribution.md).
+> **Nota de Relação:** A proteção contra exclusão de categorias orçamentárias que possuam despesas ativas vinculadas é tratada formalmente pela regra **BR-F04-D** em [Distribuição e Alocação de Orçamento por Categoria](budget-category-distribution.md). O campo `SupplyItem.estimated_unit_price` do domínio logístico é meramente informativo/sugestivo e não participa dos cálculos de **BR-F01** nem de **BR-F02**. `Expense.contract` permanece `OneToOne` (1:1).
 
 ---
 

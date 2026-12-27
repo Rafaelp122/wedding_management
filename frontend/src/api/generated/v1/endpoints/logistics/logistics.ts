@@ -62,8 +62,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
- * escopo, entrega e cotação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, despesa avulsa,
+ * itens sem vínculo, escopo, entrega e cotação.
  * @summary List Items
  */
 export const logisticsItemsList = (
@@ -114,8 +114,8 @@ export type LogisticsItemsListQueryError = ErrorType<unknown>
 
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
- * escopo, entrega e cotação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, despesa avulsa,
+ * itens sem vínculo, escopo, entrega e cotação.
  * @summary List Items
  */
 export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
@@ -130,8 +130,8 @@ export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logistic
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> }
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
- * escopo, entrega e cotação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, despesa avulsa,
+ * itens sem vínculo, escopo, entrega e cotação.
  * @summary List Items
  */
 export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
@@ -146,8 +146,8 @@ export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logistic
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> }
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
- * escopo, entrega e cotação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, despesa avulsa,
+ * itens sem vínculo, escopo, entrega e cotação.
  * @summary List Items
  */
 export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
@@ -156,8 +156,8 @@ export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logistic
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> }
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
- * escopo, entrega e cotação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, despesa avulsa,
+ * itens sem vínculo, escopo, entrega e cotação.
  * @summary List Items
  */
 export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(

@@ -939,3 +939,142 @@ class TestExpenseServiceRenegotiate:
                     expense=other_expense,
                     num_installments=2,
                 )
+
+
+@pytest.mark.django_db
+class TestExpenseServiceSupplierAndNoDoubleCounting:
+    """Testes de fornecedor direto em despesa e não duplicação com itens logísticos."""
+
+    def test_create_expense_with_direct_supplier(self, user: Any) -> None:
+        category = _setup_category(user)
+        supplier = SupplierFactory(company=user.company, name="Loja Shopee")
+
+        with tenant_context(user.company):
+            expense = ExpenseService.create(
+                ExpenseIn(
+                    category=category.uuid,
+                    supplier=supplier.uuid,
+                    name="Velas",
+                    estimated_amount=Decimal("300.00"),
+                    actual_amount=Decimal("300.00"),
+                )
+            )
+
+        assert expense.contract is None
+        assert expense.supplier == supplier
+
+    def test_create_and_update_expense_clears_supplier_when_contract_set(
+        self, user: Any
+    ) -> None:
+        category = _setup_category(user)
+        supplier = SupplierFactory(company=user.company)
+        contract = ContractFactory(
+            wedding=category.wedding,
+            supplier=supplier,
+            total_amount=Decimal("1000.00"),
+        )
+
+        with tenant_context(user.company):
+            with_contract = ExpenseService.create(
+                ExpenseIn(
+                    category=category.uuid,
+                    contract=contract.uuid,
+                    supplier=supplier.uuid,
+                    name="Contrato com Fornecedor",
+                    estimated_amount=Decimal("1000.00"),
+                    actual_amount=Decimal("1000.00"),
+                )
+            )
+            assert with_contract.supplier is None
+
+            second_contract = ContractFactory(
+                wedding=category.wedding,
+                supplier=supplier,
+                total_amount=Decimal("1000.00"),
+            )
+            direct = ExpenseFactory(
+                wedding=category.wedding,
+                category=category,
+                contract=None,
+                supplier=supplier,
+                actual_amount=Decimal("1000.00"),
+            )
+            InstallmentFactory(
+                expense=direct,
+                installment_number=1,
+                amount=Decimal("1000.00"),
+            )
+            updated = ExpenseService.update(
+                direct,
+                ExpensePatchIn(contract=second_contract.uuid),
+            )
+            assert updated.supplier is None
+
+    def test_linked_item_estimated_price_does_not_alter_expense_amount(
+        self, user: Any
+    ) -> None:
+        from apps.logistics.tests.factories import ItemFactory
+
+        category = _setup_category(user)
+        expense = ExpenseFactory(
+            wedding=category.wedding,
+            category=category,
+            contract=None,
+            actual_amount=Decimal("340.00"),
+        )
+        ItemFactory(
+            wedding=category.wedding,
+            company=user.company,
+            contract=None,
+            expense=expense,
+            quantity=30,
+            estimated_unit_price=Decimal("12.00"),
+        )
+
+        expense.refresh_from_db()
+        assert expense.actual_amount == Decimal("340.00")
+
+    def test_update_direct_supplier_set_clear_and_ignore_when_contract_linked(
+        self, user: Any
+    ) -> None:
+        category = _setup_category(user)
+        supplier = SupplierFactory(company=user.company)
+        contract = ContractFactory(
+            wedding=category.wedding,
+            supplier=supplier,
+            total_amount=Decimal("500.00"),
+        )
+        direct = ExpenseFactory(
+            wedding=category.wedding,
+            category=category,
+            contract=None,
+            supplier=None,
+            actual_amount=Decimal("200.00"),
+        )
+        InstallmentFactory(
+            expense=direct, installment_number=1, amount=Decimal("200.00")
+        )
+        with_contract = ExpenseFactory(
+            wedding=category.wedding,
+            category=category,
+            contract=contract,
+            supplier=None,
+            actual_amount=Decimal("500.00"),
+        )
+        InstallmentFactory(
+            expense=with_contract, installment_number=1, amount=Decimal("500.00")
+        )
+
+        with tenant_context(user.company):
+            assigned = ExpenseService.update(
+                direct, ExpensePatchIn(supplier=supplier.uuid)
+            )
+            assert assigned.supplier == supplier
+
+            cleared = ExpenseService.update(assigned, ExpensePatchIn(supplier=None))
+            assert cleared.supplier is None
+
+            kept_none = ExpenseService.update(
+                with_contract, ExpensePatchIn(supplier=supplier.uuid)
+            )
+            assert kept_none.supplier is None

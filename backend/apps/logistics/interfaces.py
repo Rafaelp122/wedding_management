@@ -51,6 +51,7 @@ def create_item_for_contract(
         "procurement_status",
         "delivery_status",
         "acquisition_status",
+        "estimated_unit_price",
     ):
         if optional_field in data and data[optional_field] is not None:
             item_kwargs[optional_field] = data[optional_field]

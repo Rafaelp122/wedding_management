@@ -177,4 +177,71 @@ describe("EditItemDialog", () => {
 
     expect(onSuccess).toHaveBeenCalled();
   });
+
+  it("edits estimated unit price and links expense/supplier when no contract", async () => {
+    let capturedBody: unknown;
+    server.use(
+      http.get("*/api/v1/contracts/", () =>
+        HttpResponse.json({ items: [], count: 0 }),
+      ),
+      http.get("*/api/v1/finances/expenses/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "exp-1", name: "Compra Pix" }],
+          count: 1,
+        }),
+      ),
+      http.get("*/api/v1/suppliers/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "sup-1", name: "Loja Pix" }],
+          count: 1,
+        }),
+      ),
+      http.patch("*/api/v1/logistics/items/:uuid/", async ({ request }) => {
+        capturedBody = await request.json();
+        return HttpResponse.json(createMockItem({ uuid: "item-1" }));
+      }),
+    );
+
+    const user = userEvent.setup();
+    const item = createMockItemWithDefaults({
+      contract: null,
+      expense: null,
+      supplier: null,
+      estimated_unit_price: null,
+      quantity: 4,
+    });
+
+    render(
+      <EditItemDialog
+        item={item}
+        weddingUuid={weddingUuid}
+        open={true}
+        onOpenChange={onOpenChange}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    await user.type(screen.getByLabelText("Preço Unit. Est. (Opcional)"), "20");
+    expect(await screen.findByText(/80,00/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: /despesa avulsa/i }));
+    await user.click(await screen.findByRole("option", { name: "Compra Pix" }));
+    expect(
+      screen.queryByRole("combobox", { name: /contrato/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: /fornecedor/i }));
+    await user.click(await screen.findByRole("option", { name: "Loja Pix" }));
+    await user.click(screen.getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => {
+      expect(capturedBody).toEqual(
+        expect.objectContaining({
+          estimated_unit_price: 20,
+          expense: "exp-1",
+          supplier: "sup-1",
+        }),
+      );
+    });
+  });
 });

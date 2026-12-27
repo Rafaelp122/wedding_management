@@ -57,7 +57,7 @@ describe("SupplyItemsTableView", () => {
     const table = within(screen.getByRole("table"));
     expect(table.getByText("Mesa Imperial")).toBeInTheDocument();
     expect(table.getByText("Madeira maciça")).toBeInTheDocument();
-    expect(table.getByText("Locação Premium")).toBeInTheDocument();
+    expect(table.getByText("Contrato: Locação Premium")).toBeInTheDocument();
     expect(table.getByText("Móveis SA")).toBeInTheDocument();
     expect(table.getByText("12")).toBeInTheDocument();
     expect(table.getByText("Guardanapo Linho")).toBeInTheDocument();
@@ -65,7 +65,9 @@ describe("SupplyItemsTableView", () => {
     expect(table.getByText("Motivo: Custo elevado")).toBeInTheDocument();
 
     // Card mobile também exibe motivo de descarte e contrato · fornecedor
-    expect(screen.getAllByText("Locação Premium · Móveis SA")).toHaveLength(1);
+    expect(
+      screen.getAllByText("Contrato: Locação Premium · Móveis SA"),
+    ).toHaveLength(1);
     expect(screen.getAllByText("Motivo: Custo elevado")).toHaveLength(2);
   });
 
@@ -207,5 +209,59 @@ describe("SupplyItemsTableView", () => {
       await screen.findByRole("menuitem", { name: "Reintegrar ao Escopo" }),
     );
     expect(callbacks.onInclude).toHaveBeenCalledWith(item);
+  });
+
+  it("exibe vínculo de despesa, estimativa e aciona onCreateExpense apenas para item livre", async () => {
+    const user = userEvent.setup();
+    const onCreateExpense = vi.fn();
+    const freeItem = createMockItem({
+      uuid: "i-free",
+      name: "Velas LED",
+      quantity: 10,
+      supplier_name: "Loja Luz",
+      estimated_unit_price: "12.50",
+      estimated_total: "125.00",
+      contract: null,
+      expense: null,
+      scope_status: "INCLUDED",
+      acquisition_status: "PENDING",
+      delivery_status: "PENDING",
+    });
+    const expenseItem = createMockItem({
+      uuid: "i-exp",
+      name: "Plaquinhas",
+      contract: null,
+      expense: "exp-1",
+      expense_name: "Compra Shopee",
+      scope_status: "INCLUDED",
+      acquisition_status: "PENDING",
+      delivery_status: "PENDING",
+    });
+
+    render(
+      <SupplyItemsTableView
+        items={[freeItem, expenseItem]}
+        {...buildCallbacks()}
+        onCreateExpense={onCreateExpense}
+      />,
+    );
+
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("Despesa: Compra Shopee")).toBeInTheDocument();
+    expect(table.getByText("Loja Luz")).toBeInTheDocument();
+    expect(table.getByText(/12,50\/un/)).toBeInTheDocument();
+    expect(table.getByText(/125,00/)).toBeInTheDocument();
+
+    const menus = table.getAllByRole("button", { name: "Ações do item" });
+    await user.click(menus[0]);
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Criar despesa deste item" }),
+    );
+    expect(onCreateExpense).toHaveBeenCalledWith(freeItem);
+
+    await user.click(menus[1]);
+    expect(
+      screen.queryByRole("menuitem", { name: "Criar despesa deste item" }),
+    ).not.toBeInTheDocument();
   });
 });

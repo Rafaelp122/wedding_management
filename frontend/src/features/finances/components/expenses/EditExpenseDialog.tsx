@@ -1,3 +1,5 @@
+import { useWatch } from "react-hook-form";
+
 import { selectOnFocus } from "@/lib/select-on-focus";
 import type { ExpenseOut } from "@/api/generated/v1/models/expenseOut";
 import { useEditExpenseForm } from "../../hooks/useEditExpenseForm";
@@ -25,14 +27,23 @@ export function EditExpenseDialog({
   onOpenChange,
   onSuccess,
 }: EditExpenseDialogProps) {
-  const { form, contracts, hasPaid, isPending, onSubmit, handleOpenChange } =
-    useEditExpenseForm({
-      expense,
-      weddingUuid,
-      open,
-      onOpenChange,
-      onSuccess,
-    });
+  const {
+    form,
+    contracts,
+    suppliers,
+    hasPaid,
+    isPending,
+    onSubmit,
+    handleOpenChange,
+  } = useEditExpenseForm({
+    expense,
+    weddingUuid,
+    open,
+    onOpenChange,
+    onSuccess,
+  });
+
+  const selectedContract = useWatch({ control: form.control, name: "contract" });
 
   return (
     <FormDialog
@@ -60,6 +71,22 @@ export function EditExpenseDialog({
         getItemLabel={(c) => c.name || c.uuid.substring(0, 8)}
         placeholder="Nenhum contrato"
       />
+
+      {!selectedContract ? (
+        <FormSelectNullable
+          control={form.control}
+          name="supplier"
+          label="Fornecedor (Opcional)"
+          items={suppliers}
+          getItemKey={(s) => s.uuid}
+          getItemLabel={(s) => s.name}
+          placeholder="Nenhum fornecedor"
+        />
+      ) : (
+        <p className="text-xs text-muted-foreground -mt-2">
+          Fornecedor herdado do contrato selecionado.
+        </p>
+      )}
 
       <FormTextarea
         control={form.control}

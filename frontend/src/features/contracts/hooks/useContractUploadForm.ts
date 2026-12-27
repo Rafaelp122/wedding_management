@@ -110,6 +110,35 @@ export function useContractUploadForm({
     });
   }, [form, weddingUuid]);
 
+  // Sugere o valor total do contrato com base na soma estimada dos itens
+  // somente enquanto o usuário não tiver editado o campo manualmente.
+  useEffect(() => {
+    if (form.formState.dirtyFields.total_amount) return;
+
+    const selectedSet = new Set(selectedExistingItemUuids);
+    const existingSum = unlinkedItems.reduce((acc, item) => {
+      if (!selectedSet.has(item.uuid)) return acc;
+      const unit = item.estimated_unit_price
+        ? Number(item.estimated_unit_price)
+        : NaN;
+      return Number.isFinite(unit) ? acc + unit * item.quantity : acc;
+    }, 0);
+    const draftsSum = itemDrafts.reduce((acc, draft) => {
+      if (
+        draft.estimated_unit_price === null ||
+        draft.estimated_unit_price === undefined
+      ) {
+        return acc;
+      }
+      return acc + draft.estimated_unit_price * draft.quantity;
+    }, 0);
+
+    const suggested = Number((existingSum + draftsSum).toFixed(2));
+    if (suggested > 0) {
+      form.setValue("total_amount", suggested, { shouldDirty: false });
+    }
+  }, [form, itemDrafts, selectedExistingItemUuids, unlinkedItems]);
+
   const handleExpenseChange = useCallback((v: ExpenseFieldsState) => {
     setExpenseChecked(v.checked);
     setExpenseCategory(v.category);
@@ -161,6 +190,7 @@ export function useContractUploadForm({
         wedding: data.wedding,
         name: d.name,
         quantity: d.quantity,
+        estimated_unit_price: d.estimated_unit_price ?? null,
         acquisition_status: d.acquisition_status,
       }));
 

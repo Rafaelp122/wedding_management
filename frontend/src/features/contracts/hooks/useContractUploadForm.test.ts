@@ -390,4 +390,50 @@ describe("useContractUploadForm", () => {
       expect(toast.error).toHaveBeenCalledWith("Erro interno");
     });
   });
+
+  it("suggests contract total_amount from selected existing items and drafts with estimated_unit_price", async () => {
+    server.use(
+      getLogisticsItemsListMockHandler({
+        items: [
+          {
+            uuid: "item-priced-1",
+            name: "Cadeiras",
+            quantity: 100,
+            estimated_unit_price: "18.00",
+            scope_status: "INCLUDED",
+          } as any,
+        ],
+        count: 1,
+      }),
+    );
+
+    const { result } = renderHook(() =>
+      useContractUploadForm({
+        weddingUuid,
+        onOpenChange,
+        onSuccess,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.unlinkedItems).toHaveLength(1);
+    });
+
+    act(() => {
+      result.current.setSelectedExistingItemUuids(["item-priced-1"]);
+      result.current.setItemDrafts([
+        {
+          key: "draft-1",
+          name: "Sousplat",
+          quantity: 50,
+          estimated_unit_price: 10,
+          acquisition_status: "PENDING",
+        },
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(result.current.form.getValues("total_amount")).toBe(2300);
+    });
+  });
 });

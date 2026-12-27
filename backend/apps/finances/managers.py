@@ -157,7 +157,9 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
             ]
         )
 
-        return self.select_related("category", "contract", "wedding").annotate(
+        return self.select_related(
+            "category", "contract", "contract__supplier", "supplier", "wedding"
+        ).annotate(
             installments_count=Count("installments"),
             paid_installments_count=Count(
                 "installments",
@@ -212,7 +214,7 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
         return self
 
     def search(self, query: str | None) -> ExpenseQuerySet:
-        """Filtra despesas por texto em nome, descrição, categoria ou contrato."""
+        """Filtra despesas por texto em nome, descrição, categoria, contrato ou fornecedor."""
         if not query or not query.strip():
             return self
         term = query.strip()
@@ -221,6 +223,8 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
             | Q(description__icontains=term)
             | Q(category__name__icontains=term)
             | Q(contract__name__icontains=term)
+            | Q(supplier__name__icontains=term)
+            | Q(contract__supplier__name__icontains=term)
         )
 
     def has_contract(self, value: bool | None) -> ExpenseQuerySet:

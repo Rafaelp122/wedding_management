@@ -305,7 +305,10 @@ export const contractsDetailsReadResponseContractAddendumsItemAmountRegExp = new
 export const contractsDetailsReadResponseContractAddendumsItemHasFileDefault = false;
 export const contractsDetailsReadResponseContractHasFileDefault = false;
 export const contractsDetailsReadResponseItemsItemContractNameDefault = ``;
+export const contractsDetailsReadResponseItemsItemExpenseNameDefault = ``;
 export const contractsDetailsReadResponseItemsItemSupplierNameDefault = ``;
+export const contractsDetailsReadResponseItemsItemEstimatedUnitPriceOneRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsDetailsReadResponseItemsItemEstimatedTotalOneRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsDetailsReadResponseItemsItemScopeStatusDefault = `INCLUDED`;
 export const contractsDetailsReadResponseItemsItemRejectionReasonDefault = ``;
 export const contractsDetailsReadResponseItemsItemProcurementStatusDefault = `CONTRATADO`;
@@ -368,10 +371,15 @@ export const ContractsDetailsReadResponse = zod.object({
   "wedding": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
   "contract_name": zod.string().default(contractsDetailsReadResponseItemsItemContractNameDefault),
+  "expense": zod.union([zod.string(),zod.null()]).optional(),
+  "expense_name": zod.string().default(contractsDetailsReadResponseItemsItemExpenseNameDefault),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier_name": zod.string().default(contractsDetailsReadResponseItemsItemSupplierNameDefault),
   "name": zod.string(),
   "description": zod.string(),
   "quantity": zod.int(),
+  "estimated_unit_price": zod.union([zod.string().regex(contractsDetailsReadResponseItemsItemEstimatedUnitPriceOneRegExp),zod.null()]).optional(),
+  "estimated_total": zod.union([zod.string().regex(contractsDetailsReadResponseItemsItemEstimatedTotalOneRegExp),zod.null()]).optional(),
   "scope_status": zod.string().default(contractsDetailsReadResponseItemsItemScopeStatusDefault),
   "rejection_reason": zod.string().default(contractsDetailsReadResponseItemsItemRejectionReasonDefault),
   "procurement_status": zod.string().default(contractsDetailsReadResponseItemsItemProcurementStatusDefault),
@@ -739,6 +747,9 @@ export const contractsCreateFullBodyItemsItemDescriptionDefault = ``;
 export const contractsCreateFullBodyItemsItemQuantityDefault = 1;
 export const contractsCreateFullBodyItemsItemQuantityExclusiveMin = 0;
 
+export const contractsCreateFullBodyItemsItemEstimatedUnitPriceOneMin = 0;
+
+export const contractsCreateFullBodyItemsItemEstimatedUnitPriceTwoRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateFullBodyItemsItemScopeStatusDefault = `INCLUDED`;
 export const contractsCreateFullBodyItemsItemRejectionReasonDefault = ``;
 export const contractsCreateFullBodyItemsItemProcurementStatusDefault = `CONTRATADO`;
@@ -764,9 +775,12 @@ export const ContractsCreateFullBody = zod.object({
   "items": zod.array(zod.object({
   "wedding": zod.union([zod.string(),zod.null()]).optional(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "expense": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string().min(contractsCreateFullBodyItemsItemNameMin).max(contractsCreateFullBodyItemsItemNameMax),
   "description": zod.string().default(contractsCreateFullBodyItemsItemDescriptionDefault),
   "quantity": zod.int().gt(contractsCreateFullBodyItemsItemQuantityExclusiveMin).default(contractsCreateFullBodyItemsItemQuantityDefault),
+  "estimated_unit_price": zod.union([zod.number().min(contractsCreateFullBodyItemsItemEstimatedUnitPriceOneMin),zod.string().regex(contractsCreateFullBodyItemsItemEstimatedUnitPriceTwoRegExp),zod.null()]).optional(),
   "scope_status": zod.string().default(contractsCreateFullBodyItemsItemScopeStatusDefault),
   "rejection_reason": zod.string().default(contractsCreateFullBodyItemsItemRejectionReasonDefault),
   "procurement_status": zod.string().default(contractsCreateFullBodyItemsItemProcurementStatusDefault),

@@ -25,7 +25,7 @@ vi.mock("@/features/finances/components/expenses/CreateExpenseDialog", async (im
         <div data-testid="create-expense-dialog">
           Nova Despesa
           <button onClick={() => onOpenChange(false)}>Fechar criação</button>
-          <button onClick={onSuccess}>Concluir criação</button>
+          <button onClick={() => onSuccess()}>Concluir criação</button>
         </div>
       ) : null,
   };

@@ -39,6 +39,10 @@ A gestão de contratos e suprimentos logísticos opera sobre máquinas de estado
 - **Dimensão 2: Cotação (`ProcurementStatus`):** `A_COTAR`, `EM_NEGOCIACAO`, `CONTRATADO` (com índice `["company", "procurement_status"]` e endpoint `POST /api/v1/logistics/items/{uuid}/transition-procurement/`).
 - **Dimensão 3: Entrega Física (`DeliveryStatus`):** `PENDING` $\rightarrow$ `DELIVERED` $\rightarrow$ `RETURNED` (proibido devolver item ainda `PENDING`, código `supply_item_not_delivered`).
 - **Ciclo Operacional de Aquisição (`AcquisitionStatus`):** `PENDING` $\longleftrightarrow$ `IN_PROGRESS` $\longleftrightarrow$ `DONE`.
+- **Exclusividade Financeira e Canonicidade de Fornecedor (`SupplyItem`):**
+  - Um `SupplyItem` nunca pode apontar simultaneamente para `contract` e `expense` (`chk_item_single_financial_parent` no banco + validação em `clean()` e `ItemService`).
+  - Quando `contract` é vinculado (`assign_contract()`), `supplier` é automaticamente limpo para `None` — o fornecedor oficial vem de `contract.supplier`. Itens já vinculados a uma despesa avulsa rejeitam vínculo a contrato (`item_already_linked_to_expense`).
+  - `estimated_unit_price` ($\ge 0$, `chk_item_non_negative_est_unit_price`) é referência de cotação/sugestão e nunca alimenta `Budget` nem `Expense`.
 
 ---
 

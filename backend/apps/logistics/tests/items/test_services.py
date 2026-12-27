@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Any, cast, no_type_check
 from uuid import uuid4
 
@@ -11,6 +12,12 @@ from apps.core.exceptions import (
     DomainIntegrityError,
     ObjectNotFoundError,
 )
+from apps.finances.models import Expense
+from apps.finances.tests.factories import (
+    BudgetCategoryFactory,
+    BudgetFactory,
+)
+from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.logistics.interfaces import create_item_for_contract
 from apps.logistics.models import Item
 from apps.logistics.schemas import ItemIn, ItemPatchIn
@@ -28,6 +35,10 @@ from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
 def ContractFactory(*args: Any, **kwargs: Any) -> Contract:
     return cast(Contract, _ContractFactory(*args, **kwargs))
+
+
+def ExpenseFactory(*args: Any, **kwargs: Any) -> Expense:
+    return cast(Expense, _ExpenseFactory(*args, **kwargs))
 
 
 def ItemFactory(*args: Any, **kwargs: Any) -> Item:
@@ -817,3 +828,244 @@ class TestItemServiceLinkExistingToContract:
                 )
 
         assert exc_info.value.code == "item_not_found_or_denied"
+
+    def test_link_existing_rejects_expense_linked_and_clears_supplier(
+        self, user: Any
+    ) -> None:
+        """Rejeita item já ligado a despesa avulsa e limpa supplier ao vincular contrato."""
+        wedding, contract = _setup_item_context(user)
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
+        direct_supplier = SupplierFactory(company=user.company)
+        expense_item = ItemFactory(
+            wedding=wedding, contract=None, expense=expense, name="Velas"
+        )
+        unlinked_with_supplier = ItemFactory(
+            wedding=wedding,
+            contract=None,
+            expense=None,
+            supplier=direct_supplier,
+            name="Cadeiras",
+        )
+
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                ItemService.link_existing_to_contract(
+                    item_uuids=[expense_item.uuid],
+                    contract_uuid=contract.uuid,
+                )
+            assert exc_info.value.code == "item_already_linked_to_expense"
+
+            ItemService.link_existing_to_contract(
+                item_uuids=[unlinked_with_supplier.uuid],
+                contract_uuid=contract.uuid,
+            )
+
+        unlinked_with_supplier.refresh_from_db()
+        assert unlinked_with_supplier.contract_id == contract.pk
+        assert unlinked_with_supplier.supplier_id is None
+
+
+@pytest.mark.django_db
+class TestItemServiceExpenseSupplierAndPrice:
+    """Testes de criação e atualização com despesa avulsa, fornecedor e preço estimado."""
+
+    def test_create_with_expense_supplier_and_estimated_price(self, user: Any) -> None:
+        """Deriva wedding da despesa e persiste fornecedor e preço estimado."""
+        wedding, _ = _setup_item_context(user)
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
+        supplier = SupplierFactory(company=user.company)
+
+        with tenant_context(user.company):
+            item = ItemService.create(
+                ItemIn(
+                    expense=expense.uuid,
+                    supplier=supplier.uuid,
+                    name="Velas LED",
+                    quantity=30,
+                    estimated_unit_price=Decimal("12.50"),
+                )
+            )
+
+        assert item.wedding == wedding
+        assert item.expense == expense
+        assert item.contract is None
+        assert item.supplier == supplier
+        assert item.estimated_unit_price == Decimal("12.50")
+
+    def test_create_rejects_both_contract_and_expense(self, user: Any) -> None:
+        wedding, contract = _setup_item_context(user)
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
+
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_info:
+                ItemService.create(
+                    ItemIn(
+                        contract=contract.uuid,
+                        expense=expense.uuid,
+                        name="Conflito",
+                    )
+                )
+        assert exc_info.value.code == "item_multiple_financial_parents"
+
+    def test_update_swaps_expense_to_contract_atomically(self, user: Any) -> None:
+        """PATCH com expense=None e contract=<uuid> troca o vínculo e limpa supplier."""
+        wedding, contract = _setup_item_context(user)
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
+        supplier = SupplierFactory(company=user.company)
+        item = ItemFactory(
+            wedding=wedding,
+            contract=None,
+            expense=expense,
+            supplier=supplier,
+        )
+
+        with tenant_context(user.company):
+            updated = ItemService.update(
+                item,
+                ItemPatchIn(
+                    expense=None,
+                    contract=contract.uuid,
+                    estimated_unit_price=Decimal("25.00"),
+                ),
+            )
+
+        assert updated.expense is None
+        assert updated.contract == contract
+        assert updated.supplier is None
+        assert updated.estimated_unit_price == Decimal("25.00")
+
+    def test_create_rejects_expense_other_wedding_and_clears_supplier_with_contract(
+        self, user: Any
+    ) -> None:
+        """Valida cross-wedding de expense e limpeza de supplier ao criar com contrato."""
+        wedding, contract = _setup_item_context(user)
+        other_wedding = WeddingFactory(user_context=user)
+        budget = BudgetFactory(wedding=other_wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=other_wedding, budget=budget, company=user.company
+        )
+        other_expense = ExpenseFactory(
+            wedding=other_wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
+        supplier = SupplierFactory(company=user.company)
+
+        with tenant_context(user.company):
+            with pytest.raises(DomainIntegrityError) as exc_info:
+                ItemService.create(
+                    ItemIn(
+                        wedding=wedding.uuid,
+                        expense=other_expense.uuid,
+                        name="Cross Wedding",
+                    )
+                )
+            assert exc_info.value.code == "item_expense_wedding_mismatch"
+
+            with_contract = ItemService.create(
+                ItemIn(
+                    contract=contract.uuid,
+                    supplier=supplier.uuid,
+                    name="Item de Contrato",
+                )
+            )
+        assert with_contract.supplier is None
+
+    def test_update_rejects_both_parents_and_handles_supplier_direct_or_cross_tenant(
+        self, user: Any
+    ) -> None:
+        """Valida conflito contract+expense e supplier direto/cross-tenant no PATCH."""
+        wedding, contract = _setup_item_context(user)
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
+        supplier = SupplierFactory(company=user.company)
+        other_user = UserFactory()
+        other_supplier = SupplierFactory(company=other_user.company)
+        item = ItemFactory(wedding=wedding, contract=None, expense=None)
+
+        with tenant_context(user.company):
+            with pytest.raises(BusinessRuleViolation) as exc_conflict:
+                ItemService.update(
+                    item,
+                    ItemPatchIn(contract=contract.uuid, expense=expense.uuid),
+                )
+            assert exc_conflict.value.code == "item_multiple_financial_parents"
+
+            with pytest.raises(ObjectNotFoundError):
+                ItemService.update(item, ItemPatchIn(supplier=other_supplier.uuid))
+
+            updated = ItemService.update(
+                item, ItemPatchIn(supplier=supplier.uuid, expense=expense.uuid)
+            )
+            assert updated.supplier == supplier
+            assert updated.expense == expense
+
+            cleared = ItemService.update(updated, ItemPatchIn(supplier=None))
+            assert cleared.supplier is None
+
+    def test_create_expense_cross_tenant_raises_not_found(self, user: Any) -> None:
+        """Despesa de outro tenant é recusada na criação do item."""
+        other_user = UserFactory()
+        other_wedding = WeddingFactory(user_context=other_user)
+        other_budget = BudgetFactory(wedding=other_wedding, company=other_user.company)
+        other_category = BudgetCategoryFactory(
+            wedding=other_wedding, budget=other_budget, company=other_user.company
+        )
+        other_expense = ExpenseFactory(
+            wedding=other_wedding,
+            category=other_category,
+            company=other_user.company,
+            contract=None,
+        )
+
+        with tenant_context(user.company):
+            with pytest.raises(ObjectNotFoundError) as exc_info:
+                ItemService.create(
+                    ItemIn(expense=other_expense.uuid, name="Invasão Despesa")
+                )
+        assert exc_info.value.code == "expense_not_found_or_denied"

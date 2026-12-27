@@ -20,6 +20,7 @@ def item_list_selector(
     status: str | None = None,
     search: str | None = None,
     contract_id: UUID | str | Contract | None = None,
+    expense_id: UUID | str | None = None,
     unlinked_only: bool = False,
     scope_status: str | None = None,
     delivery_status: str | None = None,
@@ -41,8 +42,11 @@ def item_list_selector(
         qs = qs.search(search)
     if unlinked_only:
         qs = qs.unlinked()
-    elif contract_id:
-        qs = qs.for_contract(contract_id)
+    else:
+        if contract_id:
+            qs = qs.for_contract(contract_id)
+        if expense_id:
+            qs = qs.for_expense(expense_id)
     return qs
 
 
@@ -107,6 +111,12 @@ def item_get_selector(uuid: UUID | str) -> SupplyItem:
     return get_object_or_404_scoped(
         SupplyItem,
         uuid,
-        select_related=["wedding", "contract", "contract__supplier"],
+        select_related=[
+            "wedding",
+            "contract",
+            "contract__supplier",
+            "expense",
+            "supplier",
+        ],
         detail="Item de logística não encontrado.",
     )

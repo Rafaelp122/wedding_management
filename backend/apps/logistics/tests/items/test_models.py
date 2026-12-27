@@ -1,13 +1,23 @@
+from decimal import Decimal
 from typing import Any, cast
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 
 from apps.contracts.models import Contract
+from apps.contracts.tests.factories import SupplierFactory as _SupplierFactory
 from apps.core.exceptions import BusinessRuleViolation, DomainIntegrityError
+from apps.finances.models import Expense
+from apps.finances.tests.factories import (
+    BudgetCategoryFactory,
+    BudgetFactory,
+)
+from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.logistics.models import Item
 from apps.logistics.tests.factories import ContractFactory as _ContractFactory
 from apps.logistics.tests.factories import ItemFactory as _ItemFactory
+from apps.suppliers.models import Supplier
 from apps.tenants.context import tenant_context
 from apps.users.models import User
 from apps.weddings.models import Wedding
@@ -18,8 +28,16 @@ def ContractFactory(*args: Any, **kwargs: Any) -> Contract:
     return cast(Contract, _ContractFactory(*args, **kwargs))
 
 
+def ExpenseFactory(*args: Any, **kwargs: Any) -> Expense:
+    return cast(Expense, _ExpenseFactory(*args, **kwargs))
+
+
 def ItemFactory(*args: Any, **kwargs: Any) -> Item:
     return cast(Item, _ItemFactory(*args, **kwargs))
+
+
+def SupplierFactory(*args: Any, **kwargs: Any) -> Supplier:
+    return cast(Supplier, _SupplierFactory(*args, **kwargs))
 
 
 def WeddingFactory(*args: Any, **kwargs: Any) -> Wedding:
@@ -243,3 +261,123 @@ class TestItemContractOperations:
         item.acquisition_status = Item.AcquisitionStatus.DONE
         with pytest.raises(ValidationError):
             item.clean()
+
+
+@pytest.mark.django_db
+class TestItemExpenseSupplierAndPrice:
+    """Testes das invariantes de despesa avulsa, fornecedor e preço estimado."""
+
+    @staticmethod
+    def _make_expense(user: User, wedding: Wedding) -> Expense:
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        return ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
+
+    def test_clean_rejects_contract_and_expense_simultaneously(
+        self, user: User
+    ) -> None:
+        wedding = WeddingFactory(user_context=user)
+        contract = ContractFactory(wedding=wedding)
+        expense = self._make_expense(user, wedding)
+        item = Item(
+            company=user.company,
+            wedding=wedding,
+            contract=contract,
+            expense=expense,
+            name="Item Duplo",
+        )
+        with pytest.raises(ValidationError) as exc_info:
+            item.clean()
+        assert "expense" in exc_info.value.message_dict
+
+    def test_db_constraint_rejects_contract_and_expense_simultaneously(
+        self, user: User
+    ) -> None:
+        wedding = WeddingFactory(user_context=user)
+        contract = ContractFactory(wedding=wedding)
+        expense = self._make_expense(user, wedding)
+        item = Item(
+            company=user.company,
+            wedding=wedding,
+            contract=contract,
+            expense=expense,
+            name="Bypass Clean",
+        )
+        with pytest.raises(IntegrityError):
+            Item.unscoped.bulk_create([item])
+
+    def test_clean_rejects_expense_other_wedding_and_negative_price(
+        self, user: User
+    ) -> None:
+        wedding_1 = WeddingFactory(user_context=user)
+        wedding_2 = WeddingFactory(user_context=user)
+        expense_2 = self._make_expense(user, wedding_2)
+
+        item_mismatch = Item(
+            company=user.company,
+            wedding=wedding_1,
+            expense=expense_2,
+            name="Cross Wedding",
+        )
+        with pytest.raises(ValidationError) as exc_mismatch:
+            item_mismatch.clean()
+        assert "expense" in exc_mismatch.value.message_dict
+
+        item_negative = Item(
+            company=user.company,
+            wedding=wedding_1,
+            name="Preço Negativo",
+            estimated_unit_price=Decimal("-1.00"),
+        )
+        with pytest.raises(ValidationError) as exc_neg:
+            item_negative.clean()
+        assert "estimated_unit_price" in exc_neg.value.message_dict
+
+    def test_assign_contract_clears_supplier_and_blocks_expense(
+        self, user: User
+    ) -> None:
+        wedding = WeddingFactory(user_context=user)
+        supplier = SupplierFactory(company=user.company)
+        contract = ContractFactory(wedding=wedding, supplier=supplier)
+        expense = self._make_expense(user, wedding)
+
+        item_with_supplier = ItemFactory(
+            wedding=wedding, contract=None, supplier=supplier
+        )
+        item_with_supplier.assign_contract(contract)
+        assert item_with_supplier.contract == contract
+        assert item_with_supplier.supplier is None
+
+        item_with_expense = ItemFactory(wedding=wedding, contract=None, expense=expense)
+        with pytest.raises(BusinessRuleViolation) as exc_info:
+            item_with_expense.assign_contract(contract)
+        assert exc_info.value.code == "item_already_linked_to_expense"
+
+    def test_assign_expense_and_detach_expense(self, user: User) -> None:
+        wedding = WeddingFactory(user_context=user)
+        contract = ContractFactory(wedding=wedding)
+        expense = self._make_expense(user, wedding)
+        other_wedding = WeddingFactory(user_context=user)
+        other_expense = self._make_expense(user, other_wedding)
+
+        item_free = ItemFactory(wedding=wedding, contract=None, expense=None)
+        item_free.assign_expense(expense)
+        assert item_free.expense == expense
+        item_free.detach_expense()
+        assert item_free.expense is None
+
+        with pytest.raises(DomainIntegrityError) as exc_mismatch:
+            item_free.assign_expense(other_expense)
+        assert exc_mismatch.value.code == "item_expense_wedding_mismatch"
+
+        item_contract = ItemFactory(wedding=wedding, contract=contract)
+        with pytest.raises(BusinessRuleViolation) as exc_conflict:
+            item_contract.assign_expense(expense)
+        assert exc_conflict.value.code == "item_already_linked_to_contract"

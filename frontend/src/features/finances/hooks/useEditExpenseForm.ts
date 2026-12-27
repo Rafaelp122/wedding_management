@@ -7,6 +7,7 @@ import {
   useFinancesExpensesUpdate,
   useFinancesExpensesContractsLookup,
 } from "@/api/generated/v1/endpoints/finances/finances";
+import { useSuppliersList } from "@/api/generated/v1/endpoints/suppliers/suppliers";
 import { FinancesExpensesUpdateBody } from "@/api/generated/v1/zod/finances/finances";
 import { createMutationCallbacks } from "@/hooks/use-mutation-toast";
 import { buildPatchPayload } from "@/lib/patch-payload";
@@ -45,6 +46,11 @@ export function useEditExpenseForm({
   });
   const contracts = contractsResponse?.data?.items || [];
 
+  const { data: suppliersResponse } = useSuppliersList(undefined, {
+    query: { enabled: open !== false },
+  });
+  const suppliers = suppliersResponse?.data?.items || [];
+
   const hasPaid = (expense.paid_installments_count ?? 0) > 0;
 
   const form = useForm<EditExpenseFormData>({
@@ -55,6 +61,7 @@ export function useEditExpenseForm({
       estimated_amount: Number(expense.estimated_amount) || 0,
       actual_amount: Number(expense.actual_amount) || 0,
       contract: expense.contract || null,
+      supplier: expense.contract ? null : (expense.supplier || null),
     },
   });
 
@@ -66,6 +73,7 @@ export function useEditExpenseForm({
         estimated_amount: Number(expense.estimated_amount) || 0,
         actual_amount: Number(expense.actual_amount) || 0,
         contract: expense.contract || null,
+        supplier: expense.contract ? null : (expense.supplier || null),
       });
     }
   }, [form, expense, open]);
@@ -78,19 +86,23 @@ export function useEditExpenseForm({
   );
 
   const onSubmit = (data: EditExpenseFormData) => {
+    const nextContract = data.contract || null;
+    const nextSupplier = nextContract ? null : (data.supplier || null);
     const original: Record<string, unknown> = {
       name: expense.name || "",
       description: expense.description || "",
       estimated_amount: Number(expense.estimated_amount) || 0,
       actual_amount: Number(expense.actual_amount) || 0,
       contract: expense.contract || null,
+      supplier: expense.contract ? null : (expense.supplier || null),
     };
     const modified: Record<string, unknown> = {
       name: data.name,
       description: data.description,
       estimated_amount: Number(data.estimated_amount) || 0,
       actual_amount: Number(data.actual_amount) || 0,
-      contract: data.contract,
+      contract: nextContract,
+      supplier: nextSupplier,
     };
     const payload = buildPatchPayload(original, modified, [
       "name",
@@ -98,6 +110,7 @@ export function useEditExpenseForm({
       "estimated_amount",
       "actual_amount",
       "contract",
+      "supplier",
     ]);
 
     mutate(
@@ -113,6 +126,7 @@ export function useEditExpenseForm({
   return {
     form,
     contracts,
+    suppliers,
     hasPaid,
     isPending,
     handleOpenChange,

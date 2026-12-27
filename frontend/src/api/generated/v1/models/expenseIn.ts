@@ -11,6 +11,7 @@
 export interface ExpenseIn {
   category: string;
   contract?: string | null;
+  supplier?: string | null;
   /**
      * @minLength 1
      * @maxLength 255

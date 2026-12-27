@@ -361,4 +361,85 @@ describe("WeddingLogisticsTab", () => {
       );
     });
   });
+
+  it("cria despesa a partir de item livre e vincula via PATCH", async () => {
+    let createdExpensePayload: unknown;
+    let patchedItemPayload: unknown;
+    const freeItem = createMockItem({
+      uuid: "i-free",
+      wedding: WEDDING_UUID,
+      name: "Velas LED",
+      description: "Kit com pilhas",
+      quantity: 10,
+      supplier: "sup-1",
+      supplier_name: "Loja Luz",
+      estimated_unit_price: "12.50",
+      estimated_total: "125.00",
+      contract: null,
+      expense: null,
+      scope_status: "INCLUDED",
+      procurement_status: "A_COTAR",
+      acquisition_status: "PENDING",
+      delivery_status: "PENDING",
+    });
+
+    server.use(
+      http.get("*/api/v1/logistics/items/", () =>
+        HttpResponse.json({ items: [freeItem], count: 1 }),
+      ),
+      http.get("*/api/v1/finances/categories/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "cat-1", name: "Decoração" }],
+          count: 1,
+        }),
+      ),
+      http.get("*/api/v1/finances/expenses/contracts-lookup/", () =>
+        HttpResponse.json({ items: [], count: 0 }),
+      ),
+      http.get("*/api/v1/suppliers/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "sup-1", name: "Loja Luz" }],
+          count: 1,
+        }),
+      ),
+      http.post("*/api/v1/finances/expenses/", async ({ request }) => {
+        createdExpensePayload = await request.json();
+        return HttpResponse.json({ uuid: "exp-new" }, { status: 201 });
+      }),
+      http.patch("*/api/v1/logistics/items/:uuid/", async ({ request }) => {
+        patchedItemPayload = await request.json();
+        return HttpResponse.json({ ...freeItem, expense: "exp-new" });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Velas LED")).length).toBeGreaterThanOrEqual(1);
+    const menus = screen.getAllByRole("button", { name: /ações do item/i });
+    await user.click(menus[0]);
+    await user.click(
+      await screen.findByRole("menuitem", { name: /criar despesa deste item/i }),
+    );
+
+    expect(await screen.findByText("Nova Despesa")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nome da Despesa")).toHaveValue("Velas LED");
+    expect(screen.getByLabelText("Valor Estimado")).toHaveValue(125);
+    expect(screen.getByLabelText("Valor Real (Contratado)")).toHaveValue(125);
+
+    await user.click(screen.getByRole("combobox", { name: /categoria/i }));
+    await user.click(await screen.findByRole("option", { name: "Decoração" }));
+    await user.click(screen.getByRole("button", { name: /criar despesa/i }));
+
+    await waitFor(() => {
+      expect(createdExpensePayload).toMatchObject({
+        category: "cat-1",
+        supplier: "sup-1",
+        name: "Velas LED",
+        estimated_amount: 125,
+        actual_amount: 125,
+      });
+      expect(patchedItemPayload).toEqual({ expense: "exp-new" });
+    });
+  });
 });

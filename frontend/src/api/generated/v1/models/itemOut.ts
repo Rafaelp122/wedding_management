@@ -13,10 +13,15 @@ export interface ItemOut {
   wedding: string;
   contract?: string | null;
   contract_name?: string;
+  expense?: string | null;
+  expense_name?: string;
+  supplier?: string | null;
   supplier_name?: string;
   name: string;
   description: string;
   quantity: number;
+  estimated_unit_price?: string | null;
+  estimated_total?: string | null;
   scope_status?: string;
   rejection_reason?: string;
   procurement_status?: string;

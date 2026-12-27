@@ -430,4 +430,46 @@ describe("ExpenseDetailSheet", () => {
       expect(toast.error).toHaveBeenCalledWith("Valor inválido");
     });
   });
+
+  it("displays linked logistics items and direct supplier name", async () => {
+    const expense = createMockExpense({
+      uuid: "exp-items",
+      supplier_name: "Loja Luz",
+    });
+    server.use(
+      http.get("*/api/v1/finances/expenses/:uuid/", () =>
+        HttpResponse.json(expense),
+      ),
+      http.get("*/api/v1/finances/installments/", () =>
+        HttpResponse.json({ items: [], count: 0 }),
+      ),
+      http.get("*/api/v1/logistics/items/", () =>
+        HttpResponse.json({
+          items: [
+            {
+              uuid: "item-1",
+              wedding: expense.wedding,
+              name: "Velas LED",
+              description: "",
+              quantity: 30,
+              acquisition_status: "PENDING",
+              delivery_status: "DELIVERED",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-01T00:00:00Z",
+            },
+          ],
+          count: 1,
+        }),
+      ),
+    );
+
+    render(
+      <ExpenseDetailSheet expense={expense} open={true} onOpenChange={vi.fn()} />,
+    );
+
+    expect(await screen.findByText("Loja Luz")).toBeInTheDocument();
+    expect(await screen.findByText("Itens Vinculados (1)")).toBeInTheDocument();
+    expect(screen.getByText("Velas LED")).toBeInTheDocument();
+    expect(screen.getByText("30x")).toBeInTheDocument();
+  });
 });

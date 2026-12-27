@@ -1,6 +1,10 @@
+import { useWatch } from "react-hook-form";
+
+import type { ExpenseOut } from "@/api/generated/v1/models/expenseOut";
 import {
   useCreateExpenseForm,
   type ExpenseInitialContract,
+  type ExpenseInitialItem,
 } from "../../hooks/useCreateExpenseForm";
 import { FormDialog } from "@/components/form-dialog";
 import {
@@ -23,25 +27,37 @@ interface CreateExpenseDialogProps {
   weddingUuid: string;
   open: boolean;
   initialContract?: ExpenseInitialContract | null;
+  initialItem?: ExpenseInitialItem | null;
   onOpenChange: (open: boolean) => void;
-  onSuccess: () => void;
+  onSuccess: (createdExpense?: ExpenseOut) => void;
 }
 
 export function CreateExpenseDialog({
   weddingUuid,
   open,
   initialContract,
+  initialItem,
   onOpenChange,
   onSuccess,
 }: CreateExpenseDialogProps) {
-  const { form, categories, contracts, isPending, onSubmit, handleOpenChange } =
-    useCreateExpenseForm({
-      weddingUuid,
-      open,
-      initialContract,
-      onOpenChange,
-      onSuccess,
-    });
+  const {
+    form,
+    categories,
+    contracts,
+    suppliers,
+    isPending,
+    onSubmit,
+    handleOpenChange,
+  } = useCreateExpenseForm({
+    weddingUuid,
+    open,
+    initialContract,
+    initialItem,
+    onOpenChange,
+    onSuccess,
+  });
+
+  const selectedContract = useWatch({ control: form.control, name: "contract" });
 
   return (
     <FormDialog
@@ -101,6 +117,22 @@ export function CreateExpenseDialog({
         getItemLabel={(c) => c.name || c.uuid.substring(0, 8)}
         placeholder="Nenhum (Despesa sem contrato)"
       />
+
+      {!selectedContract ? (
+        <FormSelectNullable
+          control={form.control}
+          name="supplier"
+          label="Fornecedor (Opcional)"
+          items={suppliers}
+          getItemKey={(s) => s.uuid}
+          getItemLabel={(s) => s.name}
+          placeholder="Nenhum fornecedor"
+        />
+      ) : (
+        <p className="text-xs text-muted-foreground -mt-2">
+          Fornecedor herdado do contrato selecionado.
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <FormNumber

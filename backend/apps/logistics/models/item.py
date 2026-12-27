@@ -9,6 +9,7 @@ Referências: RF07-RF08
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import TYPE_CHECKING, ClassVar
 
 from django.core.exceptions import ValidationError
@@ -22,6 +23,7 @@ from apps.tenants.models import TenantModel
 
 if TYPE_CHECKING:
     from apps.contracts.models import Contract
+    from apps.finances.models import Expense
 
 
 class SupplyItem(TenantModel, WeddingOwnedMixin):
@@ -69,10 +71,37 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
         verbose_name="Contrato",
         help_text="Contrato associado a este item",
     )
+    # Relação N:1 - Muitos itens avulsos podem apontar para a mesma despesa
+    expense = models.ForeignKey(
+        "finances.Expense",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="items",
+        verbose_name="Despesa",
+        help_text="Despesa avulsa associada (mutuamente exclusiva com contrato)",
+    )
+    supplier = models.ForeignKey(
+        "suppliers.Supplier",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="supply_items",
+        verbose_name="Fornecedor",
+        help_text="Fornecedor para itens sem contrato (quando há contrato, prevalece o do contrato)",
+    )
 
     name = models.CharField(max_length=255, verbose_name="Nome do Item")
     description = models.TextField(blank=True, verbose_name="Descrição/Especificações")
     quantity = models.PositiveIntegerField(default=1, verbose_name="Quantidade")
+    estimated_unit_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Preço Unitário Estimado",
+        help_text="Valor de referência para cotação (não alimenta o realizado financeiro)",
+    )
 
     scope_status = models.CharField(
         max_length=20,
@@ -119,6 +148,18 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
             models.Index(fields=["company", "scope_status"]),
             models.Index(fields=["company", "delivery_status"]),
             models.Index(fields=["company", "procurement_status"]),
+            models.Index(fields=["expense"]),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(contract__isnull=False, expense__isnull=False),
+                name="chk_item_single_financial_parent",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(estimated_unit_price__isnull=True)
+                | models.Q(estimated_unit_price__gte=0),
+                name="chk_item_non_negative_est_unit_price",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -131,6 +172,26 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
                 {"quantity": "A quantidade deve ser de no mínimo 1 unidade."}
             )
         if (
+            self.estimated_unit_price is not None
+            and self.estimated_unit_price < Decimal("0.00")
+        ):
+            raise ValidationError(
+                {
+                    "estimated_unit_price": (
+                        "O preço unitário estimado não pode ser negativo."
+                    )
+                }
+            )
+        if self.contract_id is not None and self.expense_id is not None:
+            raise ValidationError(
+                {
+                    "expense": (
+                        "Um item não pode estar vinculado simultaneamente a um "
+                        "contrato e a uma despesa."
+                    )
+                }
+            )
+        if (
             self.contract
             and self.wedding_id
             and self.contract.wedding_id != self.wedding_id
@@ -139,6 +200,18 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
                 {
                     "contract": (
                         "O contrato informado não pertence ao casamento deste item."
+                    )
+                }
+            )
+        if (
+            self.expense
+            and self.wedding_id
+            and self.expense.wedding_id != self.wedding_id
+        ):
+            raise ValidationError(
+                {
+                    "expense": (
+                        "A despesa informada não pertence ao casamento deste item."
                     )
                 }
             )
@@ -236,21 +309,58 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
         self.procurement_status = target
 
     def assign_contract(self, contract: Contract) -> None:
-        """Associa o item a um contrato garantindo consistência de casamento.
+        """Associa o item a um contrato garantindo exclusividade e casamento único.
 
         Raises:
-            BusinessRuleViolation: Se o contrato pertencer a outro casamento.
+            DomainIntegrityError: Se o contrato pertencer a outro casamento.
+            BusinessRuleViolation: Se o item já estiver vinculado a uma despesa avulsa.
         """
         if self.wedding_id and contract.wedding_id != self.wedding_id:
             raise DomainIntegrityError(
                 detail="O contrato informado não pertence ao casamento deste item.",
                 code="item_contract_wedding_mismatch",
             )
+        if self.expense_id is not None:
+            raise BusinessRuleViolation(
+                detail=(
+                    f"O item '{self.name}' já está vinculado a uma despesa avulsa. "
+                    "Desvincule a despesa antes de associar um contrato."
+                ),
+                code="item_already_linked_to_expense",
+            )
         self.contract = contract
+        # Canonicidade: quando há contrato, o fornecedor oficial é contract.supplier
+        self.supplier = None
 
     def detach_contract(self) -> None:
         """Remove o vínculo do item com seu contrato."""
         self.contract = None
+
+    def assign_expense(self, expense: Expense) -> None:
+        """Associa o item a uma despesa avulsa garantindo exclusividade e casamento único.
+
+        Raises:
+            DomainIntegrityError: Se a despesa pertencer a outro casamento.
+            BusinessRuleViolation: Se o item já estiver vinculado a um contrato.
+        """
+        if self.wedding_id and expense.wedding_id != self.wedding_id:
+            raise DomainIntegrityError(
+                detail="A despesa informada não pertence ao casamento deste item.",
+                code="item_expense_wedding_mismatch",
+            )
+        if self.contract_id is not None:
+            raise BusinessRuleViolation(
+                detail=(
+                    f"O item '{self.name}' já está vinculado a um contrato. "
+                    "Desvincule o contrato antes de associar uma despesa avulsa."
+                ),
+                code="item_already_linked_to_contract",
+            )
+        self.expense = expense
+
+    def detach_expense(self) -> None:
+        """Remove o vínculo do item com sua despesa avulsa."""
+        self.expense = None
 
     def can_transition_to(self, target_status: str | AcquisitionStatus) -> bool:
         """Verifica se a transição para o status de aquisição informado é válida."""

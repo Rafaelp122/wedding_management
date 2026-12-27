@@ -26,16 +26,21 @@ erDiagram
     Company ||--o{ SupplyItem : "isola no tenant (CASCADE)"
     Wedding ||--o{ SupplyItem : "demanda (CASCADE)"
     Contract ||--o{ SupplyItem : "contempla opcionalmente (0..1:N / SET_NULL)"
+    Expense ||--o{ SupplyItem : "cobre avulso opcionalmente (0..1:N / SET_NULL)"
+    Supplier ||--o{ SupplyItem : "fornece avulso opcionalmente (0..1:N / SET_NULL)"
 
     SupplyItem {
         bigint id PK
         uuid uuid UK "Identificador Público"
         bigint company_id FK "Company (Tenant)"
         bigint wedding_id FK "Wedding"
-        bigint contract_id FK "Contract (SET_NULL, Opcional)"
+        bigint contract_id FK "Contract (SET_NULL, exclusivo com expense)"
+        bigint expense_id FK "Expense (SET_NULL, exclusivo com contract)"
+        bigint supplier_id FK "Supplier (SET_NULL, NULL quando há contrato)"
         string name "Nome do Item / Serviço"
         text description "Descrição / Especificações"
         integer quantity "Quantidade (>= 1)"
+        decimal estimated_unit_price "Preço unitário estimado (>= 0, opcional, não-contábil)"
         string scope_status "DESIRED | INCLUDED | DISCARDED"
         text rejection_reason "Motivo do Descarte (Obrigatório se DISCARDED)"
         string procurement_status "A_COTAR | EM_NEGOCIACAO | CONTRATADO"
@@ -48,7 +53,7 @@ erDiagram
 
 | Entidade | Papel & Relações | Campos & Tipos | Invariantes de Persistência & Regras Logísticas |
 | :--- | :--- | :--- | :--- |
-| **`SupplyItem`** | Item / Suprimento Logístico (N:1 com `Wedding`, 0..1:N com `Contract`) | `contract` (FK, `SET_NULL`, nullable — sem FK direta para `Supplier`; o nome do fornecedor é resolvido via `contract.supplier`), `name`, `description`, `quantity` (Int $\ge 1$), `scope_status`, `rejection_reason`, `procurement_status`, `delivery_status`, `acquisition_status` | **Escopo (`BR-L06`):** se `DISCARDED`, exige `rejection_reason` e bloqueia entrega, devolução, aquisição e mudança de cotação.<br/>**Entrega:** proibido marcar como `RETURNED` um item ainda `PENDING`. |
+| **`SupplyItem`** | Item / Suprimento Logístico (N:1 com `Wedding`, 0..1:N com `Contract` **ou** `Expense`) | `contract` (FK, `SET_NULL`, nullable), `expense` (FK, `SET_NULL`, nullable, exclusivo com `contract`), `supplier` (FK, `SET_NULL`, nullable — limpo automaticamente quando há contrato), `name`, `description`, `quantity` (Int $\ge 1$), `estimated_unit_price` (`Decimal(12,2)`, nullable, $\ge 0$, referência não-contábil), `scope_status`, `rejection_reason`, `procurement_status`, `delivery_status`, `acquisition_status` | **Exclusividade Financeira (`chk_item_single_financial_parent`):** proibido preencher `contract` e `expense` simultaneamente.<br/>**Canonicidade de Fornecedor:** quando `contract` está preenchido, `supplier` fica `NULL` e o nome/UUID exibido vem de `contract.supplier`.<br/>**Preço Estimado:** apenas referência de cotação/sugestão; **não** altera `Budget` nem `Expense`.<br/>**Escopo (`BR-L06`):** se `DISCARDED`, exige `rejection_reason` e bloqueia entrega, devolução, aquisição e mudança de cotação.<br/>**Entrega:** proibido marcar como `RETURNED` um item ainda `PENDING`. |
 
 ---
 
@@ -60,8 +65,9 @@ erDiagram
 | **`BR-L06`** | **Motivo Obrigatório ao Descartar Item** | Ao marcar `scope_status = DISCARDED`, `rejection_reason` é obrigatório no `clean()` e ações operacionais ficam bloqueadas. | `SupplyItem` | [contract-state-machine.md](../business-rules/logistics/contract-state-machine.md) |
 
 ### Matriz de Integração e Relações Cruzadas
-- **Com `apps.contracts`:** Itens são criados a partir de contratos via `apps.logistics.interfaces.create_item_for_contract` preservando `scope_status`, `rejection_reason`, `procurement_status`, `delivery_status` e `acquisition_status`.
-- **Com `apps.suppliers`:** Não existe FK `SupplyItem.supplier`; `ItemOut` expõe `contract_name` e `supplier_name` via `select_related("wedding", "contract", "contract__supplier")`.
+- **Com `apps.contracts`:** Itens são criados/vinculados a partir de contratos via `apps.logistics.interfaces` (`create_item_for_contract` e `link_existing_items_to_contract`). Itens já vinculados a despesa avulsa não podem ser vinculados a contrato sem desvinculação prévia (`item_already_linked_to_expense`).
+- **Com `apps.finances`:** `SupplyItem.expense` usa FK por string `"finances.Expense"` e resolução lazy no `ItemService` para evitar ciclo `finances -> contracts -> logistics` no Tach. O vínculo é estritamente para rastreabilidade de compras avulsas (sem contrato), nunca recalcula valores financeiros.
+- **Com `apps.suppliers`:** Via `apps.suppliers.interfaces.get_supplier_for_company` (ADR-031) para itens sem contrato; quando há contrato, `contract.supplier` tem precedência canônica.
 
 ---
 

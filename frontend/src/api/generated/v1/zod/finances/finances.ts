@@ -428,6 +428,7 @@ export const financesExpensesListResponseItemsItemDescriptionDefault = ``;
 export const financesExpensesListResponseItemsItemEstimatedAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesListResponseItemsItemActualAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesListResponseItemsItemCategoryNameDefault = ``;
+export const financesExpensesListResponseItemsItemSupplierNameDefault = ``;
 export const financesExpensesListResponseItemsItemStatusDefault = `PENDING`;
 export const financesExpensesListResponseItemsItemInstallmentsCountDefault = 0;
 export const financesExpensesListResponseItemsItemPaidInstallmentsCountDefault = 0;
@@ -444,12 +445,14 @@ export const FinancesExpensesListResponse = zod.object({
   "wedding": zod.string(),
   "category": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string(),
   "description": zod.string().default(financesExpensesListResponseItemsItemDescriptionDefault),
   "estimated_amount": zod.string().regex(financesExpensesListResponseItemsItemEstimatedAmountRegExp),
   "actual_amount": zod.string().regex(financesExpensesListResponseItemsItemActualAmountRegExp),
   "category_name": zod.string().default(financesExpensesListResponseItemsItemCategoryNameDefault),
   "contract_description": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier_name": zod.string().default(financesExpensesListResponseItemsItemSupplierNameDefault),
   "status": zod.string().default(financesExpensesListResponseItemsItemStatusDefault),
   "installments_count": zod.int().default(financesExpensesListResponseItemsItemInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesListResponseItemsItemPaidInstallmentsCountDefault),
@@ -489,6 +492,7 @@ export const financesExpensesCreateBodyNumInstallmentsOneMax = 24;
 export const FinancesExpensesCreateBody = zod.object({
   "category": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string().min(financesExpensesCreateBodyNameMin).max(financesExpensesCreateBodyNameMax),
   "description": zod.string().max(financesExpensesCreateBodyDescriptionMax).default(financesExpensesCreateBodyDescriptionDefault),
   "estimated_amount": zod.union([zod.number().min(financesExpensesCreateBodyEstimatedAmountOneMin),zod.string().regex(financesExpensesCreateBodyEstimatedAmountTwoRegExp)]),
@@ -501,6 +505,7 @@ export const financesExpensesCreateResponseDescriptionDefault = ``;
 export const financesExpensesCreateResponseEstimatedAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesCreateResponseActualAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesCreateResponseCategoryNameDefault = ``;
+export const financesExpensesCreateResponseSupplierNameDefault = ``;
 export const financesExpensesCreateResponseStatusDefault = `PENDING`;
 export const financesExpensesCreateResponseInstallmentsCountDefault = 0;
 export const financesExpensesCreateResponsePaidInstallmentsCountDefault = 0;
@@ -516,12 +521,14 @@ export const FinancesExpensesCreateResponse = zod.object({
   "wedding": zod.string(),
   "category": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string(),
   "description": zod.string().default(financesExpensesCreateResponseDescriptionDefault),
   "estimated_amount": zod.string().regex(financesExpensesCreateResponseEstimatedAmountRegExp),
   "actual_amount": zod.string().regex(financesExpensesCreateResponseActualAmountRegExp),
   "category_name": zod.string().default(financesExpensesCreateResponseCategoryNameDefault),
   "contract_description": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier_name": zod.string().default(financesExpensesCreateResponseSupplierNameDefault),
   "status": zod.string().default(financesExpensesCreateResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesCreateResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesCreateResponsePaidInstallmentsCountDefault),
@@ -577,6 +584,7 @@ export const financesExpensesReadResponseDescriptionDefault = ``;
 export const financesExpensesReadResponseEstimatedAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesReadResponseActualAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesReadResponseCategoryNameDefault = ``;
+export const financesExpensesReadResponseSupplierNameDefault = ``;
 export const financesExpensesReadResponseStatusDefault = `PENDING`;
 export const financesExpensesReadResponseInstallmentsCountDefault = 0;
 export const financesExpensesReadResponsePaidInstallmentsCountDefault = 0;
@@ -592,12 +600,14 @@ export const FinancesExpensesReadResponse = zod.object({
   "wedding": zod.string(),
   "category": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string(),
   "description": zod.string().default(financesExpensesReadResponseDescriptionDefault),
   "estimated_amount": zod.string().regex(financesExpensesReadResponseEstimatedAmountRegExp),
   "actual_amount": zod.string().regex(financesExpensesReadResponseActualAmountRegExp),
   "category_name": zod.string().default(financesExpensesReadResponseCategoryNameDefault),
   "contract_description": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier_name": zod.string().default(financesExpensesReadResponseSupplierNameDefault),
   "status": zod.string().default(financesExpensesReadResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesReadResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesReadResponsePaidInstallmentsCountDefault),
@@ -633,6 +643,7 @@ export const financesExpensesUpdateBodyActualAmountTwoRegExp = new RegExp('^(?!^
 
 export const FinancesExpensesUpdateBody = zod.object({
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.union([zod.string().min(financesExpensesUpdateBodyNameOneMin).max(financesExpensesUpdateBodyNameOneMax),zod.null()]).optional(),
   "description": zod.union([zod.string().max(financesExpensesUpdateBodyDescriptionOneMax),zod.null()]).optional(),
   "estimated_amount": zod.union([zod.number().min(financesExpensesUpdateBodyEstimatedAmountOneMin),zod.string().regex(financesExpensesUpdateBodyEstimatedAmountTwoRegExp),zod.null()]).optional(),
@@ -643,6 +654,7 @@ export const financesExpensesUpdateResponseDescriptionDefault = ``;
 export const financesExpensesUpdateResponseEstimatedAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesUpdateResponseActualAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesUpdateResponseCategoryNameDefault = ``;
+export const financesExpensesUpdateResponseSupplierNameDefault = ``;
 export const financesExpensesUpdateResponseStatusDefault = `PENDING`;
 export const financesExpensesUpdateResponseInstallmentsCountDefault = 0;
 export const financesExpensesUpdateResponsePaidInstallmentsCountDefault = 0;
@@ -658,12 +670,14 @@ export const FinancesExpensesUpdateResponse = zod.object({
   "wedding": zod.string(),
   "category": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string(),
   "description": zod.string().default(financesExpensesUpdateResponseDescriptionDefault),
   "estimated_amount": zod.string().regex(financesExpensesUpdateResponseEstimatedAmountRegExp),
   "actual_amount": zod.string().regex(financesExpensesUpdateResponseActualAmountRegExp),
   "category_name": zod.string().default(financesExpensesUpdateResponseCategoryNameDefault),
   "contract_description": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier_name": zod.string().default(financesExpensesUpdateResponseSupplierNameDefault),
   "status": zod.string().default(financesExpensesUpdateResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesUpdateResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesUpdateResponsePaidInstallmentsCountDefault),
@@ -732,6 +746,7 @@ export const financesExpensesRenegotiateResponseDescriptionDefault = ``;
 export const financesExpensesRenegotiateResponseEstimatedAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesRenegotiateResponseActualAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesRenegotiateResponseCategoryNameDefault = ``;
+export const financesExpensesRenegotiateResponseSupplierNameDefault = ``;
 export const financesExpensesRenegotiateResponseStatusDefault = `PENDING`;
 export const financesExpensesRenegotiateResponseInstallmentsCountDefault = 0;
 export const financesExpensesRenegotiateResponsePaidInstallmentsCountDefault = 0;
@@ -747,12 +762,14 @@ export const FinancesExpensesRenegotiateResponse = zod.object({
   "wedding": zod.string(),
   "category": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string(),
   "description": zod.string().default(financesExpensesRenegotiateResponseDescriptionDefault),
   "estimated_amount": zod.string().regex(financesExpensesRenegotiateResponseEstimatedAmountRegExp),
   "actual_amount": zod.string().regex(financesExpensesRenegotiateResponseActualAmountRegExp),
   "category_name": zod.string().default(financesExpensesRenegotiateResponseCategoryNameDefault),
   "contract_description": zod.union([zod.string(),zod.null()]).optional(),
+  "supplier_name": zod.string().default(financesExpensesRenegotiateResponseSupplierNameDefault),
   "status": zod.string().default(financesExpensesRenegotiateResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesRenegotiateResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesRenegotiateResponsePaidInstallmentsCountDefault),

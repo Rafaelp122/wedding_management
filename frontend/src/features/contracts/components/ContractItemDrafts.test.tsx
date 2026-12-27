@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, userEvent } from "@/test-utils";
+import { fireEvent, render, screen, userEvent } from "@/test-utils";
 import { ContractItemDrafts } from "@/features/contracts/components/ContractItemDrafts";
 
 import type { ItemDraft } from "@/features/contracts/components/ContractItemDrafts";
@@ -202,5 +202,34 @@ describe("ContractItemDrafts", () => {
     const newDrafts = onChange.mock.calls[0][0] as ItemDraft[];
     expect(newDrafts).toHaveLength(1);
     expect(newDrafts[0].name).toBe("Novo Item");
+  });
+
+  it("adds a draft with estimated_unit_price and renders subtotal", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <ContractItemDrafts drafts={[]} onDraftsChange={onChange} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /adicionar/i }));
+    await user.type(screen.getByPlaceholderText("Nome do item"), "Sousplat");
+    const qtyInput = screen.getByLabelText("Quantidade do item");
+    fireEvent.change(qtyInput, { target: { value: "10" } });
+    await user.type(
+      screen.getByLabelText("Preço unitário estimado do item"),
+      "8.5",
+    );
+    const buttons = screen.getAllByRole("button");
+    await user.click(buttons[buttons.length - 1]);
+
+    const added = onChange.mock.calls[0][0] as ItemDraft[];
+    expect(added[0]).toMatchObject({
+      name: "Sousplat",
+      quantity: 10,
+      estimated_unit_price: 8.5,
+    });
+
+    rerender(<ContractItemDrafts drafts={added} onDraftsChange={onChange} />);
+    expect(screen.getByText(/85,00/)).toBeInTheDocument();
   });
 });
