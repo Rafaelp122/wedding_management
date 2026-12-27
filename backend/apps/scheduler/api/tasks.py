@@ -1,9 +1,11 @@
+from typing import Literal
+
 from django.db.models import QuerySet
 from ninja.pagination import paginate
 from ninja_extra import Router
 from pydantic import UUID4
 
-from apps.core.constants import MUTATION_ERROR_RESPONSES
+from apps.core.constants import MUTATION_ERROR_RESPONSES, READ_ERROR_RESPONSES
 from apps.scheduler.models import Task
 from apps.scheduler.schemas import TaskIn, TaskOut, TaskPatchIn
 from apps.scheduler.selectors import task_get_selector, task_list_selector
@@ -19,11 +21,24 @@ tasks_router = Router(tags=["Scheduler"])
 def list_tasks(
     request: AuthRequest,
     wedding_id: UUID4 | None = None,
+    status: Literal["pending", "overdue", "completed"] | None = None,
 ) -> QuerySet[Task]:
     """
-    Lista tarefas e checklist.
+    Lista tarefas e checklist com suporte a paginação e filtro por status.
     """
-    return task_list_selector(wedding_id=wedding_id)
+    return task_list_selector(wedding_id=wedding_id, status=status)
+
+
+@tasks_router.get(
+    "/{uuid}/",
+    response={200: TaskOut, **READ_ERROR_RESPONSES},
+    operation_id="scheduler_tasks_read",
+)
+def get_task(request: AuthRequest, uuid: UUID4) -> Task:
+    """
+    Retorna os detalhes de uma tarefa específica do checklist pelo UUID.
+    """
+    return task_get_selector(uuid=uuid)
 
 
 @tasks_router.post(

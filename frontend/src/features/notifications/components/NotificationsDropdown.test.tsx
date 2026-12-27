@@ -98,8 +98,24 @@ describe("resolveEntityUrl", () => {
       created_at: "2026-08-08T12:00:00Z",
     };
     expect(resolveEntityUrl(notification)).toBe(
-      "/weddings/wed-456?tab=planning&subtab=checklist&task_id=task-789",
+      "/weddings/wed-456?tab=planning&task_id=task-789",
     );
+  });
+
+  it("resolves event target route with wedding_id", () => {
+    const notification: NotificationOut = {
+      uuid: "2",
+      title: "Lembrete de Evento",
+      message: "Test",
+      type: "EVENT_REMINDER",
+      target_type: "event",
+      target_id: "evt-123",
+      wedding_id: "wed-456",
+      is_read: false,
+      link: "",
+      created_at: "2026-08-08T12:00:00Z",
+    };
+    expect(resolveEntityUrl(notification)).toBe("/weddings/wed-456?tab=planning");
   });
 
   it("resolves contract target route with wedding_id and target_id", () => {

@@ -89,7 +89,9 @@ O subsistema de notificações encapsula regras de isolamento, idempotência e a
 
 ### A. Tipos e Entidade Rica de Notificação (`Notification`)
 Implementado em [`Notification`](../../../../backend/apps/notifications/models.py):
-- `NotificationType` e `NotificationTargetType`: Enumerações tipadas para categorização e redirecionamento.
+- `NotificationType`: `OVERDUE_INSTALLMENT`, `UPCOMING_INSTALLMENT`, `EXPIRING_CONTRACT`, `TASK_DEADLINE`, `CHECKLIST_ITEM_OVERDUE`, `EVENT_REMINDER`, `ADDENDUM_SIGNED` e `GENERAL`.
+- `NotificationTargetType`: `installment`, `expense`, `task`, `event`, `contract`, `wedding` e `general`.
+- Deep linking para `target_type="event"` redireciona para `/weddings/{wedding_id}?tab=planning`.
 - Deep links em `apps/notifications/interfaces.py`:
   - `notify_installment_overdue`: gera `/weddings/{wedding_uuid}?tab=finances&expense_id={expense_uuid}` (quando `expense_uuid` informado) e preserva `target_id=installment_uuid`.
   - `notify_contract_addendum_signed`: gera link apontando para o contrato principal (`target_id=contract_uuid`) em vez do UUID do aditivo.

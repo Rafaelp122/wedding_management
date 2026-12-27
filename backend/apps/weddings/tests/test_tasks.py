@@ -10,7 +10,7 @@ import pytest
 from django.test import override_settings
 
 from apps.scheduler.models import ChecklistItem
-from apps.scheduler.tasks import DEFAULT_CHECKLIST_TEMPLATES
+from apps.scheduler.services.templates import CHECKLIST_TEMPLATES
 from apps.tenants.context import get_current_tenant_id, tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
@@ -49,7 +49,7 @@ class TestOnWeddingActivatedTask:
 
         with tenant_context(company):
             items = ChecklistItem.objects.for_wedding(wedding)
-            assert items.count() == len(DEFAULT_CHECKLIST_TEMPLATES)
+            assert items.count() == len(CHECKLIST_TEMPLATES["religious_12m"])
         assert get_current_tenant_id() is None
 
     @override_settings(TENANCY_FAIL_CLOSED=True)

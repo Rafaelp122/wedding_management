@@ -4,9 +4,11 @@
  * Wedding Management API (Ninja)
  * OpenAPI spec version: 1.0.0
  */
+import type { SchedulerEventsListEventType } from './schedulerEventsListEventType';
 
 export type SchedulerEventsListParams = {
 wedding_id?: string | null;
+event_type?: SchedulerEventsListEventType;
 /**
  * @minimum 1
  */

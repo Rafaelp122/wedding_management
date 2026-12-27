@@ -12,6 +12,7 @@ interface DataPaginationProps {
   hasPrevious: boolean;
   hasNext: boolean;
   isFetching?: boolean;
+  compact?: boolean;
   onPrevious: () => void;
   onNext: () => void;
   onGoToPage: (page: number) => void;
@@ -26,6 +27,7 @@ export function DataPagination({
   hasPrevious,
   hasNext,
   isFetching,
+  compact = false,
   onPrevious,
   onNext,
   onGoToPage,
@@ -33,6 +35,48 @@ export function DataPagination({
   if (totalCount === 0) return null;
 
   const singlePage = totalPages <= 1;
+
+  if (compact) {
+    return (
+      <nav
+        aria-label="Paginação"
+        className="px-4 py-2.5 border-t bg-muted/20 flex items-center justify-between gap-2"
+      >
+        <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
+          {singlePage ? `${totalCount} de ${totalCount}` : `${from}–${to} de ${totalCount}`}
+        </span>
+        {!singlePage ? (
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+              disabled={!hasPrevious || isFetching}
+              onClick={onPrevious}
+            >
+              <ChevronLeft className="size-4" />
+              <span className="sr-only">Anterior</span>
+            </Button>
+            <span className="text-xs font-mono text-foreground px-1 whitespace-nowrap">
+              {currentPage} / {totalPages}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+              disabled={!hasNext || isFetching}
+              onClick={onNext}
+            >
+              <span className="sr-only">Próximo</span>
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
+        ) : null}
+      </nav>
+    );
+  }
 
   const safeTotalPages = Number.isFinite(totalPages)
     ? Math.min(totalPages, 20)
