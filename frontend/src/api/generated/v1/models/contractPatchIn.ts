@@ -17,8 +17,7 @@ export interface ContractPatchIn {
   total_amount?: number | string | null;
   installments_count?: number | null;
   status?: string | null;
-  description?: string;
-  parent?: string | null;
+  description?: string | null;
   pdf_file_key?: string | null;
   expiration_date?: string | null;
   alert_days_before?: number | null;

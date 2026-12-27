@@ -89,14 +89,16 @@ vi.mock("@/features/logistics/components/VendorsItemsView", () => ({
   WeddingVendorsItemsTab: () => React.createElement("div", { "data-testid": "mock-logistics-tab" }),
 }));
 
-vi.mock("@/features/scheduler/components/events/TimelineView", () => ({
-  WeddingTimelineTab: () => React.createElement("div", { "data-testid": "mock-timeline-tab" }),
+vi.mock("@/features/logistics/components/WeddingLogisticsTab", () => ({
+  WeddingLogisticsTab: () => React.createElement("div", { "data-testid": "mock-logistics-tab" }),
 }));
 
+vi.mock("@/features/contracts/components/WeddingContractsTab", () => ({
+  WeddingContractsTab: () => React.createElement("div", { "data-testid": "mock-contracts-tab" }),
+}));
 
-
-vi.mock("@/features/scheduler/components/tasks/ChecklistView", () => ({
-  WeddingChecklistTab: () => React.createElement("div", { "data-testid": "mock-checklist-tab" }),
+vi.mock("@/features/scheduler/components/planning/PlanningView", () => ({
+  WeddingPlanningTab: () => React.createElement("div", { "data-testid": "mock-planning-tab" }),
 }));
 
 vi.mock("@react-oauth/google", () => ({
@@ -199,20 +201,31 @@ vi.mock("@/components/ui/dropdown-menu", () => {
         [setOpen]
       );
 
+      const { onClick: triggerPropOnClick, ...restProps } = props as {
+        onClick?: (e: React.MouseEvent) => void;
+      };
+
       if (asChild && React.isValidElement(children)) {
         const childElement = children as React.ReactElement<{ onClick?: (e: React.MouseEvent) => void }>;
         return React.cloneElement(childElement, {
+          ...restProps,
           onClick: (e: React.MouseEvent) => {
+            triggerPropOnClick?.(e);
             if (childElement.props.onClick) childElement.props.onClick(e);
             handleClick(e);
           },
-          ...props,
         });
       }
 
       return React.createElement(
         "button",
-        { onClick: handleClick, ...props },
+        {
+          ...restProps,
+          onClick: (e: React.MouseEvent) => {
+            triggerPropOnClick?.(e);
+            handleClick(e);
+          },
+        },
         children
       );
     },

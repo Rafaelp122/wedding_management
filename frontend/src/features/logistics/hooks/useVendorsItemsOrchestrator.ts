@@ -25,7 +25,6 @@ export function useVendorsItemsOrchestrator(
     }
   }, [contractIdParam]);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [prefilledParentUuid, setPrefilledParentUuid] = useState<string | null>(null);
   const [createItemOpen, setCreateItemOpen] = useState(false);
   const [editItem, setEditItem] = useState<ItemOut | null>(null);
 
@@ -33,14 +32,7 @@ export function useVendorsItemsOrchestrator(
     queryClient.invalidateQueries({ queryKey: getLogisticsItemsListQueryKey() });
   };
 
-  const handleCreateAddendum = (parentUuid: string) => {
-    setPrefilledParentUuid(parentUuid);
-    setUploadOpen(true);
-    setDetailContractUuid(null);
-  };
-
   const handleNewContractClick = () => {
-    setPrefilledParentUuid(null);
     setUploadOpen(true);
   };
 
@@ -49,14 +41,11 @@ export function useVendorsItemsOrchestrator(
     setDetailContractUuid,
     uploadOpen,
     setUploadOpen,
-    prefilledParentUuid,
-    setPrefilledParentUuid,
     createItemOpen,
     setCreateItemOpen,
     editItem,
     setEditItem,
     refreshItems,
-    handleCreateAddendum,
     handleNewContractClick,
   };
 }

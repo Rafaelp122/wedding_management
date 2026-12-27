@@ -7,9 +7,8 @@ import {
   useFinancesBudgetsForWedding,
   useFinancesBudgetsUpdate,
   useFinancesCategoriesList,
-  getFinancesBudgetsForWeddingQueryKey,
-  getFinancesCategoriesListQueryKey,
 } from "@/api/generated/v1/endpoints/finances/finances";
+import { invalidateWeddingFinanceQueries } from "@/features/finances/utils/invalidateFinanceQueries";
 
 export function useWeddingBudget(weddingUuid: string) {
   const [isEditing, setIsEditing] = useState(false);
@@ -24,10 +23,10 @@ export function useWeddingBudget(weddingUuid: string) {
 
   const { data: categoriesResponse, isLoading: isLoadingCategories } =
     useFinancesCategoriesList(
-      { wedding_id: weddingUuid },
+      { wedding_id: weddingUuid, limit: 100 },
       {
         query: {
-          enabled: !!budgetResponse?.data,
+          enabled: Boolean(weddingUuid),
         },
       },
     );
@@ -70,12 +69,7 @@ export function useWeddingBudget(weddingUuid: string) {
       });
       toast.success("Orçamento atualizado com sucesso!");
       setIsEditing(false);
-      queryClient.invalidateQueries({
-        queryKey: getFinancesBudgetsForWeddingQueryKey(weddingUuid),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getFinancesCategoriesListQueryKey({ wedding_id: weddingUuid }),
-      });
+      invalidateWeddingFinanceQueries(queryClient, weddingUuid);
     } catch (error) {
       const { message } = getApiErrorInfo(
         error,

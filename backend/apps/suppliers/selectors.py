@@ -5,8 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from django.core.exceptions import ValidationError
+
+from apps.core.exceptions import ObjectNotFoundError
 from apps.suppliers.models import Supplier
-from apps.tenants.shortcuts import get_object_or_404_scoped
 
 
 if TYPE_CHECKING:
@@ -33,9 +35,10 @@ def supplier_get_selector(uuid: UUID | str) -> Supplier:
         ObjectNotFoundError: Se o fornecedor não for encontrado, acesso for negado
             ou não houver contexto de tenant ativo.
     """
-    return get_object_or_404_scoped(
-        Supplier,
-        uuid,
-        detail="Fornecedor não encontrado ou acesso negado.",
-        code="supplier_not_found_or_denied",
-    )
+    try:
+        return Supplier.objects.with_contracts_count().get(uuid=uuid)
+    except (Supplier.DoesNotExist, ValueError, ValidationError) as exc:
+        raise ObjectNotFoundError(
+            detail="Fornecedor não encontrado ou acesso negado.",
+            code="supplier_not_found_or_denied",
+        ) from exc

@@ -16,7 +16,7 @@ import { VerifyEmailPendingPage } from "@/features/auth/pages/VerifyEmailPending
 import { VerifyEmailPage } from "@/features/auth/pages/VerifyEmailPage";
 import DashboardPage from "@/features/dashboard/pages/DashboardPage";
 import SchedulerPage from "@/features/scheduler/pages/SchedulerPage";
-import SuppliersPage from "@/features/logistics/pages/SuppliersPage";
+import SuppliersPage from "@/features/suppliers/pages/SuppliersPage";
 import ContractsGlobalPage from "@/features/contracts/pages/ContractsGlobalPage";
 import WeddingsListPage from "@/features/weddings/pages/WeddingsListPage";
 import WeddingDetailPage from "@/features/weddings/pages/WeddingDetailPage";

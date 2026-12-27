@@ -57,7 +57,7 @@ flowchart TD
 | ID | Regra / Invariante | Descrição & Comportamento | Entidades / Camadas | Referência Canônica |
 | :--- | :--- | :--- | :--- | :--- |
 | **`BR-R01`** | **Isolamento de Renderização via DTO Imutável** | Os motores ReportLab e OpenPyXL são estritamente isolados do ORM: todos os dados necessários são pré-extraídos via `wedding_report_data_selector` em um `WeddingReportDataDTO(frozen=True)` para garantir Zero N+1. | `WeddingReportDataDTO`, `report_selectors.py` | [query-selectors-pattern.md](../concepts/query-selectors-pattern.md) |
-| **`BR-R02`** | **Identidade Visual e Layout PDF em Dois Passos** | Relatórios PDF seguem a paleta oficial (`#7C3AED`, `#F5F3FF`, `#1A1C1E`), margens A4 de 36pt e `NumberedCanvas` com callback de dois passos para cálculo exato do total de páginas ("Página X de Y"). | `pdf_utils.py`, ReportLab | [DESIGN.md](../../../DESIGN.md) |
+| **`BR-R02`** | **Identidade Visual e Layout PDF em Dois Passos** | Relatórios PDF seguem a paleta oficial (`#7C3AED`, `#F5F3FF`, `#1A1C1E`), margens A4 de `2cm` (`bottomMargin=2.2cm`) e `NumberedCanvas` com callback de dois passos para cálculo exato do total de páginas ("Página X de Y"). | `pdf_utils.py`, ReportLab | [DESIGN.md](../../../DESIGN.md) |
 | **`BR-R03`** | **Planilha Multi-Aba com Formatação Monetária** | Arquivos Excel geram 5 abas padronizadas (*Resumo Executivo*, *Categorias*, *Parcelas*, *Contratos*, *Tarefas*) com cabeçalho roxo, fontes brancas em negrito, auto-ajuste de colunas e máscara monetária `R$ #,##0.00`. | `excel_utils.py`, OpenPyXL | [ADR-006](../adr/006-service-layer.md) |
 | **`BR-R04`** | **Isolamento Multi-Tenant na Extração de Relatórios** | A extração de dados executa sob `tenant_context` (`TenantJWTAuth`), restringindo todo o escopo de leitura aos registros do casamento pertencentes à empresa ativa via `TenantManager` fail-closed. | `wedding_report_data_selector`, `Company` | [ADR-009](../adr/009-multitenancy.md) · [ADR-016](../adr/016-pragmatic-multi-tenancy.md) |
 
@@ -75,7 +75,7 @@ flowchart TD
 
 ### Frontend (`frontend/src/features/reporting/`)
 - **Padrão Smart/Dumb (ADR-024):**
-  - **Componentes:** `ExportReportDropdown.tsx` integrado no cabeçalho de visão geral do casamento (`WeddingOverview.tsx`).
+  - **Componentes:** `ExportReportDropdown.tsx` integrado no cabeçalho principal do casamento (`WeddingHeader.tsx` via `WeddingDetailPage.tsx`).
   - **Hooks Customizados:** `useExportReport.ts` (gerenciamento assíncrono do Blob, trigger de download no navegador e notificações com Sonner).
 
 ### Trechos Canônicos de Implementação

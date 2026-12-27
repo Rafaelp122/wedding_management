@@ -24,6 +24,10 @@ export interface ExpenseOut {
   status?: string;
   installments_count?: number;
   paid_installments_count?: number;
+  overdue_installments_count?: number;
+  next_due_date?: string | null;
+  first_due_date?: string | null;
+  created_at?: string | null;
   /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */
   total_paid?: string;
   /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */

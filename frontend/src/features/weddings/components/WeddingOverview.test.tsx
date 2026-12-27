@@ -21,43 +21,11 @@ const mockWedding = createMockWedding({
   bride_name: "Maria",
   date: "2025-06-15",
   location: "São Paulo",
+  total_budget: "50000.00",
 });
 
 describe("WeddingOverview", () => {
-  it("renders couple names", () => {
-    render(<WeddingOverview wedding={mockWedding} overview={null} />);
-
-    expect(screen.getByText("João & Maria")).toBeInTheDocument();
-  });
-
-  it("renders formatted date and location", () => {
-    render(<WeddingOverview wedding={mockWedding} overview={null} />);
-
-
-
-    expect(screen.getByText(/15\s+de\s+junho/i)).toBeInTheDocument();
-
-    expect(screen.getByText(/São Paulo/)).toBeInTheDocument();
-  });
-
-  it("renders status badge with correct label", () => {
-    render(<WeddingOverview wedding={mockWedding} overview={null} />);
-
-    expect(screen.getByText("Em Andamento")).toBeInTheDocument();
-  });
-
-  it("renders status badge for COMPLETED status", () => {
-    render(
-      <WeddingOverview
-        wedding={createMockWedding({ status: "COMPLETED" })}
-        overview={null}
-      />,
-    );
-
-    expect(screen.getByText("Concluído")).toBeInTheDocument();
-  });
-
-  it("renders 4 metric cards with dashboard data", () => {
+  it("renders 4 executive KPIs in TabSummaryBar without duplicating WeddingHeader", () => {
     render(
       <WeddingOverview
         wedding={mockWedding}
@@ -71,23 +39,19 @@ describe("WeddingOverview", () => {
           upcoming_installments: [],
           urgent_tasks: [],
           categories_summary: [],
+          total_allocated: "40000.00",
+          total_spent: "31000.00",
         }}
       />,
     );
 
-
+    expect(screen.queryByText("João & Maria")).not.toBeInTheDocument();
     expect(screen.getByText("Contagem Regressiva")).toBeInTheDocument();
     expect(screen.getByText("45")).toBeInTheDocument();
-
-
     expect(screen.getByText("Saúde Financeira")).toBeInTheDocument();
     expect(screen.getByText("62%")).toBeInTheDocument();
-
-
     expect(screen.getByText("Tarefas Concluídas")).toBeInTheDocument();
     expect(screen.getByText("7/20")).toBeInTheDocument();
-
-
     expect(screen.getByText("Contratos")).toBeInTheDocument();
     expect(screen.getByText("3/8")).toBeInTheDocument();
   });
@@ -95,12 +59,9 @@ describe("WeddingOverview", () => {
   it("shows fallback values when dashboard data is missing", () => {
     render(<WeddingOverview wedding={mockWedding} overview={null} />);
 
-
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText("0%")).toBeInTheDocument();
-
-    const zeroOverZero = screen.getAllByText("0/0");
-    expect(zeroOverZero).toHaveLength(2);
+    expect(screen.getAllByText("0/0")).toHaveLength(2);
   });
 
   it("shows empty states when no urgent tasks or upcoming installments", () => {
@@ -112,7 +73,34 @@ describe("WeddingOverview", () => {
     expect(screen.getByText("Nenhum pagamento próximo.")).toBeInTheDocument();
   });
 
-  it("shows urgent tasks when present", () => {
+  it("renders WeddingBudgetBreakdown with uncapped overflow percentage", () => {
+    render(
+      <WeddingOverview
+        wedding={mockWedding}
+        overview={{
+          ...emptyOverview,
+          total_allocated: "1000.00",
+          total_spent: "1200.00",
+          categories_summary: [
+            {
+              uuid: "cat-1",
+              name: "Buffet Estourado",
+              allocated: "1000.00",
+              spent: "1200.00",
+              percentage: 120,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Orçamento por Categoria")).toBeInTheDocument();
+    expect(screen.getByText("Buffet Estourado")).toBeInTheDocument();
+    expect(screen.getByText("+20%")).toBeInTheDocument();
+  });
+
+  it("limits urgent tasks to top 3 and triggers deep link callback", async () => {
+    const onNavigateToPlanning = vi.fn();
     render(
       <WeddingOverview
         wedding={mockWedding}
@@ -121,22 +109,25 @@ describe("WeddingOverview", () => {
           urgent_tasks: [
             { uuid: "t-1", title: "Fechar buffet", due_date: "2025-04-01" },
             { uuid: "t-2", title: "Confirmar igreja", due_date: "2025-04-15" },
+            { uuid: "t-3", title: "Escolher bolo", due_date: "2025-04-20" },
+            { uuid: "t-4", title: "Tarefa excedente", due_date: "2025-04-25" },
           ],
         }}
+        onNavigateToPlanning={onNavigateToPlanning}
       />,
     );
 
     expect(screen.getByText("Fechar buffet")).toBeInTheDocument();
     expect(screen.getByText("Confirmar igreja")).toBeInTheDocument();
+    expect(screen.getByText("Escolher bolo")).toBeInTheDocument();
+    expect(screen.queryByText("Tarefa excedente")).not.toBeInTheDocument();
 
-    expect(
-      screen.queryByText("Tudo em dia por aqui!"),
-    ).not.toBeInTheDocument();
-    const priorities = screen.getAllByText("Prioridade: Alta");
-    expect(priorities).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: /fechar buffet/i }));
+    expect(onNavigateToPlanning).toHaveBeenCalledWith("t-1");
   });
 
-  it("shows upcoming installments when present", () => {
+  it("shows upcoming installments and triggers finance deep link with expense_uuid", async () => {
+    const onNavigateToFinances = vi.fn();
     render(
       <WeddingOverview
         wedding={mockWedding}
@@ -145,6 +136,7 @@ describe("WeddingOverview", () => {
           upcoming_installments: [
             {
               uuid: "inst-1",
+              expense_uuid: "exp-1",
               installment_number: 3,
               amount: "1500.00",
               due_date: "2025-05-10",
@@ -152,6 +144,7 @@ describe("WeddingOverview", () => {
             },
             {
               uuid: "inst-2",
+              expense_uuid: "exp-2",
               installment_number: 1,
               amount: "2000.00",
               due_date: "2025-04-20",
@@ -159,24 +152,23 @@ describe("WeddingOverview", () => {
             },
           ],
         }}
+        onNavigateToFinances={onNavigateToFinances}
       />,
     );
 
     expect(screen.getByText("Parcela #3")).toBeInTheDocument();
     expect(screen.getByText("Parcela #1")).toBeInTheDocument();
-
-    expect(
-      screen.queryByText("Nenhum pagamento próximo."),
-    ).not.toBeInTheDocument();
-
-
     expect(screen.getByText("Atrasado")).toBeInTheDocument();
     expect(screen.getByText("Pendente")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /parcela #3/i }));
+    expect(onNavigateToFinances).toHaveBeenCalledWith("exp-1");
   });
 
-  it("renders view planning and view finances buttons and calls callbacks when clicked", async () => {
+  it("renders navigation shortcuts to planning, finances and contracts", async () => {
     const onNavigateToPlanning = vi.fn();
     const onNavigateToFinances = vi.fn();
+    const onNavigateToContracts = vi.fn();
 
     render(
       <WeddingOverview
@@ -184,24 +176,23 @@ describe("WeddingOverview", () => {
         overview={null}
         onNavigateToPlanning={onNavigateToPlanning}
         onNavigateToFinances={onNavigateToFinances}
+        onNavigateToContracts={onNavigateToContracts}
       />,
     );
 
-    const planningBtn = screen.getByRole("button", { name: /ver planejamento/i });
-    const financesBtn = screen.getByRole("button", { name: /ver finanças/i });
-
-    expect(planningBtn).toBeInTheDocument();
-    expect(financesBtn).toBeInTheDocument();
-
-    await userEvent.click(planningBtn);
+    await userEvent.click(screen.getByRole("button", { name: /ver planejamento/i }));
     expect(onNavigateToPlanning).toHaveBeenCalledTimes(1);
 
-    await userEvent.click(financesBtn);
+    await userEvent.click(screen.getByRole("button", { name: /ver finanças/i }));
     expect(onNavigateToFinances).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: /ver contratos/i }));
+    expect(onNavigateToContracts).toHaveBeenCalledTimes(1);
   });
 
-  it("renders PlannerContractSection with contract data and responds to edit click", async () => {
+  it("renders PlannerContractSection with contract data and responds to edit and view contracts clicks", async () => {
     const onEditContract = vi.fn();
+    const onNavigateToContracts = vi.fn();
     const weddingWithContract = createMockWedding({
       ...mockWedding,
       planner_contract: {
@@ -221,6 +212,7 @@ describe("WeddingOverview", () => {
         wedding={weddingWithContract}
         overview={null}
         onEditContract={onEditContract}
+        onNavigateToContracts={onNavigateToContracts}
       />,
     );
 
@@ -228,8 +220,27 @@ describe("WeddingOverview", () => {
     expect(screen.getByText("Assessoria Completa")).toBeInTheDocument();
     expect(container.textContent).toContain("9.000");
 
-    const editBtn = screen.getByTitle("Editar contrato de assessoria");
-    await userEvent.click(editBtn);
+    await userEvent.click(screen.getByTitle("Editar contrato de assessoria"));
     expect(onEditContract).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens internal PlannerContractDialog when onEditContract is not provided", async () => {
+    const weddingWithContract = createMockWedding({
+      ...mockWedding,
+      planner_contract: {
+        uuid: "pc-2",
+        service_tier: "COMPLETA",
+        effective_amount: "9000.00",
+        installments_count: 3,
+        signed_date: "2025-01-10",
+        status: "SIGNED",
+        created_at: "2025-01-01T00:00:00Z",
+        updated_at: "2025-01-01T00:00:00Z",
+      },
+    });
+
+    render(<WeddingOverview wedding={weddingWithContract} overview={null} />);
+    await userEvent.click(screen.getByTitle("Editar contrato de assessoria"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 });

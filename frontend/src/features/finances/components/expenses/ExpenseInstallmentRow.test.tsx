@@ -119,4 +119,64 @@ describe("ExpenseInstallmentRow", () => {
       expect(onTogglePayment).toHaveBeenCalledWith("inst-test-2", true);
     });
   });
+
+  describe("inline installment adjustment", () => {
+    it("allows starting, canceling, editing and saving installment adjustments", async () => {
+      const { userEvent } = await import("@/test-utils");
+      const user = userEvent.setup();
+      const onAdjust = vi.fn().mockResolvedValue(undefined);
+      const installment = createMockInstallment({
+        uuid: "inst-adj",
+        installment_number: 2,
+        amount: "500.00",
+        due_date: "2026-08-10",
+        status: "PENDING",
+      });
+
+      render(
+        <table>
+          <tbody>
+            <ExpenseInstallmentRow
+              installment={installment}
+              isPaying={false}
+              onTogglePayment={vi.fn()}
+              onAdjust={onAdjust}
+            />
+          </tbody>
+        </table>,
+      );
+
+      // Abrir e cancelar edição
+      await user.click(screen.getByRole("button", { name: "Ajustar parcela 2" }));
+      const amountInput = screen.getByLabelText("Valor da parcela 2");
+      const dateInput = screen.getByLabelText("Vencimento da parcela 2");
+      await user.clear(amountInput);
+      await user.type(amountInput, "600.00");
+      await user.click(screen.getByRole("button", { name: "Cancelar ajuste da parcela" }));
+      expect(onAdjust).not.toHaveBeenCalled();
+
+      // Editar e salvar
+      await user.click(screen.getByRole("button", { name: "Ajustar parcela 2" }));
+      await user.clear(screen.getByLabelText("Valor da parcela 2"));
+      await user.type(screen.getByLabelText("Valor da parcela 2"), "750.50");
+      await user.clear(screen.getByLabelText("Vencimento da parcela 2"));
+      await user.type(screen.getByLabelText("Vencimento da parcela 2"), "2026-09-15");
+      expect(dateInput).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Salvar ajuste da parcela" }));
+
+      expect(onAdjust).toHaveBeenCalledWith("inst-adj", {
+        amount: "750.5",
+        due_date: "2026-09-15",
+      });
+    });
+
+    it("falls back to raw status label when status is unknown", () => {
+      renderRow(
+        createMockInstallment({
+          status: "UNKNOWN_STATUS" as InstallmentOut["status"],
+        }),
+      );
+      expect(screen.getByText("UNKNOWN_STATUS")).toBeInTheDocument();
+    });
+  });
 });

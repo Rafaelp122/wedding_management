@@ -22,6 +22,23 @@ export const SchedulerTimelineCompressionGetResponse = zod.object({
 }).describe('Schema de saída para análise de compressão da linha do tempo do casamento.')
 
 /**
+ * Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.
+ * @summary Get Planning Summary
+ */
+export const SchedulerPlanningSummaryGetQueryParams = zod.object({
+  "wedding_id": zod.string()
+})
+
+export const SchedulerPlanningSummaryGetResponse = zod.object({
+  "tasks_total": zod.int(),
+  "tasks_pending": zod.int(),
+  "tasks_completed": zod.int(),
+  "tasks_overdue": zod.int(),
+  "events_total": zod.int(),
+  "events_upcoming": zod.int()
+}).describe('Resumo consolidado de tarefas e eventos para a aba de planejamento.')
+
+/**
  * Lista todos os eventos do cronograma do Planner logado.
  *
  * Retorna tanto tarefas isoladas quanto eventos atrelados aos diferentes casamentos.
@@ -37,6 +54,7 @@ export const schedulerEventsListQueryOffsetMin = 0;
 
 export const SchedulerEventsListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
+  "event_type": zod.union([zod.enum(['reuniao', 'pagamento', 'visita', 'degustacao', 'outro']),zod.null()]).optional(),
   "limit": zod.int().min(1).default(schedulerEventsListQueryLimitDefault),
   "offset": zod.int().min(schedulerEventsListQueryOffsetMin).default(schedulerEventsListQueryOffsetDefault)
 })
@@ -61,11 +79,16 @@ export const SchedulerEventsListResponse = zod.object({
 })
 
 /**
- * Adiciona um novo evento ou tarefa ao cronograma.
+ * Adiciona um novo evento ao cronograma.
+ *
+ * Quando ``recurrence_rule`` é recorrente e ``recurrence_count > 1``,
+ * materializa as ocorrências subsequentes atomicamente e retorna o evento
+ * base criado (HTTP 201).
  *
  * O Service realiza validações como:
  * - Garantir que a data de término não seja anterior à data de início.
- * - Validar os minutos para o disparo de lembretes (reminder).
+ * - Bloquear criação manual de eventos de pagamento (BR-S01).
+ * - Bloquear conflito de horário sem ``force_overlap=True`` (BR-S03).
  * @summary Create Event
  */
 export const schedulerEventsCreateBodyTitleMax = 255;
@@ -77,6 +100,9 @@ export const schedulerEventsCreateBodyDescriptionDefault = ``;
 export const schedulerEventsCreateBodyEventTypeMax = 50;
 
 export const schedulerEventsCreateBodyRecurrenceRuleDefault = `none`;
+export const schedulerEventsCreateBodyRecurrenceCountDefault = 1;
+export const schedulerEventsCreateBodyRecurrenceCountMax = 12;
+
 export const schedulerEventsCreateBodyReminderEnabledDefault = false;
 export const schedulerEventsCreateBodyReminderMinutesBeforeDefault = 60;
 export const schedulerEventsCreateBodyForceOverlapDefault = false;
@@ -90,6 +116,7 @@ export const SchedulerEventsCreateBody = zod.object({
   "start_time": zod.iso.datetime({"offset":true}),
   "end_time": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "recurrence_rule": zod.union([zod.string(),zod.null()]).default(schedulerEventsCreateBodyRecurrenceRuleDefault),
+  "recurrence_count": zod.int().min(1).max(schedulerEventsCreateBodyRecurrenceCountMax).default(schedulerEventsCreateBodyRecurrenceCountDefault),
   "reminder_enabled": zod.boolean().default(schedulerEventsCreateBodyReminderEnabledDefault),
   "reminder_minutes_before": zod.int().default(schedulerEventsCreateBodyReminderMinutesBeforeDefault),
   "force_overlap": zod.boolean().default(schedulerEventsCreateBodyForceOverlapDefault)
@@ -211,7 +238,7 @@ export const SchedulerEventsDeleteParams = zod.object({
 export const SchedulerEventsDeleteResponse = zod.void()
 
 /**
- * Lista tarefas e checklist.
+ * Lista tarefas e checklist com suporte a paginação e filtro por status.
  * @summary List Tasks
  */
 export const schedulerTasksListQueryLimitDefault = 100;
@@ -223,6 +250,7 @@ export const schedulerTasksListQueryOffsetMin = 0;
 
 export const SchedulerTasksListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
+  "status": zod.union([zod.enum(['pending', 'overdue', 'completed']),zod.null()]).optional(),
   "limit": zod.int().min(1).default(schedulerTasksListQueryLimitDefault),
   "offset": zod.int().min(schedulerTasksListQueryOffsetMin).default(schedulerTasksListQueryOffsetDefault)
 })
@@ -283,6 +311,32 @@ export const SchedulerTasksCreateResponse = zod.object({
   "completed_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "is_overdue": zod.boolean().default(schedulerTasksCreateResponseIsOverdueDefault),
   "days_overdue": zod.int().default(schedulerTasksCreateResponseDaysOverdueDefault)
+}).describe('Schema de saída para exibição de tarefa.')
+
+/**
+ * Retorna os detalhes de uma tarefa específica do checklist pelo UUID.
+ * @summary Get Task
+ */
+export const SchedulerTasksReadParams = zod.object({
+  "uuid": zod.string()
+})
+
+export const schedulerTasksReadResponsePriorityDefault = `MEDIUM`;
+export const schedulerTasksReadResponseIsOverdueDefault = false;
+export const schedulerTasksReadResponseDaysOverdueDefault = 0;
+
+export const SchedulerTasksReadResponse = zod.object({
+  "uuid": zod.string(),
+  "company_id": zod.string(),
+  "wedding": zod.string(),
+  "title": zod.string(),
+  "description": zod.union([zod.string(),zod.null()]).optional(),
+  "due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "priority": zod.string().default(schedulerTasksReadResponsePriorityDefault),
+  "is_completed": zod.boolean(),
+  "completed_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
+  "is_overdue": zod.boolean().default(schedulerTasksReadResponseIsOverdueDefault),
+  "days_overdue": zod.int().default(schedulerTasksReadResponseDaysOverdueDefault)
 }).describe('Schema de saída para exibição de tarefa.')
 
 /**

@@ -45,6 +45,7 @@ export function useCreateEventForm({
       location: "",
       description: "",
       recurrence_rule: "none",
+      recurrence_count: 1,
       reminder_enabled: false,
       reminder_minutes_before: 60,
     },
@@ -98,8 +99,10 @@ export function useCreateEventForm({
 
   const onSubmit = (data: CreateEventFormData) => {
     setHasOverlapConflict(false);
+    const isRecurring = Boolean(data.recurrence_rule && data.recurrence_rule !== "none");
     const payload: EventIn = {
       ...data,
+      recurrence_count: isRecurring ? (data.recurrence_count ?? 4) : 1,
       start_time: toISODateTime(data.start_time),
       end_time: data.end_time ? toISODateTime(data.end_time) : null,
     };

@@ -41,8 +41,9 @@ export function useCreateExpenseForm({
 
   const { data: contractsResponse } = useFinancesExpensesContractsLookup({
     wedding_id: weddingUuid,
+    limit: 100,
   });
-  const contracts = contractsResponse?.data || [];
+  const contracts = contractsResponse?.data?.items || [];
 
   const form = useForm<CreateExpenseFormData>({
     resolver: zodResolver(FinancesExpensesCreateBody),

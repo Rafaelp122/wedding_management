@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { CheckCircle, Loader2 } from "lucide-react";
 
 import type { ContractOut } from "@/api/generated/v1/models/contractOut";
@@ -13,12 +13,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  CONTRACT_ALLOWED_FILE_ACCEPT,
+  CONTRACT_ALLOWED_FILE_HINT,
+} from "@/features/contracts/constants";
+
+function getTodayLocalISO(): string {
+  return new Date().toLocaleDateString("sv");
+}
 
 export interface SignContractDialogViewProps {
   contract: ContractOut | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (signedDate: string) => void;
+  onConfirm: (signedDate: string, file?: File | null) => void;
   isPending: boolean;
 }
 
@@ -29,11 +37,20 @@ export const SignContractDialogView = memo(function SignContractDialogView({
   onConfirm,
   isPending,
 }: SignContractDialogViewProps) {
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const [signedDate, setSignedDate] = useState<string>(todayStr);
+  const [signedDate, setSignedDate] = useState<string>(getTodayLocalISO);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setSignedDate(getTodayLocalISO());
+      setSelectedFile(null);
+    }
+  }, [open, contract?.uuid]);
 
   const contractName =
     contract?.name || contract?.description || contract?.supplier_name || "este contrato";
+  const needsFileUpload =
+    contract?.contract_type === "SUPPLIER" && !contract?.has_file;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -62,9 +79,31 @@ export const SignContractDialogView = memo(function SignContractDialogView({
             />
           </div>
 
+          {!contract?.has_file ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="sign-contract-file" className="text-sm font-medium">
+                {needsFileUpload
+                  ? "Documento Assinado (Obrigatório)"
+                  : "Documento Assinado (Opcional)"}
+              </Label>
+              <Input
+                id="sign-contract-file"
+                type="file"
+                accept={CONTRACT_ALLOWED_FILE_ACCEPT}
+                onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                disabled={isPending}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {CONTRACT_ALLOWED_FILE_HINT}
+              </p>
+            </div>
+          ) : null}
+
           <p className="text-xs text-muted-foreground leading-relaxed">
             Ao assinar, o status do contrato passará para <strong>Assinado</strong>.
-            Certifique-se de que o documento físico/digital foi anexado previamente caso exigido.
+            {needsFileUpload
+              ? " Contratos de fornecedor exigem o documento assinado anexado."
+              : ""}
           </p>
         </div>
 
@@ -79,7 +118,7 @@ export const SignContractDialogView = memo(function SignContractDialogView({
           </Button>
           <Button
             type="button"
-            onClick={() => onConfirm(signedDate || todayStr)}
+            onClick={() => onConfirm(signedDate || getTodayLocalISO(), selectedFile)}
             disabled={isPending || !contract}
           >
             {isPending ? (

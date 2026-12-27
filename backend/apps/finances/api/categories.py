@@ -26,12 +26,14 @@ budget_categories_router = Router(tags=["Finances"])
 )
 @paginate
 def list_categories(
-    request: AuthRequest, wedding_id: UUID4 | None = None
+    request: AuthRequest,
+    wedding_id: UUID4 | None = None,
+    budget_id: UUID4 | None = None,
 ) -> QuerySet[BudgetCategory]:
     """
     Exibe todos os módulos separadores de custos, como Buffet e Cerimonial.
     """
-    return budget_category_list_selector(wedding_id=wedding_id)
+    return budget_category_list_selector(budget_id=budget_id, wedding_id=wedding_id)
 
 
 @budget_categories_router.get(

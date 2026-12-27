@@ -21,7 +21,6 @@ from apps.contracts.schemas import (
     ContractAddendumSignIn,
     ContractFullCreateIn,
     ContractIn,
-    ContractItemIn,
     ContractPatchIn,
 )
 from apps.contracts.services import ContractAddendumService, ContractService
@@ -40,6 +39,7 @@ from apps.finances.tests.factories import (
     ExpenseFactory,
     InstallmentFactory,
 )
+from apps.logistics.schemas import ItemIn
 from apps.tenants.context import tenant_context
 from apps.tenants.exceptions import TenantContextMissingError
 from apps.tenants.models import Company
@@ -164,8 +164,8 @@ class TestContractService:
             name="Locação de Mobiliário",
             total_amount=Decimal("3000.00"),
             items=[
-                ContractItemIn(name="Mesa Redonda", quantity=20),
-                ContractItemIn(name="Cadeira Dior", quantity=160),
+                ItemIn(name="Mesa Redonda", quantity=20),
+                ItemIn(name="Cadeira Dior", quantity=160),
             ],
             create_expense=True,
             expense_category=category.uuid,

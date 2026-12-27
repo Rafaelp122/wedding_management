@@ -31,7 +31,10 @@ describe("useEditExpenseForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     server.use(
-      getFinancesExpensesContractsLookupMockHandler([mockContract as any]),
+      getFinancesExpensesContractsLookupMockHandler({
+        items: [mockContract as any],
+        count: 1,
+      }),
       getFinancesExpensesUpdateMockHandler(mockExpense as any),
     );
   });

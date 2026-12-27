@@ -11,8 +11,7 @@
 export interface ExpensePatchIn {
   contract?: string | null;
   name?: string | null;
-  /** @maxLength 1000 */
-  description?: string;
+  description?: string | null;
   estimated_amount?: number | string | null;
   actual_amount?: number | string | null;
 }

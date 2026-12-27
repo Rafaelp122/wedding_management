@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 class _UpcomingInstallment(TypedDict):
     uuid: UUID
+    expense_uuid: UUID | None
     installment_number: int
     amount: str
     due_date: date
@@ -33,6 +34,7 @@ class _UpcomingInstallment(TypedDict):
 
 
 class _CategorySummary(TypedDict):
+    uuid: UUID
     name: str
     allocated: str
     spent: str
@@ -77,9 +79,9 @@ class FinancialSummarySelector:
     @staticmethod
     def budget_percentage_used(*, wedding: Wedding) -> float:
         """
-        Calcula o percentual do orçamento estimado consumido até o momento.
+        Calcula o percentual real do orçamento estimado consumido até o momento.
 
-        O percentual retornado é limitado ao teto máximo de 100%.
+        Permite valores acima de 100% para evidenciar estouro orçamentário.
         """
         try:
             budget = Budget.objects.with_total_spent().get(wedding=wedding)
@@ -87,7 +89,7 @@ class FinancialSummarySelector:
             total_est = budget.total_estimated
             if total_est > 0:
                 pct = float(total_spent) / float(total_est) * 100
-                return min(100.0, round(pct, 1))
+                return round(pct, 1)
             return 0.0
         except Budget.DoesNotExist:
             return 0.0
@@ -116,11 +118,13 @@ class FinancialSummarySelector:
                     due_date__gte=today,
                 )
             )
+            .select_related("expense")
             .order_by("due_date")[:5]
         )
         return [
             {
                 "uuid": inst.uuid,
+                "expense_uuid": inst.expense.uuid if inst.expense_id else None,
                 "installment_number": inst.installment_number,
                 "amount": str(inst.amount),
                 "due_date": inst.due_date,
@@ -144,10 +148,11 @@ class FinancialSummarySelector:
             pct = round(float(spent) / float(alloc) * 100) if alloc > 0 else 0
             result.append(
                 {
+                    "uuid": cat.uuid,
                     "name": cat.name,
                     "allocated": str(alloc),
                     "spent": str(spent),
-                    "percentage": min(pct, 100),
+                    "percentage": pct,
                 }
             )
         logger.info(

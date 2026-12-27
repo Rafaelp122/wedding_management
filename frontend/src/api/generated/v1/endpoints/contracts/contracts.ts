@@ -28,17 +28,22 @@ import type {
   ContractAddendumOut,
   ContractAddendumSignIn,
   ContractDetailAggregateOut,
+  ContractDownloadUrlOut,
   ContractFullCreateIn,
   ContractIn,
   ContractOut,
   ContractPatchIn,
   ContractSignIn,
   ContractStatusTransitionIn,
+  ContractSummaryOut,
   ContractUploadIn,
   ContractUploadUrlIn,
   ContractUploadUrlOut,
+  ContractsAddendumsListParams,
   ContractsListParams,
+  ContractsSummaryGetParams,
   ErrorResponse,
+  PagedContractAddendumOut,
   PagedContractOut
 } from '../../models';
 
@@ -225,6 +230,100 @@ export const useContractsCreate = <TError = ErrorType<ErrorResponse>,
       return useMutation(getContractsCreateMutationOptions(options), queryClient);
     }
     /**
+ * Retorna métricas e contadores agregados de contratos do tenant ativo.
+ * @summary Get Contracts Summary
+ */
+export const contractsSummaryGet = (
+    params?: ContractsSummaryGetParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ContractSummaryOut>(
+      {url: `/api/v1/contracts/summary/`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getContractsSummaryGetQueryKey = (params?: ContractsSummaryGetParams,) => {
+    return [
+    `/api/v1/contracts/summary/`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getContractsSummaryGetQueryOptions = <TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getContractsSummaryGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof contractsSummaryGet>>> = ({ signal }) => contractsSummaryGet(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ContractsSummaryGetQueryResult = NonNullable<Awaited<ReturnType<typeof contractsSummaryGet>>>
+export type ContractsSummaryGetQueryError = ErrorType<ErrorResponse>
+
+
+export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params: undefined |  ContractsSummaryGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof contractsSummaryGet>>,
+          TError,
+          Awaited<ReturnType<typeof contractsSummaryGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof contractsSummaryGet>>,
+          TError,
+          Awaited<ReturnType<typeof contractsSummaryGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Contracts Summary
+ */
+
+export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getContractsSummaryGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Exibe cláusulas, itens e termos aditivos agregados de um contrato.
  * @summary Retrieve Contract Details
  */
@@ -1057,6 +1156,99 @@ export const useContractsRevertToDraft = <TError = ErrorType<ErrorResponse>,
       return useMutation(getContractsRevertToDraftMutationOptions(options), queryClient);
     }
     /**
+ * Gera URL pré-assinada (GET) para leitura segura do documento anexado.
+ * @summary Get Contract Download Url
+ */
+export const contractsDownloadUrl = (
+    uuid: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ContractDownloadUrlOut>(
+      {url: `/api/v1/contracts/${uuid}/download-url/`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getContractsDownloadUrlQueryKey = (uuid: string,) => {
+    return [
+    `/api/v1/contracts/${uuid}/download-url/`
+    ] as const;
+    }
+
+
+export const getContractsDownloadUrlQueryOptions = <TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getContractsDownloadUrlQueryKey(uuid);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof contractsDownloadUrl>>> = ({ signal }) => contractsDownloadUrl(uuid, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ContractsDownloadUrlQueryResult = NonNullable<Awaited<ReturnType<typeof contractsDownloadUrl>>>
+export type ContractsDownloadUrlQueryError = ErrorType<ErrorResponse>
+
+
+export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof contractsDownloadUrl>>,
+          TError,
+          Awaited<ReturnType<typeof contractsDownloadUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof contractsDownloadUrl>>,
+          TError,
+          Awaited<ReturnType<typeof contractsDownloadUrl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Contract Download Url
+ */
+
+export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getContractsDownloadUrlQueryOptions(uuid,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Remove o anexo PDF de um contrato não assinado.
  * @summary Detach Contract File
  */
@@ -1125,12 +1317,14 @@ export const useContractsDetachFile = <TError = ErrorType<ErrorResponse>,
  */
 export const contractsAddendumsList = (
     contractId: string,
+    params?: ContractsAddendumsListParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
-      return customInstance<ContractAddendumOut[]>(
-      {url: `/api/v1/contracts/${contractId}/addendums/`, method: 'GET', signal
+      return customInstance<PagedContractAddendumOut>(
+      {url: `/api/v1/contracts/${contractId}/addendums/`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -1138,23 +1332,25 @@ export const contractsAddendumsList = (
 
 
 
-export const getContractsAddendumsListQueryKey = (contractId: string,) => {
+export const getContractsAddendumsListQueryKey = (contractId: string,
+    params?: ContractsAddendumsListParams,) => {
     return [
-    `/api/v1/contracts/${contractId}/addendums/`
+    `/api/v1/contracts/${contractId}/addendums/`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getContractsAddendumsListQueryOptions = <TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(contractId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getContractsAddendumsListQueryOptions = <TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(contractId: string,
+    params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getContractsAddendumsListQueryKey(contractId);
+  const queryKey =  queryOptions?.queryKey ?? getContractsAddendumsListQueryKey(contractId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof contractsAddendumsList>>> = ({ signal }) => contractsAddendumsList(contractId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof contractsAddendumsList>>> = ({ signal }) => contractsAddendumsList(contractId,params, requestOptions, signal);
 
 
 
@@ -1168,7 +1364,8 @@ export type ContractsAddendumsListQueryError = ErrorType<unknown>
 
 
 export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
- contractId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>> & Pick<
+ contractId: string,
+    params: undefined |  ContractsAddendumsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof contractsAddendumsList>>,
           TError,
@@ -1178,7 +1375,8 @@ export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof cont
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
- contractId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>> & Pick<
+ contractId: string,
+    params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof contractsAddendumsList>>,
           TError,
@@ -1188,7 +1386,8 @@ export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof cont
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
- contractId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ contractId: string,
+    params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -1196,11 +1395,12 @@ export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof cont
  */
 
 export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
- contractId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ contractId: string,
+    params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getContractsAddendumsListQueryOptions(contractId,options)
+  const queryOptions = getContractsAddendumsListQueryOptions(contractId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

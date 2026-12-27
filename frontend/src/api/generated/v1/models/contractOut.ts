@@ -12,6 +12,7 @@ import type { ContractAddendumOut } from './contractAddendumOut';
 export interface ContractOut {
   uuid: string;
   wedding: string;
+  wedding_name?: string;
   contract_type?: string;
   service_tier?: string | null;
   supplier?: string | null;
@@ -31,10 +32,11 @@ export interface ContractOut {
   supplier_email?: string;
   client_name?: string;
   has_linked_expense?: boolean;
+  /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */
+  total_paid?: string;
   progress_percent?: number;
   alert_days_before?: number | null;
   expense_uuid?: string | null;
-  parent?: string | null;
   addendums_count?: number;
   /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */
   addendums_total_amount?: string;
@@ -45,10 +47,11 @@ export interface ContractOut {
   /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */
   addendums_total?: string;
   /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */
+  addendums_pending_total?: string;
+  /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */
   effective_amount?: string;
   addendums?: ContractAddendumOut[];
   has_file?: boolean;
   file_name?: string | null;
-  is_addendum?: boolean;
   allowed_transitions?: string[];
 }

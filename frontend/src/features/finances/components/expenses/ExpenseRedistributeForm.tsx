@@ -2,33 +2,36 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
-import {
-  useFinancesExpensesRenegotiate,
-  getFinancesInstallmentsListQueryKey,
-  getFinancesExpensesReadQueryKey,
-} from "@/api/generated/v1/endpoints/finances/finances";
+import { useFinancesExpensesRenegotiate } from "@/api/generated/v1/endpoints/finances/finances";
 import { getApiErrorInfo } from "@/api/error-utils";
+import { invalidateWeddingFinanceQueries } from "@/features/finances/utils/invalidateFinanceQueries";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface ExpenseRedistributeFormProps {
   expenseUuid: string;
+  weddingUuid?: string;
   currentCount: number;
   firstExistingDate: string | null;
+  onSuccess?: () => void;
 }
 
 export function ExpenseRedistributeForm({
   expenseUuid,
+  weddingUuid,
   currentCount,
   firstExistingDate,
+  onSuccess,
 }: ExpenseRedistributeFormProps) {
   const queryClient = useQueryClient();
   const renegotiateMutation = useFinancesExpensesRenegotiate();
 
-  const [numInstallments, setNumInstallments] = useState(currentCount);
+  const [numInstallments, setNumInstallments] = useState(
+    Math.min(24, Math.max(1, currentCount || 1)),
+  );
   const [firstDueDate, setFirstDueDate] = useState(
-    () => firstExistingDate ?? new Date().toISOString().slice(0, 10),
+    () => firstExistingDate ?? new Date().toLocaleDateString("sv"),
   );
 
   const handleApply = async () => {
@@ -41,12 +44,8 @@ export function ExpenseRedistributeForm({
         },
       });
       toast.success("Parcelas remanejadas com sucesso!");
-      queryClient.invalidateQueries({
-        queryKey: getFinancesInstallmentsListQueryKey({ expense_id: expenseUuid }),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getFinancesExpensesReadQueryKey(expenseUuid),
-      });
+      invalidateWeddingFinanceQueries(queryClient, weddingUuid, expenseUuid);
+      onSuccess?.();
     } catch (error) {
       const { message } = getApiErrorInfo(error, "Erro ao remanejar parcelas.");
       toast.error(message);
@@ -55,15 +54,18 @@ export function ExpenseRedistributeForm({
 
   return (
     <div className="rounded-md border bg-muted/30 p-3 mb-3 space-y-2">
-      <div className="flex items-end gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end gap-2">
         <div className="flex-1">
           <label className="text-xs font-medium">Nº de Parcelas</label>
           <Input
             type="number"
             min={1}
+            max={24}
             value={numInstallments}
             onChange={(e) =>
-              setNumInstallments(Math.max(1, Number(e.target.value) || 1))
+              setNumInstallments(
+                Math.min(24, Math.max(1, Number(e.target.value) || 1)),
+              )
             }
             className="h-8 text-sm"
           />

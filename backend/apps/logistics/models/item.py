@@ -118,6 +118,7 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
             models.Index(fields=["acquisition_status"]),
             models.Index(fields=["company", "scope_status"]),
             models.Index(fields=["company", "delivery_status"]),
+            models.Index(fields=["company", "procurement_status"]),
         ]
 
     def __str__(self) -> str:
@@ -185,12 +186,54 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
         self.rejection_reason = ""
 
     def mark_as_delivered(self) -> None:
-        """Registra a conferência física e entrega do material no local (RF-15)."""
+        """Registra a conferência física e entrega do material no local (RF-15).
+
+        Raises:
+            BusinessRuleViolation: Se o item estiver descartado do escopo.
+        """
+        if self.scope_status == self.ScopeStatus.DISCARDED:
+            raise BusinessRuleViolation(
+                detail="Não é permitido registrar entrega de item descartado do escopo.",
+                code="supply_item_discarded",
+            )
         self.delivery_status = self.DeliveryStatus.DELIVERED
 
     def mark_as_returned(self) -> None:
-        """Registra a devolução física do material após o evento."""
+        """Registra a devolução física do material após o evento.
+
+        Raises:
+            BusinessRuleViolation: Se o item estiver descartado ou ainda não tiver sido entregue.
+        """
+        if self.scope_status == self.ScopeStatus.DISCARDED:
+            raise BusinessRuleViolation(
+                detail="Não é permitido registrar devolução de item descartado do escopo.",
+                code="supply_item_discarded",
+            )
+        if self.delivery_status == self.DeliveryStatus.PENDING:
+            raise BusinessRuleViolation(
+                detail="Não é possível devolver um item que ainda não foi entregue.",
+                code="supply_item_not_delivered",
+            )
         self.delivery_status = self.DeliveryStatus.RETURNED
+
+    def transition_procurement(self, target_status: str | ProcurementStatus) -> None:
+        """Atualiza o estágio de cotação/contratação validando escolhas e escopo.
+
+        Raises:
+            BusinessRuleViolation: Se o item estiver descartado ou o status for inválido.
+        """
+        if self.scope_status == self.ScopeStatus.DISCARDED:
+            raise BusinessRuleViolation(
+                detail="Não é permitido alterar cotação de item descartado do escopo.",
+                code="supply_item_discarded",
+            )
+        target = str(target_status)
+        if target not in self.ProcurementStatus.values:
+            raise BusinessRuleViolation(
+                detail=f"Status de cotação inválido: '{target}'.",
+                code="supply_item_invalid_procurement_status",
+            )
+        self.procurement_status = target
 
     def assign_contract(self, contract: Contract) -> None:
         """Associa o item a um contrato garantindo consistência de casamento.
@@ -222,6 +265,11 @@ class SupplyItem(TenantModel, WeddingOwnedMixin):
         target = str(target_status)
         if self.acquisition_status == target:
             return
+        if self.scope_status == self.ScopeStatus.DISCARDED:
+            raise BusinessRuleViolation(
+                detail="Não é permitido alterar aquisição de item descartado do escopo.",
+                code="supply_item_discarded",
+            )
 
         if not self.can_transition_to(target):
             raise BusinessRuleViolation(

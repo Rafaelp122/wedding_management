@@ -9,7 +9,10 @@
  * Schema de entrada para renegociação e redistribuição de parcelas.
  */
 export interface ExpenseRenegotiateIn {
-  /** @exclusiveMinimum 0 */
+  /**
+     * @maximum 24
+     * @exclusiveMinimum 0
+     */
   num_installments: number;
   first_due_date?: string | null;
 }

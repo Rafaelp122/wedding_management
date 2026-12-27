@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from django.db.models import QuerySet
 from ninja.pagination import paginate
@@ -11,6 +11,7 @@ from apps.scheduler.schemas import (
     EventIn,
     EventOut,
     EventPatchIn,
+    PlanningSummaryOut,
     SchedulerSummaryOut,
     TimelineCompressionOut,
 )
@@ -18,6 +19,7 @@ from apps.scheduler.selectors import (
     event_get_selector,
     event_list_selector,
     get_wedding_timeline_compression_selector,
+    planning_summary_selector,
     scheduler_summary_selector,
 )
 from apps.scheduler.services import EventService
@@ -32,6 +34,8 @@ events_router = Router(tags=["Scheduler"])
 def list_events(
     request: AuthRequest,
     wedding_id: UUID4 | None = None,
+    event_type: Literal["reuniao", "pagamento", "visita", "degustacao", "outro"]
+    | None = None,
 ) -> QuerySet[Event]:
     """
     Lista todos os eventos do cronograma do Planner logado.
@@ -39,7 +43,7 @@ def list_events(
     Retorna tanto tarefas isoladas quanto eventos atrelados aos diferentes casamentos.
     Garante que o usuário veja apenas os eventos de sua propriedade.
     """
-    return event_list_selector(wedding_id=wedding_id)
+    return event_list_selector(wedding_id=wedding_id, event_type=event_type)
 
 
 @events_router.get(
@@ -85,6 +89,21 @@ def get_timeline_compression(
     return get_wedding_timeline_compression_selector(wedding_uuid=wedding_id)
 
 
+@scheduler_router.get(
+    "/planning-summary/",
+    response={200: PlanningSummaryOut, **READ_ERROR_RESPONSES},
+    operation_id="scheduler_planning_summary_get",
+)
+def get_planning_summary(
+    request: AuthRequest,
+    wedding_id: UUID4,
+) -> dict[str, int]:
+    """
+    Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.
+    """
+    return planning_summary_selector(wedding_id=wedding_id)
+
+
 @events_router.get(
     "/{uuid}/",
     response={200: EventOut, **READ_ERROR_RESPONSES},
@@ -106,11 +125,16 @@ def get_event(request: AuthRequest, uuid: UUID4) -> Event:
 )
 def create_event(request: AuthRequest, payload: EventIn) -> tuple[int, Event]:
     """
-    Adiciona um novo evento ou tarefa ao cronograma.
+    Adiciona um novo evento ao cronograma.
+
+    Quando ``recurrence_rule`` é recorrente e ``recurrence_count > 1``,
+    materializa as ocorrências subsequentes atomicamente e retorna o evento
+    base criado (HTTP 201).
 
     O Service realiza validações como:
     - Garantir que a data de término não seja anterior à data de início.
-    - Validar os minutos para o disparo de lembretes (reminder).
+    - Bloquear criação manual de eventos de pagamento (BR-S01).
+    - Bloquear conflito de horário sem ``force_overlap=True`` (BR-S03).
     """
     created = EventService.create(payload)
     return 201, event_get_selector(uuid=created.uuid)

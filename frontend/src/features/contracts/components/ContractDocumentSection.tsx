@@ -6,11 +6,14 @@ import * as Sentry from "@sentry/react";
 import {
   useContractsUploadFile,
   useContractsDetachFile,
+  useContractsDownloadUrl,
   getContractsListQueryKey,
+  getContractsSummaryGetQueryKey,
   getContractsReadQueryKey,
   getContractsDetailsReadQueryKey,
   useContractsUploadUrl,
 } from "@/api/generated/v1/endpoints/contracts/contracts";
+import { getApiErrorInfo } from "@/api/error-utils";
 
 import { uploadFileToR2 } from "@/services/r2";
 import { ContractDocumentSectionView } from "./ContractDocumentSectionView";
@@ -34,10 +37,17 @@ export function ContractDocumentSection({
   const uploadMutation = useContractsUploadFile();
   const deleteUploadMutation = useContractsDetachFile();
   const { mutateAsync: getUploadUrl } = useContractsUploadUrl();
+  const { refetch: fetchDownloadUrl, isFetching: isDownloading } =
+    useContractsDownloadUrl(contractUuid, {
+      query: { enabled: false, staleTime: 0 },
+    });
 
   const invalidateDocumentQueries = () => {
     queryClient.invalidateQueries({
       queryKey: getContractsListQueryKey(),
+    });
+    queryClient.invalidateQueries({
+      queryKey: getContractsSummaryGetQueryKey(),
     });
     queryClient.invalidateQueries({
       queryKey: getContractsReadQueryKey(contractUuid),
@@ -92,14 +102,30 @@ export function ContractDocumentSection({
     );
   };
 
+  const handleViewFile = async () => {
+    const result = await fetchDownloadUrl();
+    const url = result.data?.data?.download_url;
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    const { message } = getApiErrorInfo(
+      result.error,
+      "Não foi possível gerar o link do documento.",
+    );
+    toast.error(message);
+  };
+
   return (
     <ContractDocumentSectionView
       hasFile={hasFile}
       fileName={fileName}
       onUpload={handleUpload}
       onRemove={handleRemoveFile}
+      onView={handleViewFile}
       isUploading={isUploading || uploadMutation.isPending}
       isRemoving={deleteUploadMutation.isPending}
+      isDownloading={isDownloading}
     />
   );
 }

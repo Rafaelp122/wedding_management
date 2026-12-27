@@ -490,7 +490,9 @@ class TestFinancesNinjaAPI:
             f"/api/v1/finances/expenses/contracts-lookup/?wedding_id={wedding.uuid}"
         )
         assert response.status_code == 200
-        data = response.json()
+        payload = response.json()
+        assert payload["count"] == 2
+        data = payload["items"]
         assert len(data) == 2
         # Ordenado por nome ("A Decoração" antes de "Z Buffet")
         assert data[0]["uuid"] == str(c2.uuid)
@@ -525,7 +527,9 @@ class TestFinancesNinjaAPI:
             f"/api/v1/finances/expenses/contracts-lookup/?wedding_id={other_wedding.uuid}"
         )
         assert response.status_code == 200
-        assert response.json() == []
+        payload = response.json()
+        assert payload["count"] == 0
+        assert payload["items"] == []
 
     def test_contracts_lookup_missing_wedding_id(self, auth_client: Any) -> None:
         """Sem wedding_id, endpoint deve responder 422 Unprocessable Entity."""
@@ -546,3 +550,124 @@ class TestFinancesAPIErrorHandling:
     def test_get_expense_not_found(self, auth_client: Any) -> None:
         response = auth_client.get(f"/api/v1/finances/expenses/{uuid4()}/")
         assert response.status_code == 404
+
+
+@pytest.mark.django_db
+class TestFinancesSummaryAndFiltersAPI:
+    def test_finances_summary_and_filters(
+        self, auth_client: Any, user: Any, seed_data: Any
+    ) -> None:
+        """Valida endpoint consolidado /finances/summary/, filtros e campos novos."""
+        from apps.finances.models import Installment
+        from apps.finances.tests.factories import ExpenseFactory, InstallmentFactory
+
+        budget = seed_data["my_budget"]
+        wedding = budget.wedding
+        category = seed_data["my_category"]
+        expense = ExpenseFactory(
+            wedding=wedding,
+            company=user.company,
+            category=category,
+            name="Buffet Premium",
+            estimated_amount=Decimal("1000.00"),
+            actual_amount=Decimal("1000.00"),
+        )
+        InstallmentFactory(
+            wedding=wedding,
+            company=user.company,
+            expense=expense,
+            installment_number=1,
+            amount=Decimal("500.00"),
+            due_date=date.today() - timedelta(days=5),
+            status=Installment.StatusChoices.PENDING,
+        )
+        InstallmentFactory(
+            wedding=wedding,
+            company=user.company,
+            expense=expense,
+            installment_number=2,
+            amount=Decimal("500.00"),
+            due_date=date.today() + timedelta(days=3),
+            status=Installment.StatusChoices.PENDING,
+        )
+
+        # Summary escopado por casamento
+        res_summary = auth_client.get(
+            f"/api/v1/finances/summary/?wedding_id={wedding.uuid}"
+        )
+        assert res_summary.status_code == 200
+        summary = res_summary.json()
+        assert Decimal(summary["total_overdue"]) == Decimal("500.00")
+        assert summary["overdue_count"] == 1
+        assert summary["upcoming_7d_count"] >= 1
+        assert Decimal(summary["upcoming_7d_amount"]) >= Decimal("500.00")
+        assert summary["expenses_count"] == 2
+        assert summary["categories_count"] >= 1
+
+        # Filtros de despesas e campos enriquecidos
+        res_exp = auth_client.get(
+            f"/api/v1/finances/expenses/?wedding_id={wedding.uuid}"
+            f"&category_id={category.uuid}&status=OVERDUE&search=Buffet"
+            "&has_contract=false&ordering=next_due_date"
+        )
+        assert res_exp.status_code == 200
+        items = res_exp.json()["items"]
+        assert len(items) == 1
+        assert items[0]["status"] == "OVERDUE"
+        assert items[0]["overdue_installments_count"] == 1
+        assert items[0]["next_due_date"] is not None
+        assert items[0]["first_due_date"] is not None
+        assert items[0]["created_at"] is not None
+
+        # Filtros de parcelas e campos enriquecidos
+        res_inst = auth_client.get(
+            f"/api/v1/finances/installments/?wedding_id={wedding.uuid}"
+            f"&category_id={category.uuid}&overdue_only=true&ordering=-amount"
+        )
+        assert res_inst.status_code == 200
+        inst_items = res_inst.json()["items"]
+        assert len(inst_items) == 1
+        assert inst_items[0]["expense_name"] == expense.name
+        assert inst_items[0]["category_name"] == category.name
+        assert inst_items[0]["category_uuid"] == str(category.uuid)
+
+        # Filtros novos em budgets e categories
+        res_budgets = auth_client.get(
+            f"/api/v1/finances/budgets/?wedding_id={wedding.uuid}"
+        )
+        assert res_budgets.status_code == 200
+        assert res_budgets.json()["count"] == 1
+
+        res_cats = auth_client.get(
+            f"/api/v1/finances/categories/?budget_id={budget.uuid}"
+        )
+        assert res_cats.status_code == 200
+        assert res_cats.json()["count"] >= 1
+
+    def test_num_installments_max_24_rejected(
+        self, auth_client: Any, seed_data: Any
+    ) -> None:
+        """RF-09: mais de 24 parcelas deve retornar HTTP 422."""
+        category = seed_data["my_category"]
+        expense = seed_data["my_expense"]
+
+        res_create = auth_client.post(
+            "/api/v1/finances/expenses/",
+            data={
+                "category": str(category.uuid),
+                "name": "Excesso Parcelas",
+                "estimated_amount": "1000.00",
+                "actual_amount": "1000.00",
+                "num_installments": 25,
+                "first_due_date": (date.today() + timedelta(days=5)).isoformat(),
+            },
+            content_type="application/json",
+        )
+        assert res_create.status_code == 422
+
+        res_reneg = auth_client.post(
+            f"/api/v1/finances/expenses/{expense.uuid}/renegotiate/",
+            data={"num_installments": 25},
+            content_type="application/json",
+        )
+        assert res_reneg.status_code == 422
