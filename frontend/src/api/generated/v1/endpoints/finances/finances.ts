@@ -393,7 +393,7 @@ export const useFinancesBudgetsUpdate = <TError = ErrorType<ErrorResponse>,
       return useMutation(getFinancesBudgetsUpdateMutationOptions(options), queryClient);
     }
     /**
- * Retorna o orçamento de um casamento específico (lazy-create).
+ * Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.
  * @summary Get Budget For Wedding
  */
 export const financesBudgetsForWedding = (

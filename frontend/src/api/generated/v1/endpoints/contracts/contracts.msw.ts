@@ -15,6 +15,7 @@ import type {
 import type {
   ContractAddendumOut,
   ContractDetailAggregateOut,
+  ContractDownloadUrlOut,
   ContractOut,
   ContractUploadUrlOut,
   PagedContractOut
@@ -30,6 +31,7 @@ import {
   getContractsCreateResponseMock,
   getContractsDetachFileResponseMock,
   getContractsDetailsReadResponseMock,
+  getContractsDownloadUrlResponseMock,
   getContractsListResponseMock,
   getContractsReadResponseMock,
   getContractsRevertToDraftResponseMock,
@@ -41,7 +43,7 @@ import {
   getContractsUploadUrlResponseMock
 } from './contracts.faker';
 
-export { getContractsListResponseMock, getContractsCreateResponseMock, getContractsDetailsReadResponseMock, getContractsReadResponseMock, getContractsUpdateResponseMock, getContractsUploadUrlResponseMock, getContractsUploadFileResponseMock, getContractsCreateFullResponseMock, getContractsSignResponseMock, getContractsStatusTransitionResponseMock, getContractsSendToPendingResponseMock, getContractsCancelResponseMock, getContractsRevertToDraftResponseMock, getContractsDetachFileResponseMock, getContractsAddendumsListResponseMock, getContractsAddendumsCreateResponseMock, getContractsAddendumsSignResponseMock, getContractsAddendumsCancelResponseMock } from './contracts.faker';
+export { getContractsListResponseMock, getContractsCreateResponseMock, getContractsDetailsReadResponseMock, getContractsReadResponseMock, getContractsUpdateResponseMock, getContractsUploadUrlResponseMock, getContractsUploadFileResponseMock, getContractsCreateFullResponseMock, getContractsSignResponseMock, getContractsStatusTransitionResponseMock, getContractsSendToPendingResponseMock, getContractsCancelResponseMock, getContractsRevertToDraftResponseMock, getContractsDownloadUrlResponseMock, getContractsDetachFileResponseMock, getContractsAddendumsListResponseMock, getContractsAddendumsCreateResponseMock, getContractsAddendumsSignResponseMock, getContractsAddendumsCancelResponseMock } from './contracts.faker';
 
 
 export const getContractsListMockHandler = (overrideResponse?: PagedContractOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedContractOut> | PagedContractOut), options?: RequestHandlerOptions) => {
@@ -210,6 +212,18 @@ export const getContractsRevertToDraftMockHandler = (overrideResponse?: Contract
   }, options)
 }
 
+export const getContractsDownloadUrlMockHandler = (overrideResponse?: ContractDownloadUrlOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractDownloadUrlOut> | ContractDownloadUrlOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/contracts/:uuid/download-url/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getContractsDownloadUrlResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getContractsDetachFileMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
   return http.post('*/api/v1/contracts/:uuid/detach-file/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
@@ -294,6 +308,7 @@ export const getContractsMock = () => [
   getContractsSendToPendingMockHandler(),
   getContractsCancelMockHandler(),
   getContractsRevertToDraftMockHandler(),
+  getContractsDownloadUrlMockHandler(),
   getContractsDetachFileMockHandler(),
   getContractsAddendumsListMockHandler(),
   getContractsAddendumsCreateMockHandler(),
