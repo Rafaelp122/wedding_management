@@ -43,7 +43,7 @@ resource "google_cloud_run_v2_service" "wedding_api" {
   }
 
   # O CD do projeto (GitHub Actions/Cloud Build) atualiza imagens, variaveis de ambiente e recursos.
-  # ignore_changes evita que o Terraform reverta deployments de producao/staging para a imagem inicial.
+  # ignore_changes evita que o Terraform reverta deployments de producao para a imagem inicial.
   lifecycle {
     prevent_destroy = true
     ignore_changes = [

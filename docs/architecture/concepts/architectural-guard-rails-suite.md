@@ -26,7 +26,7 @@ Em vez de testar regras de negócio específicas de um domínio isolado, esses t
 
 ### Por que Guard-Rails Automatizados?
 1. **Prevenção de Erosão Arquitetural (*Architecture Drift*):** Impede que novas implementações quebrem convenções de projeto (ex: esquecer `operation_id` em um endpoint ou realizar escrita fora de transação).
-2. **Auditoria de Segurança Contínua:** Bloqueia automaticamente vazamentos de PII, senhas ou quebras de isolamento multitenant antes do merge em staging ou produção.
+2. **Auditoria de Segurança Contínua:** Bloqueia automaticamente vazamentos de PII, senhas ou quebras de isolamento multitenant antes do merge em `main`.
 3. **Feedback Imediato no Developer Loop:** Executados em menos de 3 segundos no comando local `just check-ci` (ou `just test` / `uv run poe test`).
 
 ---
@@ -116,4 +116,4 @@ def _has_atomic_decorator(func_node: ast.FunctionDef | ast.AsyncFunctionDef) -> 
 
 Os guard-rails arquiteturais rodam em dois momentos obrigatórios:
 1. **Localmente:** `pytest backend/apps/core/tests/`, `just lint-imports` ou como parte do macro `poe check`.
-2. **GitHub Actions:** No workflow `.github/workflows/ci-pr-validation.yml` em todo Pull Request aberto para `develop` ou `main`.
+2. **GitHub Actions:** No workflow `.github/workflows/ci-pr-validation.yml` em todo Pull Request aberto para `main`.

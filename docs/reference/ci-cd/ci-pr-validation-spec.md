@@ -7,14 +7,14 @@
 
 ## 1. Visão Geral
 
-O workflow **`ci-pr-validation.yml`** é o portão de entrada principal (Gatekeeper) de integração contínua. Ele executa em todos os Pull Requests e em pushes para as branches `develop` e `main`.
+O workflow **`ci-pr-validation.yml`** é o portão de entrada principal (Gatekeeper) de integração contínua. Ele executa em todos os Pull Requests e em pushes para a branch `main`.
 
 ---
 
 ## 2. Gatilhos (Triggers)
 
-- `pull_request`: Em qualquer abertura ou atualização de PR direcionado a `develop` ou `main`.
-- `push`: Em commits diretos ou merges nas branches `develop` e `main`.
+- `pull_request`: Em qualquer abertura ou atualização de PR direcionado a `main`.
+- `push`: Em commits ou merges na branch `main`.
 
 ---
 
@@ -29,7 +29,7 @@ flowchart TD
     PR --> SMOKE_DOCKER[Container Smoke Build]
 
     TEST_FRONTEND --> E2E[e2e-tests.yml Call]
-    SMOKE_DOCKER -->|Push main/develop| CD[cd-deploy.yml Call]
+    SMOKE_DOCKER -->|Push main| CD[cd-deploy.yml Call]
 ```
 
 ### 3.1 `backend-checks`
@@ -51,4 +51,4 @@ flowchart TD
 ## 4. Segurança e Permissões
 
 - **Leitura Apenas (`contents: read`)**: Em Pull Requests, o workflow não possui permissões de escrita ou acesso a credenciais de deploy na nuvem.
-- **Chamada ao CD**: Em eventos de `push` aprovado em `develop` ou `main`, invoca o workflow `cd-deploy.yml` via `workflow_call`.
+- **Chamada ao CD**: Em eventos de `push` aprovado em `main`, invoca o workflow `cd-deploy.yml` via `workflow_call`.

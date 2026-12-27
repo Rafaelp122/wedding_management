@@ -69,9 +69,8 @@ resource "google_iam_workload_identity_pool_provider" "github_provider" {
     "attribute.repository" = "assertion.repository"
   }
 
-  # A condição reproduz o provider ativo. Restringir por workflow antes da
-  # adoção poderia interromper a autenticação usada para realizar os imports.
-  attribute_condition = "assertion.repository == '${local.github_owner}/${local.github_repo}' && assertion.ref in ['refs/heads/main', 'refs/heads/develop']"
+  # Autoriza emissão de tokens OIDC apenas para a branch principal (GitHub Flow puro, ADR-033).
+  attribute_condition = "assertion.repository == '${local.github_owner}/${local.github_repo}' && assertion.ref == 'refs/heads/main'"
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"

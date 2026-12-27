@@ -169,7 +169,7 @@ nav:
           - Tarefas Assíncronas & Crons: architecture/concepts/async-tasks-architecture.md
           - Design System & Racional de UX: architecture/concepts/design-system-rationale.md
       - Decisões Arquiteturais (ADRs):
-          - Índice Geral (ADR 001–031): architecture/adr/README.md
+          - Índice Geral (ADR 001–033): architecture/adr/README.md
           - 001 - Por que Cloud Run: architecture/adr/001-why-cloud-run.md
           - 002 - Por que Neon DB: architecture/adr/002-why-neon.md
           - 003 - Por que Cloudflare R2: architecture/adr/003-why-r2.md
@@ -201,13 +201,14 @@ nav:
           - 030 - Rich Domain Model & Casos de Uso: architecture/adr/030-rich-domain-model-service-layer.md
           - 031 - Comunicação Entre Módulos: architecture/adr/031-inter-module-communication.md
           - 032 - Lazy Imports + Granian WSGI: architecture/adr/032-lazy-imports-granian-wsgi.md
+          - 033 - GitHub Flow & Produção Única: architecture/adr/033-github-flow-single-production.md
 
   - Guias & Playbooks:
       - Onboarding & Primeiros Passos:
           - Quickstart do Ambiente: onboarding/onboarding-quickstart.md
           - Criando Endpoints no Backend: onboarding/backend-first-feature.md
           - Criando Telas no Frontend: onboarding/frontend-first-feature.md
-          - GitOps & Fluxo por Sprints: onboarding/gitops-sprint-workflow.md
+          - GitOps & GitHub Flow (main): onboarding/gitops-sprint-workflow.md
       - Ambiente Local & Migrações:
           - Setup Local Completo: guides/dev-environment/setup-local-environment.md
           - Task Runner Just & Comandos: guides/dev-environment/task-runner-just.md
