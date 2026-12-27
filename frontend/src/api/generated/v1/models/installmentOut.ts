@@ -20,4 +20,7 @@ export interface InstallmentOut {
   status: string;
   is_late?: boolean;
   notes?: string | null;
+  expense_name?: string;
+  category_name?: string;
+  category_uuid?: string | null;
 }

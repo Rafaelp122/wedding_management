@@ -40,7 +40,7 @@ describe("WeddingFinancesDistributionChart", () => {
     expect(screen.getByTestId("bar-real")).toHaveTextContent("Realizado");
   });
 
-  it("renders with empty categories without crashing", () => {
+  it("renders empty state message when categories is empty", () => {
     render(<WeddingFinancesDistributionChart categories={[]} />);
 
     expect(screen.getByText("Distribuição por Categoria")).toBeInTheDocument();
@@ -49,12 +49,8 @@ describe("WeddingFinancesDistributionChart", () => {
         "Comparativo entre valores estimados e gastos reais",
       ),
     ).toBeInTheDocument();
-
-    expect(screen.getByTestId("recharts-container")).toBeInTheDocument();
-    expect(screen.getByTestId("bar-chart")).toBeInTheDocument();
-
     expect(
-      screen.getByTestId("bar-chart").getAttribute("data-items"),
-    ).toBe("0");
+      screen.getByText("Nenhuma categoria cadastrada para exibir no gráfico."),
+    ).toBeInTheDocument();
   });
 });

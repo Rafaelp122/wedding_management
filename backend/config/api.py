@@ -21,6 +21,7 @@ from apps.finances.api import (
     budget_categories_router,
     budgets_router,
     expenses_router,
+    finances_summary_router,
     installments_router,
 )
 from apps.logistics.api import (
@@ -213,6 +214,7 @@ api.add_router("/suppliers/", suppliers_router, tags=["Suppliers"])
 api.add_router("/logistics/items/", items_router)
 
 
+api.add_router("/finances/", finances_summary_router)
 api.add_router("/finances/budgets/", budgets_router)
 api.add_router("/finances/categories/", budget_categories_router)
 api.add_router("/finances/expenses/", expenses_router)

@@ -277,6 +277,8 @@ class ExpenseService:
 
         # Atualização dinâmica dos campos
         for field, value in data.items():
+            if field == "description" and value is None:
+                value = ""
             setattr(instance, field, value)
             updated_fields.add(field)
 

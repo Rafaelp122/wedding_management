@@ -1,54 +1,95 @@
 import { memo } from "react";
-import { Wallet } from "lucide-react";
+import { ChevronRight, Wallet } from "lucide-react";
 import type { WeddingDashboardOut } from "@/api/generated/v1/models/weddingDashboardOut";
-import { formatCurrencyBRCompact } from "@/lib/formatters";
+import { EmptySectionState } from "@/components/layouts";
+import { formatCurrencyBRCompact, formatDateBR } from "@/lib/formatters";
 
 type UpcomingInstallment = NonNullable<WeddingDashboardOut["upcoming_installments"]>[number];
 
 interface UpcomingInstallmentsListProps {
   installments: UpcomingInstallment[];
+  onInstallmentClick?: (installment: UpcomingInstallment) => void;
 }
 
 export const UpcomingInstallmentsList = memo(function UpcomingInstallmentsList({
   installments,
+  onInstallmentClick,
 }: UpcomingInstallmentsListProps) {
   if (installments.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-muted-foreground py-8">
-        <Wallet className="w-8 h-8 text-muted/30 mb-3" />
-        <p className="text-sm">Nenhum pagamento próximo.</p>
-      </div>
+      <EmptySectionState
+        icon={Wallet}
+        title="Nenhum pagamento próximo."
+        description="Não há parcelas pendentes ou atrasadas para os próximos 30 dias."
+        variant="compact"
+      />
     );
   }
 
   return (
-    <div className="space-y-4">
-      {installments.map((inst) => (
-        <div
-          key={inst.uuid}
-          className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
-        >
-          <div>
-            <p className="text-sm font-medium">
-              Parcela #{inst.installment_number}
-            </p>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {new Intl.DateTimeFormat("pt-BR", {
-                day: "2-digit",
-                month: "short",
-              }).format(new Date(inst.due_date))}
-            </p>
+    <div className="space-y-3">
+      {installments.map((inst) => {
+        const isOverdue = inst.status === "OVERDUE";
+        const content = (
+          <>
+            <div className="min-w-0 text-left">
+              <p className="text-sm font-medium text-foreground">
+                Parcela #{inst.installment_number}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {formatDateBR(inst.due_date, {
+                  day: "2-digit",
+                  month: "short",
+                })}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="text-right">
+                <p className="text-sm font-semibold tabular-nums text-foreground">
+                  {formatCurrencyBRCompact(Number(inst.amount), 0)}
+                </p>
+                <p
+                  className={
+                    isOverdue
+                      ? "text-xs text-destructive mt-0.5 font-medium"
+                      : "text-xs text-amber-600 dark:text-amber-400 mt-0.5 font-medium"
+                  }
+                >
+                  {isOverdue ? "Atrasado" : "Pendente"}
+                </p>
+              </div>
+              {onInstallmentClick ? (
+                <ChevronRight
+                  className="size-4 text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
+              ) : null}
+            </div>
+          </>
+        );
+
+        if (onInstallmentClick) {
+          return (
+            <button
+              key={inst.uuid}
+              type="button"
+              onClick={() => onInstallmentClick(inst)}
+              className="w-full flex items-center justify-between p-3.5 rounded-lg border border-border hover:bg-muted/50 transition-colors cursor-pointer"
+            >
+              {content}
+            </button>
+          );
+        }
+
+        return (
+          <div
+            key={inst.uuid}
+            className="flex items-center justify-between p-3.5 rounded-lg border border-border"
+          >
+            {content}
           </div>
-          <div className="text-right">
-            <p className="text-sm font-semibold">
-              {formatCurrencyBRCompact(Number(inst.amount), 0)}
-            </p>
-            <p className="text-xs text-orange-500 mt-0.5 font-medium">
-              {inst.status === "OVERDUE" ? "Atrasado" : "Pendente"}
-            </p>
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 });

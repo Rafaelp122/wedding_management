@@ -20,11 +20,13 @@ budgets_router = Router(tags=["Finances"])
 
 @budgets_router.get("/", response=list[BudgetOut], operation_id="finances_budgets_list")
 @paginate
-def list_budgets(request: AuthRequest) -> QuerySet[Budget]:
+def list_budgets(
+    request: AuthRequest, wedding_id: UUID4 | None = None
+) -> QuerySet[Budget]:
     """
     Lista as estatísticas de orçamento geral de todos os casamentos.
     """
-    return budget_list_selector()
+    return budget_list_selector(wedding_id=wedding_id)
 
 
 @budgets_router.get(

@@ -55,6 +55,9 @@ class InstallmentOut(Schema):
     status: str
     is_late: bool = False
     notes: str | None = None
+    expense_name: str = ""
+    category_name: str = ""
+    category_uuid: UUID4 | None = None
 
     @staticmethod
     def resolve_is_late(obj: Any) -> bool:
@@ -74,3 +77,39 @@ class InstallmentOut(Schema):
     def resolve_expense(obj: Any) -> UUID4:
         """Resolve o UUID da despesa."""
         return cast(UUID4, obj.expense.uuid)
+
+    @staticmethod
+    def resolve_expense_name(obj: Any) -> str:
+        """Resolve o nome da despesa em memória sem disparar queries extras."""
+        if hasattr(obj, "_state") and "expense" in obj._state.fields_cache:
+            expense = obj._state.fields_cache["expense"]
+            return str(getattr(expense, "name", "") or "") if expense else ""
+        return ""
+
+    @staticmethod
+    def resolve_category_name(obj: Any) -> str:
+        """Resolve o nome da categoria da despesa a partir do cache do ORM."""
+        if hasattr(obj, "_state") and "expense" in obj._state.fields_cache:
+            expense = obj._state.fields_cache["expense"]
+            if (
+                expense
+                and hasattr(expense, "_state")
+                and "category" in expense._state.fields_cache
+            ):
+                category = expense._state.fields_cache["category"]
+                return str(getattr(category, "name", "") or "") if category else ""
+        return ""
+
+    @staticmethod
+    def resolve_category_uuid(obj: Any) -> UUID4 | None:
+        """Resolve o UUID da categoria da despesa a partir do cache do ORM."""
+        if hasattr(obj, "_state") and "expense" in obj._state.fields_cache:
+            expense = obj._state.fields_cache["expense"]
+            if (
+                expense
+                and hasattr(expense, "_state")
+                and "category" in expense._state.fields_cache
+            ):
+                category = expense._state.fields_cache["category"]
+                return cast("UUID4 | None", getattr(category, "uuid", None))
+        return None

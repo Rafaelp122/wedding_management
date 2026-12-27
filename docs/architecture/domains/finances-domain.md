@@ -21,7 +21,7 @@ O planejamento orçamentário de um casamento envolve dezenas de contratos, forn
 
 ### Tolerância Zero & Integridade Contábil
 No planejamento de casamentos, frações de centavos acumuladas em dezenas de fornecedores geram distorções financeiras. Por essa razão, a plataforma adota o princípio de **Tolerância Zero Centesimal (ADR-010 / BR-F01)**:
-- **Precisão Decimal Estrita:** Todos os cálculos monetários utilizam o tipo `Decimal` do Python e colunas `DecimalField(max_digits=12, decimal_places=2)` no PostgreSQL Neon.
+- **Precisão Decimal Estrita:** Todos os cálculos monetários utilizam o tipo `Decimal` do Python, com `DecimalField(max_digits=12, decimal_places=2)` em `Budget` e `DecimalField(max_digits=10, decimal_places=2)` em `BudgetCategory`, `Expense` e `Installment` no PostgreSQL.
 - **Prevenção de Drift Contábil:** A soma exata das parcelas nominais de uma despesa DEVE ser rigorosamente idêntica ao valor fechado da despesa (\(\sum \text{Installments.amount} \equiv \text{Expense.actual\_amount}\)). Discrepâncias de até R$ 0,01 são sumariamente rejeitadas pelo Service Layer com `DomainIntegrityError`.
 - **Integridade Referencial com Proteção:** Categorias vinculadas a despesas ativas utilizam `on_delete=models.PROTECT`, impedindo deleções acidentais em cascata que destruam o histórico orçamentário.
 
@@ -136,39 +136,40 @@ O módulo segue rigorosamente a **ADR-030** (Rich Domain Model & Service Layer) 
 
 ### Backend (`backend/apps/finances/`)
 - **Modelos Ricos (Nível 2 - Domínio):**
-  - `Installment`: Encapsula a máquina de estados finitos (`PENDING`, `PAID`, `OVERDUE`), métodos semânticos de ciclo de vida (`mark_as_paid()`, `unmark_as_paid()`, `mark_as_overdue()`) e invariantes temporais em `clean()`.
-  - `Expense`: Encapsula propriedades de liquidação em memória (`is_settled`, `is_partially_paid`, `balance_due`, `payment_progress_percent`) e a regra de Tolerância Zero (ADR-010 / BR-F01) no `clean()`.
-  - `BudgetCategory`: Encapsula cálculo de verba restante (`remaining_budget`), detecção de estouro (`is_over_budget`) e percentual de utilização orçamentária.
-  - `Budget`: Encapsula o teto global do casamento (`remaining_overall_budget`, `is_over_budget`) e garante a relação $1:1$.
+  - `Installment`: Encapsula a máquina de estados finitos (`PENDING`, `PAID`, `OVERDUE`), métodos semânticos de ciclo de vida (`mark_as_paid()`, `unmark_as_paid()`, `mark_as_overdue()`, `validate_chronology()`), invariantes em `clean()` e propriedade `is_late`.
+  - `Expense`: Encapsula propriedades reais consumidas em produção (`has_paid_installments`, `first_due_date`, `status` incluindo `OVERDUE`, `payment_progress_percent`), `calculate_installment_splits()` e a regra de Tolerância Zero (ADR-010 / BR-F01) no `clean()`.
+  - `BudgetCategory`: Encapsula `total_spent`, `budget_utilization_percent` e `expenses_count`.
+  - `Budget`: Encapsula `total_allocated`, `unallocated_budget` e `total_overall_spent`, garantindo a relação 1:1 com `Wedding`.
 - **Casos de Uso e Serviços (Nível 3 - Orquestração):**
-  - `InstallmentService`: Orquestra geração inicial de parcelas com ajuste centesimal na última cota, reversão atômica, sincronização de eventos com a agenda via fachada do scheduler e mutações cirúrgicas com `update_fields`.
-  - `ExpenseService`: Coordena criação de despesas, validação com o contrato vinculado (BR-F02), redistribuição proporcional, exclusão segura e importação via `ExpenseService.from_document()`.
+  - `InstallmentService`: Orquestra geração inicial de parcelas com ajuste centesimal na última cota, reversão atômica, ajuste individual (`adjust`) sincronizando eventos `PAYMENT` via `apps.scheduler.interfaces` e varredura diária de atrasos (`mark_overdue_installments`).
+  - `ExpenseService`: Coordena criação de despesas, validação com `contract.effective_amount` (BR-F02), renegociação (`renegotiate_installments`), exclusão segura limpando eventos `PAYMENT` e importação via `ExpenseService.from_document()`.
   - `BudgetCategoryService`: Gerencia alocações sob trava pessimista (`select_for_update`) prevenindo estouro concorrente (TOCTOU).
-  - `BudgetService`: Controla o orçamento mestre por tenant.
+  - `BudgetService`: Controla o orçamento mestre por tenant (criação lazy em `get_or_create_for_wedding`).
 - **Seletores de Leitura CQRS:**
-  - `expense_list_selector`, `expense_get_selector`: Consultas otimizadas via `ExpenseQuerySet.with_details()` com anotações pré-calculadas em SQL (`installments_count`, `paid_installments_count`, `total_paid`, `total_pending`).
-  - `budget_selectors.py`: Consultas do orçamento que integram a função `_attach_tenant_budget_metrics()`, anotando métricas analíticas corporativas (`tenant_average_budget` e `comparison_percentage`).
-  - `budget_category_selectors.py` e `installment_selectors.py`: Consultas analíticas e agregações isoladas por tenant.
+  - `finances_summary_selector` (`GET /api/v1/finances/summary/`): Consolida 12 KPIs operacionais (`total_estimated`, `total_allocated`, `unallocated_budget`, `total_committed`, `total_paid`, `total_pending`, `total_overdue`, `overdue_count`, `upcoming_7d_count`, `upcoming_7d_amount`, `expenses_count`, `categories_count`).
+  - `expense_list_selector`, `expense_get_selector`: Consultas otimizadas via `ExpenseQuerySet.with_details()` com anotações em SQL (`installments_count`, `paid_installments_count`, `overdue_installments_count`, `_next_due_date`, `_first_due_date`, `total_paid`, `total_pending`) e filtros (`wedding_id`, `category_id`, `status`, `search`, `has_contract`, `ordering`).
+  - `budget_selectors.py`: Consultas do orçamento com `_attach_tenant_budget_metrics()`, anotando `tenant_average_budget` e `comparison_percentage` (filtro opcional `wedding_id`).
+  - `budget_category_selectors.py` (`wedding_id`, `budget_id`) e `installment_selectors.py` (`wedding_id`, `expense_id`, `category_id`, `status`, `search`, `overdue_only`, `ordering`, `due_date_gte`, `due_date_lte`, `exclude_paid`).
 - **Validação de Entrada (Nível 1 - Pydantic):**
-  - Schemas modulares em `apps/finances/schemas/` (`budget.py`, `budget_category.py`, `expense.py`, `installment.py`) com sanitização de strings via `str_strip_whitespace=True`, limites de caracteres e valores numéricos não negativos.
+  - Schemas modulares em `apps/finances/schemas/` (`budget.py`, `budget_category.py`, `expense.py`, `installment.py`) com sanitização `str_strip_whitespace=True`, limite máximo de 24 parcelas (`le=24`, RF-09) em `ExpenseIn` e `ExpenseRenegotiateIn` e lookup paginado em `GET /api/v1/finances/expenses/contracts-lookup/`.
 - **Rotinas e Comandos:**
-  - `python manage.py mark_overdue_installments`: Comando executado diariamente via Cloud Scheduler para transição em lote de parcelas vencidas.
+  - `POST /api/v1/internal/cron/daily-batch/`: Dispara diariamente a rotina `mark_overdue_installments` via Cloud Scheduler com autenticação OIDC.
 
 ### Frontend (`frontend/src/features/finances/`)
 - **Padrão Smart/Dumb (ADR-024):**
-  - **Smart Components (Containers):** Orquestram os hooks gerados pelo Orval (`useFinancesExpensesList`, `useFinancesBudgetsList`), gerenciam o estado de filtros temporais e dialogs de mutação.
-  - **Dumb Components (Presenters):** Componentes síncronos puros orientados a props (tabelas de despesas e parcelas, resumo executivo de categorias e `ExpenseDetailSheet`).
-  - **Visualização Analítica:** Gráficos interativos de distribuição orçamentária via Recharts e cartões de KPI financeiro.
-  - **Formulários e Mutações:** Integração com `react-hook-form` + Zod para validação antecipada de tolerância zero e notificações de feedback via Sonner.
+  - **Smart Containers/Hooks:** `useFinancesView` (KPIs consolidados, filtros server-side, busca e paginação de 10 despesas/página), `useWeddingBudget` (edição do teto global sem waterfall nas categorias) e `ExpenseDetailSheet` (pagamento, estorno, renegociação e ajuste individual de parcelas).
+  - **Dumb Components (Presenters):** `TabSummaryBar` operacional, `EditBudgetCapDialog`, `WeddingExpensesTable` (tabela desktop + cards mobile), `ExpenseDetailSheetPresenter` (com slot para `ExpenseRedistributeForm`), `ExpenseInstallmentRow` (formatação `formatDateBR` + ajuste inline) e `FinancesGroupsSummary` (shadcn `Progress` e ícones `lucide-react`).
+  - **Visualização Analítica:** `FinancesDistributionChart` movido para seção recolhível no rodapé (fechada por padrão), usando tokens CSS compatíveis com dark mode, truncamento no eixo X e tooltip em `R$`.
+  - **Formulários e Mutações:** Integração com `react-hook-form` + Zod e invalidação centralizada via `invalidateWeddingFinanceQueries`.
 
 ---
 
 ## 5. Integrações & Interfaces Públicas (ADR-031)
 
 Em estrita conformidade com a arquitetura de isolamento de Bounded Contexts:
-1. **Consumo de Logística:** `ExpenseService` não importa models de logística diretamente. Consome exclusivamente a fachada pública `apps.logistics.interfaces.get_contract_for_company`.
-2. **Projeção no Scheduler:** A sincronização de parcelas no calendário não muta models do scheduler diretamente; delega para `apps.scheduler.interfaces.sync_installment_event`.
-3. **Disparo de Notificações:** Eventos de parcelas vencidas emitem alertas através de `apps.notifications.interfaces.notify_tenant_users`.
+1. **Consumo de Contratos:** `ExpenseService` não importa models de contratos diretamente; consome `apps.contracts.interfaces.get_contract_for_company` e `apps.contracts.interfaces.list_contracts_for_wedding`.
+2. **Projeção no Scheduler:** A criação, ajuste e remoção de eventos `PAYMENT` delegam exclusivamente para `apps.scheduler.interfaces` (`create_payment_events_for_installments`, `update_payment_event_for_installment`, `delete_payment_events_for_expense`).
+3. **Disparo de Notificações:** Parcelas atrasadas emitem alertas através de `apps.notifications.interfaces.notify_installment_overdue` com deep link `?tab=finances&expense_id=<uuid>`.
 
 ---
 

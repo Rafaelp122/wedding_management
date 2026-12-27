@@ -127,7 +127,9 @@ class TestFinancesIntegrityGuards:
             f"/api/v1/finances/expenses/contracts-lookup/?wedding_id={wedding.uuid}"
         )
         assert res_lookup.status_code == 200
-        assert Decimal(res_lookup.json()[0]["total_amount"]) == Decimal("2500.00")
+        assert Decimal(res_lookup.json()["items"][0]["total_amount"]) == Decimal(
+            "2500.00"
+        )
 
     def test_delete_expense_removes_payment_events_and_adjust_syncs_event(
         self, user: Any

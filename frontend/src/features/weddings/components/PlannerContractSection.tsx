@@ -4,11 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrencyBRCompact, formatDateBR } from "@/lib/formatters";
-import { FileSignature, Pencil, Plus, Calendar, Layers, Hash } from "lucide-react";
+import { FileSignature, Pencil, Plus, Calendar, Layers, Hash, ArrowRight } from "lucide-react";
 
 interface PlannerContractSectionProps {
   contract?: PlannerContractOut | null;
   onEditContract: () => void;
+  onViewContracts?: () => void;
 }
 
 const SERVICE_TIER_LABELS: Record<string, string> = {
@@ -30,6 +31,7 @@ const CONTRACT_STATUS_MAP: Record<string, { label: string; variant: "default" | 
 export const PlannerContractSection = memo(function PlannerContractSection({
   contract,
   onEditContract,
+  onViewContracts,
 }: PlannerContractSectionProps) {
   if (!contract) {
     return (
@@ -95,10 +97,22 @@ export const PlannerContractSection = memo(function PlannerContractSection({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <Badge variant={statusInfo.variant} className="text-xs">
             {statusInfo.label}
           </Badge>
+          {onViewContracts ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onViewContracts}
+              className="h-8 gap-1 text-xs"
+            >
+              Ver contratos
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="ghost"

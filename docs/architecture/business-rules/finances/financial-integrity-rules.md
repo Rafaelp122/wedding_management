@@ -1,5 +1,5 @@
 ---
-title: "Regras de Integridade Financeira (Tolerância Zero) (BR-F01 a BR-F05)"
+title: "Regras de Integridade Financeira (Tolerância Zero) (BR-F01 a BR-F03)"
 domain: finances
 type: business-rule
 source_code:
@@ -72,8 +72,8 @@ graph TD
 | **BR-F01** | **Tolerância Zero Centesimal de Parcelas** | Criação, redistribuição ou alteração de parcelas onde a soma divirja do total (\(\sum \text{parcelas} \not\equiv \text{actual\_amount}\)). | `ValidationError` em `Expense.clean()` | Garante exatidão centesimal absoluta (\(\sum \text{parcelas} \equiv \text{actual\_amount}\)), absorvendo qualquer resíduo na última parcela. |
 | **BR-F02** | **Conformidade com Contrato** | Despesa criada/atualizada a partir de um contrato com valor divergente (`actual_amount != contract.effective_amount`, incluindo `0.00`). | `BusinessRuleViolation` (`br_f02_violation`) | Impede discrepância entre o documento jurídico consolidado (base + aditivos `SIGNED`) e o registro financeiro. |
 | **BR-F03** | **Fronteira Cross-Wedding Guard** | Contrato vinculado pertence a um casamento diferente da categoria orçamentária. | `DomainIntegrityError` (`expense_contract_wedding_mismatch`) | Impede contaminação de dados entre casamentos distintos. |
-| **BR-F04** | **Imutabilidade de Parcelas Pagas** | Tentativa de alterar valor total ou redistribuir parcelas de despesa que já tenha parcela `PAID`. | `BusinessRuleViolation` (`amount_change_blocked_by_paid`) | Exige reversão explícita do pagamento antes de qualquer alteração estrutural. |
-| **BR-F05** | **Invariante Cronológica de Parcelas** | Alteração de vencimento onde a nova data viola a ordem sequencial entre parcelas vizinhas. | `BusinessRuleViolation` (`due_date_before_previous_installment` / `due_date_after_next_installment`) | Garante ordenação temporal estrita dos vencimentos. |
+| **BR-F01-B** | **Imutabilidade de Parcelas Pagas** | Tentativa de alterar valor total ou redistribuir parcelas de despesa que já tenha parcela `PAID`. | `BusinessRuleViolation` (`amount_change_blocked_by_paid`) | Exige reversão explícita do pagamento antes de qualquer alteração estrutural. |
+| **BR-F01-C** | **Invariante Cronológica de Parcelas** | Alteração de vencimento onde a nova data viola a ordem sequencial entre parcelas vizinhas. | `BusinessRuleViolation` (`due_date_before_previous_installment` / `due_date_after_next_installment`) | Garante ordenação temporal estrita dos vencimentos. |
 
 > **Nota de Relação:** A proteção contra exclusão de categorias orçamentárias que possuam despesas ativas vinculadas é tratada formalmente pela regra **BR-F04-D** em [Distribuição e Alocação de Orçamento por Categoria](budget-category-distribution.md).
 

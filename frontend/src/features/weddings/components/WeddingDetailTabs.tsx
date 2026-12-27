@@ -84,7 +84,10 @@ export function WeddingDetailTabs({
     return "general";
   })();
 
-  const handleTabChange = (value: string) => {
+  const handleTabChange = (
+    value: string,
+    deepLink?: { key: "expense_id" | "contract_id" | "task_id"; value: string },
+  ) => {
     setSearchParams(
       (prev) => {
         prev.set("tab", value);
@@ -92,6 +95,9 @@ export function WeddingDetailTabs({
         prev.delete("expense_id");
         prev.delete("contract_id");
         prev.delete("task_id");
+        if (deepLink) {
+          prev.set(deepLink.key, deepLink.value);
+        }
         return prev;
       },
       { replace: true },
@@ -128,8 +134,19 @@ export function WeddingDetailTabs({
           wedding={wedding}
           overview={overview}
           onEditContract={onEditContract}
-          onNavigateToPlanning={() => handleTabChange("planning")}
-          onNavigateToFinances={() => handleTabChange("finances")}
+          onNavigateToPlanning={(taskUuid) =>
+            handleTabChange(
+              "planning",
+              taskUuid ? { key: "task_id", value: taskUuid } : undefined,
+            )
+          }
+          onNavigateToFinances={(expenseUuid) =>
+            handleTabChange(
+              "finances",
+              expenseUuid ? { key: "expense_id", value: expenseUuid } : undefined,
+            )
+          }
+          onNavigateToContracts={() => handleTabChange("contracts")}
         />
       </TabsContent>
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { MoreHorizontal, Plus, Pencil, Trash2 } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,9 +101,7 @@ export function WeddingFinancesGroupsSummary({
                           className="h-6 w-6 text-muted-foreground hover:text-foreground"
                           aria-label="Opções de categoria"
                         >
-                          <span className="text-[10px] font-bold leading-none" aria-hidden>
-                            ...
-                          </span>
+                          <MoreHorizontal className="size-3.5" aria-hidden="true" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start" className="w-32">
@@ -123,18 +122,19 @@ export function WeddingFinancesGroupsSummary({
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
-                  <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  <span className="text-sm font-bold text-foreground tabular-nums">
                     {formatCurrencyBRCompact(spentAmount)}
                   </span>
                 </div>
-                <div className="relative h-2 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                  <div
-                    className="absolute top-0 left-0 h-full bg-violet-500 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(percentage, 100)}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-[10px] text-zinc-400 uppercase font-bold tracking-wider">
-                  <span>{percentage}% do teto</span>
+                <Progress
+                  value={Math.min(Math.max(percentage, 0), 100)}
+                  className="h-2"
+                  aria-label={`${category.name}: ${percentage}% do teto`}
+                />
+                <div className="flex justify-between text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
+                  <span className={percentage > 100 ? "text-destructive" : undefined}>
+                    {percentage}% do teto
+                  </span>
                   <span>Teto: {formatCurrencyBRCompact(allocatedBudget)}</span>
                 </div>
               </div>
@@ -152,14 +152,16 @@ export function WeddingFinancesGroupsSummary({
         </CardContent>
       </Card>
 
-      <Suspense fallback={null}>
-        <CreateBudgetCategoryDialog
-          weddingUuid={weddingUuid}
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          onSuccess={handleSuccess}
-        />
-      </Suspense>
+      {createOpen ? (
+        <Suspense fallback={null}>
+          <CreateBudgetCategoryDialog
+            weddingUuid={weddingUuid}
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+            onSuccess={handleSuccess}
+          />
+        </Suspense>
+      ) : null}
 
       {editingCategory && (
         <Suspense fallback={null}>

@@ -114,6 +114,7 @@ class WeddingDashboardInstallmentOut(Schema):
     """Métricas de parcela financeira no resumo do casamento."""
 
     uuid: UUID4
+    expense_uuid: UUID4 | None = None
     installment_number: int
     amount: str
     due_date: datetime.date
@@ -131,6 +132,7 @@ class WeddingDashboardTaskOut(Schema):
 class WeddingDashboardCategoryOut(Schema):
     """Resumo de gastos por categoria no orçamento do casamento."""
 
+    uuid: UUID4 | None = None
     name: str
     allocated: str
     spent: str
