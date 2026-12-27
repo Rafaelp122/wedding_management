@@ -5,7 +5,7 @@ type: business-rule
 source_code:
   - backend/apps/finances/selectors/budget_selectors.py
   - backend/apps/finances/schemas/budget.py
-  - frontend/src/features/finances/components/FinancesSummaryCards.tsx
+  - frontend/src/features/finances/components/FinancesView.tsx
 tests:
   - backend/apps/finances/tests/test_selectors.py
   - backend/apps/finances/tests/test_schemas.py

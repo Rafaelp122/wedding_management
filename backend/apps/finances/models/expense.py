@@ -176,6 +176,7 @@ class Expense(TenantModel, WeddingOwnedMixin):
         """Calcula o status dinâmico da despesa a partir de suas parcelas."""
         total = getattr(self, "installments_count", None)
         paid = getattr(self, "paid_installments_count", None)
+        overdue = getattr(self, "overdue_installments_count", None)
         if total is None or paid is None:
             with self._instance_tenant_scope():
                 if total is None:
@@ -187,6 +188,19 @@ class Expense(TenantModel, WeddingOwnedMixin):
             return "PENDING"
         if paid >= total:
             return "SETTLED"
+        if overdue is None:
+            from apps.finances.models.installment import Installment
+
+            with self._instance_tenant_scope():
+                overdue = self.installments.filter(
+                    models.Q(status=Installment.StatusChoices.OVERDUE)
+                    | models.Q(
+                        status=Installment.StatusChoices.PENDING,
+                        due_date__lt=dt.date.today(),
+                    )
+                ).count()
+        if overdue > 0:
+            return "OVERDUE"
         if paid > 0:
             return "PARTIALLY_PAID"
         return "PENDING"

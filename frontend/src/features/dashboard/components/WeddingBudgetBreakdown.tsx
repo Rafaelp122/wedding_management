@@ -151,7 +151,7 @@ export function WeddingBudgetBreakdown({
       </CardHeader>
       <CardContent className="p-6 space-y-5 flex-1 overflow-y-auto">
         {sorted.map((category) => (
-          <CategoryBar key={category.name} category={category} />
+          <CategoryBar key={category.uuid ?? category.name} category={category} />
         ))}
       </CardContent>
     </Card>

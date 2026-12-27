@@ -10,7 +10,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
-from django.db.models import Count, OuterRef, Q, Subquery, Sum
+from django.db.models import Count, F, Min, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 
 from apps.tenants.managers import TenantManager, WeddingOwnedQuerySet
@@ -142,8 +142,20 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
     """QuerySet customizado para Expense com métodos encadeáveis."""
 
     def with_details(self) -> ExpenseQuerySet:
-        """Anota cada despesa com contagem de parcelas e valores totais."""
+        """Anota cada despesa com contagem de parcelas, datas de vencimento e totais."""
         from apps.finances.models.installment import Installment
+
+        today = date.today()
+        overdue_filter = Q(installments__status=Installment.StatusChoices.OVERDUE) | Q(
+            installments__status=Installment.StatusChoices.PENDING,
+            installments__due_date__lt=today,
+        )
+        unpaid_filter = Q(
+            installments__status__in=[
+                Installment.StatusChoices.PENDING,
+                Installment.StatusChoices.OVERDUE,
+            ]
+        )
 
         return self.select_related("category", "contract", "wedding").annotate(
             installments_count=Count("installments"),
@@ -151,6 +163,12 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
                 "installments",
                 filter=Q(installments__status=Installment.StatusChoices.PAID),
             ),
+            overdue_installments_count=Count(
+                "installments",
+                filter=overdue_filter,
+            ),
+            _next_due_date=Min("installments__due_date", filter=unpaid_filter),
+            _first_due_date=Min("installments__due_date"),
             total_paid=Coalesce(
                 Sum(
                     "installments__amount",
@@ -159,18 +177,92 @@ class ExpenseQuerySet(WeddingOwnedQuerySet["Expense"]):
                 Decimal("0.00"),
             ),
             total_pending=Coalesce(
-                Sum(
-                    "installments__amount",
-                    filter=Q(
-                        installments__status__in=[
-                            Installment.StatusChoices.PENDING,
-                            Installment.StatusChoices.OVERDUE,
-                        ]
-                    ),
-                ),
+                Sum("installments__amount", filter=unpaid_filter),
                 Decimal("0.00"),
             ),
         )
+
+    def by_status(self, status: str | None) -> ExpenseQuerySet:
+        """Filtra despesas pelo status calculado a partir das anotações de parcelas."""
+        if not status:
+            return self
+        normalized = status.upper()
+        if normalized == "SETTLED":
+            return self.filter(  # type: ignore[misc]
+                installments_count__gt=0,
+                paid_installments_count=F("installments_count"),
+            )
+        if normalized == "OVERDUE":
+            return self.filter(  # type: ignore[misc]
+                overdue_installments_count__gt=0
+            ).exclude(
+                installments_count__gt=0,
+                paid_installments_count=F("installments_count"),
+            )
+        if normalized == "PARTIALLY_PAID":
+            return self.filter(  # type: ignore[misc]
+                paid_installments_count__gt=0,
+                overdue_installments_count=0,
+            ).filter(paid_installments_count__lt=F("installments_count"))
+        if normalized == "PENDING":
+            return self.filter(
+                Q(installments_count=0)
+                | Q(paid_installments_count=0, overdue_installments_count=0)
+            )
+        return self
+
+    def search(self, query: str | None) -> ExpenseQuerySet:
+        """Filtra despesas por texto em nome, descrição, categoria ou contrato."""
+        if not query or not query.strip():
+            return self
+        term = query.strip()
+        return self.filter(
+            Q(name__icontains=term)
+            | Q(description__icontains=term)
+            | Q(category__name__icontains=term)
+            | Q(contract__name__icontains=term)
+        )
+
+    def has_contract(self, value: bool | None) -> ExpenseQuerySet:
+        """Filtra despesas com ou sem contrato vinculado."""
+        if value is None:
+            return self
+        return self.filter(contract__isnull=not value)
+
+    def order_by_safe(self, ordering: str | None) -> ExpenseQuerySet:
+        """Aplica ordenação segura baseada em whitelist de campos."""
+        if not ordering:
+            return self.order_by("-created_at")
+        key = ordering.strip()
+        if key == "next_due_date":
+            return self.order_by(
+                F("_next_due_date").asc(nulls_last=True), "-created_at"
+            )
+        if key == "-next_due_date":
+            return self.order_by(
+                F("_next_due_date").desc(nulls_last=True), "-created_at"
+            )
+        if key == "first_due_date":
+            return self.order_by(
+                F("_first_due_date").asc(nulls_last=True), "-created_at"
+            )
+        if key == "-first_due_date":
+            return self.order_by(
+                F("_first_due_date").desc(nulls_last=True), "-created_at"
+            )
+        allowed = {
+            "created_at",
+            "-created_at",
+            "name",
+            "-name",
+            "actual_amount",
+            "-actual_amount",
+            "estimated_amount",
+            "-estimated_amount",
+        }
+        if key in allowed:
+            return self.order_by(key)
+        return self.order_by("-created_at")
 
     def by_category(
         self, category: BudgetCategory | UUID | str | int | None = None
@@ -223,6 +315,22 @@ class ExpenseManager(TenantManager["Expense"]):
     ) -> ExpenseQuerySet:
         """Filtra despesas pertencentes a uma categoria específica."""
         return self.get_queryset().by_category(category)
+
+    def by_status(self, status: str | None) -> ExpenseQuerySet:
+        """Filtra despesas pelo status calculado."""
+        return self.get_queryset().by_status(status)
+
+    def search(self, query: str | None) -> ExpenseQuerySet:
+        """Filtra despesas por texto livre."""
+        return self.get_queryset().search(query)
+
+    def has_contract(self, value: bool | None) -> ExpenseQuerySet:
+        """Filtra despesas com ou sem contrato vinculado."""
+        return self.get_queryset().has_contract(value)
+
+    def order_by_safe(self, ordering: str | None) -> ExpenseQuerySet:
+        """Aplica ordenação segura baseada em whitelist."""
+        return self.get_queryset().order_by_safe(ordering)
 
     def for_wedding(
         self, wedding: Wedding | UUID | str | int | None = None
@@ -300,6 +408,62 @@ class InstallmentQuerySet(WeddingOwnedQuerySet["Installment"]):
             return self.filter(expense_id=expense)
         return self.filter(expense__uuid=expense)
 
+    def by_category(
+        self, category: BudgetCategory | UUID | str | int | None = None
+    ) -> InstallmentQuerySet:
+        """Filtra parcelas pertencentes a uma categoria orçamentária."""
+        if not category:
+            return self
+        if hasattr(category, "_meta"):
+            return self.filter(expense__category=category)  # type: ignore[misc]
+        if hasattr(category, "uuid"):
+            return self.filter(expense__category__uuid=category.uuid)
+        if isinstance(category, int):
+            return self.filter(expense__category_id=category)
+        return self.filter(expense__category__uuid=category)
+
+    def search(self, query: str | None) -> InstallmentQuerySet:
+        """Filtra parcelas por texto em nome da despesa, categoria ou observações."""
+        if not query or not query.strip():
+            return self
+        term = query.strip()
+        return self.filter(
+            Q(expense__name__icontains=term)
+            | Q(expense__category__name__icontains=term)
+            | Q(notes__icontains=term)
+        )
+
+    def overdue_only(self, today: date | None = None) -> InstallmentQuerySet:
+        """Filtra parcelas explicitamente vencidas ou pendentes com data anterior."""
+        from apps.finances.models.installment import Installment
+
+        ref_date = today or date.today()
+        return self.filter(
+            Q(status=Installment.StatusChoices.OVERDUE)
+            | Q(status=Installment.StatusChoices.PENDING, due_date__lt=ref_date)
+        )
+
+    def order_by_safe(self, ordering: str | None) -> InstallmentQuerySet:
+        """Aplica ordenação segura baseada em whitelist de campos."""
+        if not ordering:
+            return self.order_by("due_date", "installment_number")
+        key = ordering.strip()
+        allowed = {
+            "due_date",
+            "-due_date",
+            "amount",
+            "-amount",
+            "installment_number",
+            "-installment_number",
+            "status",
+            "-status",
+            "created_at",
+            "-created_at",
+        }
+        if key in allowed:
+            return self.order_by(key, "installment_number")
+        return self.order_by("due_date", "installment_number")
+
 
 class InstallmentManager(TenantManager["Installment"]):
     """Manager customizado para Installment."""
@@ -348,3 +512,21 @@ class InstallmentManager(TenantManager["Installment"]):
     ) -> InstallmentQuerySet:
         """Filtra parcelas associadas a uma despesa específica."""
         return self.get_queryset().for_expense(expense)
+
+    def by_category(
+        self, category: BudgetCategory | UUID | str | int | None = None
+    ) -> InstallmentQuerySet:
+        """Filtra parcelas por categoria orçamentária."""
+        return self.get_queryset().by_category(category)
+
+    def search(self, query: str | None) -> InstallmentQuerySet:
+        """Filtra parcelas por texto livre."""
+        return self.get_queryset().search(query)
+
+    def overdue_only(self, today: date | None = None) -> InstallmentQuerySet:
+        """Filtra parcelas vencidas ou pendentes atrasadas."""
+        return self.get_queryset().overdue_only(today=today)
+
+    def order_by_safe(self, ordering: str | None) -> InstallmentQuerySet:
+        """Aplica ordenação segura baseada em whitelist."""
+        return self.get_queryset().order_by_safe(ordering)

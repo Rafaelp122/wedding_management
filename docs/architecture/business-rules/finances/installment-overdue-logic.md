@@ -46,7 +46,7 @@ sequenceDiagram
     participant DB as Neon PostgreSQL
     participant Notif as NotificationService
 
-    Sched->>API: POST /api/v1/core/cron/mark-overdue-installments/ (Bearer OIDC Token)
+    Sched->>API: POST /api/v1/internal/cron/daily-batch/ (Bearer OIDC Token)
     API->>API: Valida Assinatura do Token OIDC (Google Auth)
     API->>Svc: Executa Varredura de Inadimplência
     Svc->>DB: SELECT * FROM finances_installment WHERE status='PENDING' AND due_date < TODAY
@@ -67,7 +67,7 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- |
 | **`mark_as_paid`** | Status atual é `PENDING` ou `OVERDUE`. | Define `status = PAID` e `paid_date = date.today()`. | Dispara `expense.full_clean()` para revalidar a consistência contábil da despesa. |
 | **`unmark_as_paid`** | Status atual é `PAID`. | Remove `paid_date` e recalcula status (`OVERDUE` se vencida, `PENDING` se futura). | Revalidação contábil da despesa pai. |
-| **`mark_overdue`** | Status é `PENDING` e `due_date < date.today()`. | Define `status = OVERDUE` (`skip_clean=True` para performance em lote). | Cria notificações in-app com link direto para `/weddings/{uuid}?tab=finances`. |
+| **`mark_overdue`** | Status é `PENDING` e `due_date < date.today()`. | Define `status = OVERDUE` (`skip_clean=True` para performance em lote). | Cria notificações in-app com link direto para `/weddings/{uuid}?tab=finances&expense_id={expense_uuid}`. |
 | **`adjust`** | Parcela **NÃO** pode estar `PAID`. | Atualiza `amount` ou `due_date`. | Valida se a nova data não viola a cronologia entre parcelas vizinhas. |
 
 ---

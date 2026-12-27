@@ -6016,11 +6016,84 @@
         ]
       }
     },
+    "/api/v1/finances/summary/": {
+      "get": {
+        "operationId": "finances_summary_read",
+        "summary": "Get Finances Summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wedding Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancesSummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.",
+        "tags": [
+          "Finances"
+        ],
+        "security": [
+          {
+            "TenantJWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/finances/budgets/": {
       "get": {
         "operationId": "finances_budgets_list",
         "summary": "List Budgets",
         "parameters": [
+          {
+            "in": "query",
+            "name": "wedding_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Wedding Id"
+            },
+            "required": false
+          },
           {
             "in": "query",
             "name": "limit",
@@ -6347,6 +6420,23 @@
                 }
               ],
               "title": "Wedding Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "budget_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Budget Id"
             },
             "required": false
           },
@@ -6702,6 +6792,87 @@
           },
           {
             "in": "query",
+            "name": "category_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "has_contract",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Contract"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "ordering",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordering"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 100,
@@ -6836,6 +7007,28 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -6844,11 +7037,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ContractLookupOut"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/PagedContractLookupOut"
                 }
               }
             }
@@ -7250,6 +7439,23 @@
           },
           {
             "in": "query",
+            "name": "category_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
               "anyOf": [
@@ -7310,6 +7516,48 @@
           },
           {
             "in": "query",
+            "name": "overdue_only",
+            "schema": {
+              "default": false,
+              "title": "Overdue Only",
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "ordering",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ordering"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "default": 100,
@@ -7343,7 +7591,7 @@
             }
           }
         },
-        "description": "Lista parcelas com filtros opcionais por casamento, despesa,\nstatus e período de vencimento.",
+        "description": "Lista parcelas com filtros opcionais por casamento, despesa, categoria,\nstatus, busca textual, ordenação e período de vencimento.",
         "tags": [
           "Finances"
         ],
@@ -10954,6 +11202,18 @@
       "WeddingDashboardCategoryOut": {
         "description": "Resumo de gastos por categoria no orçamento do casamento.",
         "properties": {
+          "uuid": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -10987,6 +11247,18 @@
             "format": "uuid4",
             "title": "Uuid",
             "type": "string"
+          },
+          "expense_uuid": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Uuid"
           },
           "installment_number": {
             "title": "Installment Number",
@@ -13089,6 +13361,81 @@
         "title": "ItemProcurementTransitionIn",
         "type": "object"
       },
+      "FinancesSummaryOut": {
+        "description": "Resumo financeiro consolidado (casamento específico ou carteira do tenant).",
+        "properties": {
+          "total_estimated": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Estimated",
+            "type": "string"
+          },
+          "total_allocated": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Allocated",
+            "type": "string"
+          },
+          "unallocated_budget": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unallocated Budget",
+            "type": "string"
+          },
+          "total_committed": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Committed",
+            "type": "string"
+          },
+          "total_paid": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Paid",
+            "type": "string"
+          },
+          "total_pending": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Pending",
+            "type": "string"
+          },
+          "total_overdue": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Overdue",
+            "type": "string"
+          },
+          "overdue_count": {
+            "default": 0,
+            "title": "Overdue Count",
+            "type": "integer"
+          },
+          "upcoming_7d_count": {
+            "default": 0,
+            "title": "Upcoming 7D Count",
+            "type": "integer"
+          },
+          "upcoming_7d_amount": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Upcoming 7D Amount",
+            "type": "string"
+          },
+          "expenses_count": {
+            "default": 0,
+            "title": "Expenses Count",
+            "type": "integer"
+          },
+          "categories_count": {
+            "default": 0,
+            "title": "Categories Count",
+            "type": "integer"
+          }
+        },
+        "title": "FinancesSummaryOut",
+        "type": "object"
+      },
       "BudgetOut": {
         "description": "Schema de saída para exibição de orçamento.",
         "properties": {
@@ -13503,6 +13850,47 @@
             "title": "Paid Installments Count",
             "type": "integer"
           },
+          "overdue_installments_count": {
+            "default": 0,
+            "title": "Overdue Installments Count",
+            "type": "integer"
+          },
+          "next_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due Date"
+          },
+          "first_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Due Date"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
           "total_paid": {
             "default": "0.00",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -13615,6 +14003,7 @@
             "anyOf": [
               {
                 "exclusiveMinimum": 0,
+                "maximum": 24,
                 "type": "integer"
               },
               {
@@ -13676,6 +14065,27 @@
         "title": "ContractLookupOut",
         "type": "object"
       },
+      "PagedContractLookupOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContractLookupOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "count"
+        ],
+        "title": "PagedContractLookupOut",
+        "type": "object"
+      },
       "ExpensePatchIn": {
         "description": "Schema de entrada para atualização parcial de despesa.",
         "properties": {
@@ -13705,10 +14115,16 @@
             "title": "Name"
           },
           "description": {
-            "default": "",
-            "maxLength": 1000,
-            "title": "Description",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           },
           "estimated_amount": {
             "anyOf": [
@@ -13817,6 +14233,7 @@
         "properties": {
           "num_installments": {
             "exclusiveMinimum": 0,
+            "maximum": 24,
             "title": "Num Installments",
             "type": "integer"
           },
@@ -13902,6 +14319,28 @@
               }
             ],
             "title": "Notes"
+          },
+          "expense_name": {
+            "default": "",
+            "title": "Expense Name",
+            "type": "string"
+          },
+          "category_name": {
+            "default": "",
+            "title": "Category Name",
+            "type": "string"
+          },
+          "category_uuid": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Uuid"
           }
         },
         "required": [

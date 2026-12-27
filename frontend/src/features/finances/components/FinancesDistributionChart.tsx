@@ -17,11 +17,16 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { parseDecimal } from "@/lib/formatters";
+import { formatCurrencyBR, formatCurrencyBRCompact, parseDecimal } from "@/lib/formatters";
 import type { BudgetCategoryOut } from "@/api/generated/v1/models/budgetCategoryOut";
 
 interface WeddingFinancesDistributionChartProps {
   categories: BudgetCategoryOut[];
+}
+
+function truncateLabel(label: string, maxLength = 14): string {
+  if (label.length <= maxLength) return label;
+  return `${label.slice(0, maxLength - 1)}…`;
 }
 
 export const WeddingFinancesDistributionChart = memo(function WeddingFinancesDistributionChart({
@@ -38,63 +43,80 @@ export const WeddingFinancesDistributionChart = memo(function WeddingFinancesDis
   );
 
   return (
-    <Card className="border-none shadow-sm">
+    <Card className="border-border shadow-soft bg-card">
       <CardHeader>
-        <CardTitle className="text-lg font-bold flex items-center gap-2">
-          <BarChartIcon className="w-5 h-5 text-violet-500" />
+        <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground">
+          <BarChartIcon className="size-4.5 text-primary" />
           Distribuição por Categoria
         </CardTitle>
         <CardDescription>
           Comparativo entre valores estimados e gastos reais
         </CardDescription>
       </CardHeader>
-      <CardContent className="h-87.5 pt-4">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={chartData}
-            margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="#f0f0f0"
-            />
-            <XAxis
-              dataKey="name"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#888", fontSize: 12 }}
-              dy={10}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#888", fontSize: 12 }}
-            />
-            <Tooltip
-              cursor={{ fill: "#f8f8f8" }}
-              contentStyle={{
-                borderRadius: "8px",
-                border: "none",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-              }}
-            />
-            <Legend iconType="circle" wrapperStyle={{ paddingTop: "20px" }} />
-            <Bar
-              dataKey="estimado"
-              fill="#ddd6fe"
-              radius={[4, 4, 0, 0]}
-              name="Estimado"
-            />
-            <Bar
-              dataKey="real"
-              fill="#7c3aed"
-              radius={[4, 4, 0, 0]}
-              name="Realizado"
-            />
-          </BarChart>
-        </ResponsiveContainer>
+      <CardContent className="h-80 pt-4">
+        {chartData.length === 0 ? (
+          <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+            Nenhuma categoria cadastrada para exibir no gráfico.
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartData}
+              margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke="var(--border)"
+              />
+              <XAxis
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                tickFormatter={(value: string) => truncateLabel(String(value))}
+                dy={8}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                width={64}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                tickFormatter={(value: number) => formatCurrencyBRCompact(Number(value), 0)}
+              />
+              <Tooltip
+                cursor={{ fill: "var(--muted)", opacity: 0.35 }}
+                formatter={(value, name) => [
+                  `R$ ${formatCurrencyBR(Number(value ?? 0))}`,
+                  String(name ?? ""),
+                ]}
+                contentStyle={{
+                  borderRadius: "8px",
+                  border: "1px solid var(--border)",
+                  backgroundColor: "var(--popover)",
+                  color: "var(--popover-foreground)",
+                }}
+                labelStyle={{ color: "var(--foreground)", fontWeight: 600 }}
+              />
+              <Legend iconType="circle" wrapperStyle={{ paddingTop: "16px" }} />
+              <Bar
+                dataKey="estimado"
+                fill="var(--secondary)"
+                stroke="var(--primary)"
+                strokeOpacity={0.35}
+                radius={[4, 4, 0, 0]}
+                name="Estimado"
+              />
+              <Bar
+                dataKey="real"
+                fill="var(--primary)"
+                radius={[4, 4, 0, 0]}
+                name="Realizado"
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
-    );
+  );
 });

@@ -7,6 +7,7 @@
 
 export type FinancesCategoriesListParams = {
 wedding_id?: string | null;
+budget_id?: string | null;
 /**
  * @minimum 1
  */

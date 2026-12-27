@@ -199,7 +199,7 @@ describe("WeddingFinancesGroupsSummary", () => {
     await userEvent.click(novaBtn);
 
     expect(
-      screen.getByTestId("create-category-dialog"),
+      await screen.findByTestId("create-category-dialog"),
     ).toBeInTheDocument();
   });
 

@@ -118,7 +118,7 @@
   - *Cenário 2 (Bloqueio de Renegociação):* Se a Parcela 1 já estiver marcada como `PAID`, a tentativa de renegociar globalmente o número de parcelas da despesa é bloqueada.
 
 #### RF-11 — Controle de Pagamentos, Reversão e Status Derivado
-- **Descrição:** O sistema deve registrar a liquidação de parcelas (`mark-as-paid`) com data efetiva, permitir o estorno de pagamentos indevidos (`unmark-as-paid`) e derivar o status da despesa (`PENDING` $\to$ `PARTIALLY_PAID` $\to$ `SETTLED`).
+- **Descrição:** O sistema deve registrar a liquidação de parcelas (`mark-as-paid`) com data efetiva, permitir o estorno de pagamentos indevidos (`unmark-as-paid`) e derivar o status da despesa (`PENDING` $\to$ `PARTIALLY_PAID` / `OVERDUE` $\to$ `SETTLED`).
 - **Regras de Negócio Vinculadas:** [BR-F05 (Ciclo de Vida de Parcelas)](business-rules/finances/installment-overdue-logic.md).
 - **Critérios de Aceitação:**
   - *Cenário 1 (Quitação Total):* Ao liquidar a última parcela pendente de uma despesa, o status derivado da despesa transita automaticamente para `SETTLED` (Liquidada).
@@ -185,7 +185,7 @@
 - **Descrição:** O sistema deve exibir painéis de controle em 4 eixos (Financeiro, Contratos, Checklist de Tarefas e Contagem Regressiva) em nível corporativo do tenant e detalhado por casamento, utilizando projeções otimizadas para eliminar waterfalls (*Anti-Data-Stitching*).
 - **Regras de Negócio Vinculadas:** [BR-D01 a BR-D04 (Regras de Agregação de Dashboard)](domains/dashboard-domain.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* O endpoint `/dashboard/summary/` retorna em uma única consulta SQL consolidada as parcelas a vencer nos próximos 7 dias, tarefas urgentes e parcelas em atraso com latência inferior a 500 ms.
+  - *Cenário:* O endpoint `/dashboard/summary/` consolida por meio de seletores especializados (sem N+1) as parcelas a vencer nos próximos 7 dias, tarefas urgentes, contratos `PENDING` e parcelas em atraso com latência inferior a 500 ms.
 
 #### RF-20 — Gráficos Temporais de Fluxo de Caixa e Tarefas
 - **Descrição:** O sistema deve fornecer projeções gráficas analíticas do fluxo de caixa mensal (parcelas pagas vs. pendentes ao longo do ano) e da distribuição percentual de conclusão de tarefas por evento.
@@ -204,7 +204,7 @@
   - *Cenário:* Ao requisitar `GET /reports/weddings/{uuid}/?format=pdf`, o sistema retorna binário `application/pdf` formatado com cabeçalho corporativo, dados sem vazamento cross-tenant e totalização conferida.
 
 #### RF-22 — Exportação de Relatório Financeiro e Operacional em Planilha Excel
-- **Descrição:** O sistema deve exportar pastas de trabalho em Excel (.xlsx) contendo abas segregadas para Orçamento Geral, Fornecedores & Contratos e Cronograma de Desembolso, com formatação monetária nas células.
+- **Descrição:** O sistema deve exportar pastas de trabalho em Excel (.xlsx) contendo 5 abas padronizadas (*Resumo Executivo*, *Categorias*, *Parcelas*, *Contratos*, *Tarefas*), com formatação monetária automática nas células.
 - **Regras de Negócio Vinculadas:** [BR-R03 (Planilha Multi-Aba com Formatação Monetária)](domains/reporting-domain.md).
 - **Critérios de Aceitação:**
   - *Cenário:* O download de planilha Excel abre arquivo nativo com valores monetários formatados em moeda contábil (`R$ #,##0.00`), permitindo que a assessoria envie a prestação de contas aos noivos.
@@ -223,7 +223,7 @@
 - **Descrição:** O sistema deve disponibilizar endpoint interno de cron protegido por token OIDC para varredura diária no banco de dados, transitando compulsoriamente parcelas não pagas com data expirada para `OVERDUE`.
 - **Regras de Negócio Vinculadas:** [BR-F05 (Máquina de Estados de Parcelas)](business-rules/finances/installment-overdue-logic.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* Às 03h00 da madrugada, o Cloud Scheduler aciona `/internal/cron/mark-overdue/`. Todas as parcelas com `status=PENDING` e `due_date < hoje` são atualizadas para `OVERDUE` e registradas em log de auditoria.
+  - *Cenário:* Diariamente às 03h00, o Cloud Scheduler aciona `POST /api/v1/internal/cron/daily-batch/`. Todas as parcelas com `status=PENDING` e `due_date < hoje` são atualizadas para `OVERDUE` e notificam a assessoria com deep link direto para a despesa.
 
 ---
 

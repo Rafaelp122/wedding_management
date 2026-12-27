@@ -17,6 +17,7 @@ from apps.finances.schemas.expense import (
     ExpenseOut,
     ExpensePatchIn,
     ExpenseRenegotiateIn,
+    FinancesSummaryOut,
 )
 from apps.finances.schemas.installment import (
     InstallmentAdjustIn,
@@ -39,6 +40,7 @@ __all__ = [
     "ExpenseOut",
     "ExpensePatchIn",
     "ExpenseRenegotiateIn",
+    "FinancesSummaryOut",
     "InstallmentAdjustIn",
     "InstallmentIn",
     "InstallmentOut",

@@ -9,20 +9,25 @@ import { pluralize } from "../utils";
 
 const PERIOD_OPTIONS = [7, 14, 30] as const;
 
-export function UpcomingInstallments() {
+interface UpcomingInstallmentsProps {
+  weddingUuid?: string;
+}
+
+export function UpcomingInstallments({ weddingUuid }: UpcomingInstallmentsProps) {
   const [days, setDays] = useState<number>(7);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const cutoff = new Date(today);
   cutoff.setDate(cutoff.getDate() + days);
 
-  const dueDateGte = today.toISOString().split("T")[0];
-  const dueDateLte = cutoff.toISOString().split("T")[0];
+  const dueDateGte = today.toLocaleDateString("sv");
+  const dueDateLte = cutoff.toLocaleDateString("sv");
 
   const { data } = useFinancesInstallmentsList({
     status: "PENDING",
     due_date_gte: dueDateGte,
     due_date_lte: dueDateLte,
+    ...(weddingUuid ? { wedding_id: weddingUuid } : {}),
   });
 
   const installments = (data?.data?.items ?? []).sort(
@@ -92,7 +97,11 @@ export function UpcomingInstallments() {
                 </p>
                 {inst.wedding ? (
                   <Link
-                    to={`/weddings/${inst.wedding}?tab=finances`}
+                    to={
+                      inst.expense
+                        ? `/weddings/${inst.wedding}?tab=finances&expense_id=${inst.expense}`
+                        : `/weddings/${inst.wedding}?tab=finances`
+                    }
                     className="text-xs text-primary hover:underline flex items-center gap-1 justify-end mt-0.5"
                   >
                     Ver finanças <ArrowRight className="size-3" />

@@ -22,13 +22,10 @@ class ContractSummarySelector:
 
     @staticmethod
     def pending_contracts_count() -> int:
-        """Retorna a quantidade de contratos em rascunho ou pendentes do tenant ativo."""
+        """Retorna a quantidade de contratos pendentes (PENDING) do tenant ativo."""
         return int(
             Contract.objects.filter(
-                status__in=[
-                    Contract.StatusChoices.DRAFT,
-                    Contract.StatusChoices.PENDING,
-                ]
+                status=Contract.StatusChoices.PENDING,
             ).count()
         )
 
@@ -85,13 +82,10 @@ class ContractSummarySelector:
         *,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        """Retorna os Top N contratos pendentes ou em rascunho do tenant ativo."""
+        """Retorna os Top N contratos pendentes (PENDING) do tenant ativo."""
         contracts = (
             Contract.objects.filter(
-                status__in=[
-                    Contract.StatusChoices.DRAFT,
-                    Contract.StatusChoices.PENDING,
-                ]
+                status=Contract.StatusChoices.PENDING,
             )
             .select_related("wedding", "supplier")
             .order_by("-created_at")[:limit]
