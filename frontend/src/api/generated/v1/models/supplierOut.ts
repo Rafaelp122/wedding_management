@@ -24,6 +24,7 @@ export interface SupplierOut {
   state?: string;
   website?: string;
   notes?: string;
+  contracts_count?: number;
   created_at: string;
   updated_at: string;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderHook, waitFor, act } from "@/test-utils";
-import { useSuppliersPage } from "@/features/logistics/hooks/useSuppliersPage";
+import { useSuppliersPage } from "@/features/suppliers/hooks/useSuppliersPage";
 
 describe("useSuppliersPage", () => {
   it("initializes with default values", () => {

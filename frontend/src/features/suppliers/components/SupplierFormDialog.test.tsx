@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, userEvent, waitFor } from "@/test-utils";
-import { SupplierFormDialog } from "@/features/logistics/components/suppliers/SupplierFormDialog";
+import { SupplierFormDialog } from "@/features/suppliers/components/SupplierFormDialog";
 import { createMockSupplier } from "@/test-data";
 import { server } from "@/mocks/server";
 import { toast } from "sonner";

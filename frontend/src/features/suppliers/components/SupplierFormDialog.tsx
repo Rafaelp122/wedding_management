@@ -5,7 +5,7 @@ import {
 import { createMutationCallbacks } from "@/hooks/use-mutation-toast";
 import type { SupplierOut } from "@/api/generated/v1/models/supplierOut";
 
-import type { SupplierFormData } from "@/features/logistics/hooks/supplierFormSchema";
+import type { SupplierFormData } from "@/features/suppliers/hooks/supplierFormSchema";
 import { SupplierFormDialogView } from "./SupplierFormDialogView";
 
 interface SupplierFormDialogProps {

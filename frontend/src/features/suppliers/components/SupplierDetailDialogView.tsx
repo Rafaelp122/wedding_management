@@ -1,4 +1,13 @@
-import { MessageCircle, Mail, Phone } from "lucide-react";
+import {
+  AlertCircle,
+  FileText,
+  Globe,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  StickyNote,
+} from "lucide-react";
 import { memo } from "react";
 
 import type { SupplierOut } from "@/api/generated/v1/models/supplierOut";
@@ -14,7 +23,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
 export interface SupplierDetailDialogViewProps {
@@ -84,9 +92,16 @@ export const SupplierDetailDialogView = memo(function SupplierDetailDialogView({
             </DialogHeader>
 
             <div className="space-y-3 text-sm">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={supplier.is_active ? "secondary" : "outline"}>
                   {supplier.is_active ? "Ativo" : "Inativo"}
+                </Badge>
+                <Badge variant="outline" className="gap-1 font-normal">
+                  <FileText className="size-3" aria-hidden="true" />
+                  {supplier.contracts_count ?? 0}{" "}
+                  {(supplier.contracts_count ?? 0) === 1
+                    ? "contrato vinculado"
+                    : "contratos vinculados"}
                 </Badge>
               </div>
 
@@ -121,10 +136,47 @@ export const SupplierDetailDialogView = memo(function SupplierDetailDialogView({
                   </div>
                 )}
 
+                {supplier.website && (
+                  <div className="flex items-center gap-2">
+                    <Globe className="size-4 text-muted-foreground shrink-0" />
+                    <a
+                      href={supplier.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline truncate"
+                    >
+                      {supplier.website}
+                    </a>
+                  </div>
+                )}
+
+                {(supplier.address || supplier.city || supplier.state) && (
+                  <div className="flex items-start gap-2">
+                    <MapPin className="size-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <span className="text-foreground">
+                      {[
+                        supplier.address,
+                        [supplier.city, supplier.state].filter(Boolean).join(" - "),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </div>
+                )}
+
                 {supplier.cnpj && (
                   <p className="text-muted-foreground">
                     CNPJ: {supplier.cnpj}
                   </p>
+                )}
+
+                {supplier.notes && (
+                  <div className="flex items-start gap-2 pt-1">
+                    <StickyNote className="size-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <p className="text-muted-foreground whitespace-pre-wrap">
+                      {supplier.notes}
+                    </p>
+                  </div>
                 )}
               </div>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, userEvent } from "@/test-utils";
-import SuppliersPage from "@/features/logistics/pages/SuppliersPage";
+import SuppliersPage from "@/features/suppliers/pages/SuppliersPage";
 import { createMockSupplier } from "@/test-data";
 import { server } from "@/mocks/server";
 import { http, HttpResponse } from "msw";

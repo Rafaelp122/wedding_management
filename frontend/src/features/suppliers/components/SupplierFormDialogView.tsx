@@ -7,7 +7,7 @@ import type { SupplierOut } from "@/api/generated/v1/models/supplierOut";
 import {
   SupplierFormSchema,
   type SupplierFormData,
-} from "@/features/logistics/hooks/supplierFormSchema";
+} from "@/features/suppliers/hooks/supplierFormSchema";
 
 import { FormDialog } from "@/components/form-dialog";
 import {

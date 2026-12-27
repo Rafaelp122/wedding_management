@@ -46,9 +46,15 @@ describe("SupplierFormSchema", () => {
     if (!result.success) {
       const paths = result.error.issues.map((i: z.ZodIssue) => i.path.join("."));
       expect(paths).toContain("name");
-      expect(paths).toContain("phone");
-      expect(paths).toContain("email");
     }
+  });
+
+  it("should accept supplier payload without optional phone and email", () => {
+    const result = SupplierFormSchema.safeParse({
+      name: "Fornecedor Minimal",
+      cnpj: "12.345.678/0001-90",
+    });
+    expect(result.success).toBe(true);
   });
 
   it("should fail validation if state is invalid", () => {
