@@ -40,8 +40,10 @@ describe("WeddingLogisticsTab", () => {
       http.get("*/api/v1/logistics/items/", ({ request }) => {
         const url = new URL(request.url);
         const scope = url.searchParams.get("scope_status");
+        const search = url.searchParams.get("search")?.toLowerCase() ?? "";
         let items = [activeItem, discardedItem];
         if (scope) items = items.filter((i) => i.scope_status === scope);
+        if (search) items = items.filter((i) => i.name.toLowerCase().includes(search));
         return HttpResponse.json({ items, count: items.length });
       }),
       http.get("*/api/v1/logistics/items/summary/", () =>
@@ -73,7 +75,6 @@ describe("WeddingLogisticsTab", () => {
     expect(screen.getAllByText("Cortina LED").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Fora do orçamento/).length).toBeGreaterThanOrEqual(1);
 
-    // Filtra apenas descartados e abre menu de ações
     await user.click(screen.getByRole("button", { name: /descartados/i }));
     await waitFor(() => {
       expect(screen.queryByText("Mesa Imperial")).not.toBeInTheDocument();
@@ -94,5 +95,270 @@ describe("WeddingLogisticsTab", () => {
     expect(
       screen.queryByRole("menuitem", { name: /alterar cotação/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("searches items and displays empty filtered state", async () => {
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Mesa Imperial")).length).toBeGreaterThanOrEqual(1);
+    await user.type(screen.getByLabelText("Buscar itens logísticos"), "Inexistente");
+    expect(await screen.findByText("Nenhum item encontrado")).toBeInTheDocument();
+  });
+
+  it("renders error alert and retries on button click", async () => {
+    let calls = 0;
+    server.use(
+      http.get("*/api/v1/logistics/items/", () => {
+        calls += 1;
+        if (calls === 1) {
+          return HttpResponse.json({ detail: "Erro logístico" }, { status: 500 });
+        }
+        return HttpResponse.json({ items: [activeItem], count: 1 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect(await screen.findByText("Erro logístico")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /tentar novamente/i }));
+    expect((await screen.findAllByText("Mesa Imperial")).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("renders empty unfiltered state and opens create dialog", async () => {
+    server.use(
+      http.get("*/api/v1/logistics/items/", () => HttpResponse.json({ items: [], count: 0 })),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect(await screen.findByText("Nenhum item logístico planejado")).toBeInTheDocument();
+    const newButtons = screen.getAllByRole("button", { name: /novo item/i });
+    await user.click(newButtons[newButtons.length - 1]);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("filtra itens por cotação, aquisição e entrega", async () => {
+    const queries: string[] = [];
+    server.use(
+      http.get("*/api/v1/logistics/items/", ({ request }) => {
+        queries.push(new URL(request.url).search);
+        return HttpResponse.json({ items: [activeItem], count: 1 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Mesa Imperial")).length).toBeGreaterThanOrEqual(1);
+
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por cotação" }));
+    await user.click(await screen.findByRole("option", { name: "A Cotar" }));
+
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por aquisição" }));
+    await user.click(await screen.findByRole("option", { name: "Em Andamento" }));
+
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por entrega" }));
+    await user.click(await screen.findByRole("option", { name: "Entregue" }));
+
+    await waitFor(() => {
+      expect(queries.some((q) => q.includes("procurement_status=A_COTAR"))).toBe(true);
+      expect(queries.some((q) => q.includes("status=IN_PROGRESS"))).toBe(true);
+      expect(queries.some((q) => q.includes("delivery_status=DELIVERED"))).toBe(true);
+    });
+  });
+
+  it("handles pagination when item count exceeds page size", async () => {
+    const offsets: string[] = [];
+    server.use(
+      http.get("*/api/v1/logistics/items/", ({ request }) => {
+        const url = new URL(request.url);
+        offsets.push(url.searchParams.get("offset") ?? "0");
+        return HttpResponse.json({ items: [activeItem], count: 15 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Mesa Imperial")).length).toBeGreaterThanOrEqual(1);
+    await user.click(screen.getByRole("button", { name: /próximo/i }));
+    await waitFor(() => {
+      expect(offsets).toContain("10");
+    });
+  });
+
+  it("triggers start, discard dialog and delete confirmation on active item", async () => {
+    let started = false;
+    let discardedReason = "";
+    let deleted = false;
+    server.use(
+      http.post("*/api/v1/logistics/items/:uuid/start/", () => {
+        started = true;
+        return HttpResponse.json({ ...activeItem, acquisition_status: "IN_PROGRESS" });
+      }),
+      http.post("*/api/v1/logistics/items/:uuid/discard/", async ({ request }) => {
+        const body = (await request.json()) as { rejection_reason: string };
+        discardedReason = body.rejection_reason;
+        return HttpResponse.json({
+          ...activeItem,
+          scope_status: "DISCARDED",
+          rejection_reason: body.rejection_reason,
+        });
+      }),
+      http.delete("*/api/v1/logistics/items/:uuid/", () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Mesa Imperial")).length).toBeGreaterThanOrEqual(1);
+
+    // Iniciar aquisição
+    const menus = screen.getAllByRole("button", { name: /ações do item/i });
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: /iniciar aquisição/i }));
+    await waitFor(() => {
+      expect(started).toBe(true);
+    });
+
+    // Abrir e confirmar descarte com justificativa obrigatória
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: /descartar/i }));
+    const confirmDiscard = await screen.findByRole("button", { name: /confirmar descarte/i });
+    expect(confirmDiscard).toBeDisabled();
+    await user.type(screen.getByLabelText(/motivo do descarte/i), "Troca de fornecedor");
+    expect(confirmDiscard).not.toBeDisabled();
+    await user.click(confirmDiscard);
+    await waitFor(() => {
+      expect(discardedReason).toBe("Troca de fornecedor");
+    });
+
+    // Abrir e confirmar exclusão
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: /excluir/i }));
+    expect(await screen.findByText("Excluir Item")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /deletar permanentemente/i }));
+    await waitFor(() => {
+      expect(deleted).toBe(true);
+    });
+  });
+
+  it("opens edit dialog from active item menu", async () => {
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Mesa Imperial")).length).toBeGreaterThanOrEqual(1);
+    const menus = screen.getAllByRole("button", { name: /ações do item/i });
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: /editar/i }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("cancela descarte e executa transições completas de ciclo de vida", async () => {
+    const called: string[] = [];
+    const inProgressItem = createMockItem({
+      uuid: "i-prog",
+      wedding: WEDDING_UUID,
+      name: "Toalha Azul",
+      scope_status: "INCLUDED",
+      procurement_status: "A_COTAR",
+      acquisition_status: "IN_PROGRESS",
+      delivery_status: "PENDING",
+    });
+    const doneDeliveredItem = createMockItem({
+      uuid: "i-done",
+      wedding: WEDDING_UUID,
+      name: "Taça Ouro",
+      scope_status: "INCLUDED",
+      procurement_status: "CONTRATADO",
+      acquisition_status: "DONE",
+      delivery_status: "DELIVERED",
+    });
+
+    server.use(
+      http.get("*/api/v1/logistics/items/", () =>
+        HttpResponse.json({
+          items: [inProgressItem, doneDeliveredItem, discardedItem],
+          count: 3,
+        }),
+      ),
+      http.post("*/api/v1/logistics/items/:uuid/complete/", () => {
+        called.push("complete");
+        return HttpResponse.json(inProgressItem);
+      }),
+      http.post("*/api/v1/logistics/items/:uuid/revert-to-pending/", () => {
+        called.push("revert");
+        return HttpResponse.json(inProgressItem);
+      }),
+      http.post("*/api/v1/logistics/items/:uuid/deliver/", () => {
+        called.push("deliver");
+        return HttpResponse.json(inProgressItem);
+      }),
+      http.post("*/api/v1/logistics/items/:uuid/transition-procurement/", () => {
+        called.push("procurement");
+        return HttpResponse.json(inProgressItem);
+      }),
+      http.post("*/api/v1/logistics/items/:uuid/reopen/", () => {
+        called.push("reopen");
+        return HttpResponse.json(doneDeliveredItem);
+      }),
+      http.post("*/api/v1/logistics/items/:uuid/return/", () => {
+        called.push("return");
+        return HttpResponse.json(doneDeliveredItem);
+      }),
+      http.post("*/api/v1/logistics/items/:uuid/include/", () => {
+        called.push("include");
+        return HttpResponse.json(discardedItem);
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<WeddingLogisticsTab weddingUuid={WEDDING_UUID} />);
+
+    expect((await screen.findAllByText("Toalha Azul")).length).toBeGreaterThanOrEqual(1);
+    const menus = screen.getAllByRole("button", { name: /ações do item/i });
+
+    // Item 0 (inProgressItem): concluir, voltar, entregar, cotação, cancelar descarte
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: "Marcar como Concluído" }));
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: "Voltar para Pendente" }));
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: "Marcar como Entregue" }));
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: "Em Negociação" }));
+    await user.click(menus[0]);
+    await user.click(await screen.findByRole("menuitem", { name: "Descartar do Escopo" }));
+    await user.click(await screen.findByRole("button", { name: "Cancelar" }));
+
+    // Item 1 (doneDeliveredItem): reabrir, devolver
+    await user.click(menus[1]);
+    await user.click(await screen.findByRole("menuitem", { name: "Reabrir Aquisição" }));
+    await user.click(menus[1]);
+    await user.click(await screen.findByRole("menuitem", { name: "Registrar Devolução" }));
+
+    // Item 2 (discardedItem): reintegrar
+    await user.click(menus[2]);
+    await user.click(await screen.findByRole("menuitem", { name: "Reintegrar ao Escopo" }));
+
+    await waitFor(() => {
+      expect(called).toEqual(
+        expect.arrayContaining([
+          "complete",
+          "revert",
+          "deliver",
+          "procurement",
+          "reopen",
+          "return",
+          "include",
+        ]),
+      );
+    });
   });
 });
