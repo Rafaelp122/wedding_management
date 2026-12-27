@@ -9,10 +9,12 @@ vi.mock("./ExpenseInstallmentRow", () => ({
   ExpenseInstallmentRow: ({
     installment,
     onTogglePayment,
+    onAdjust,
     isPaying,
   }: {
     installment: { uuid: string; installment_number: number; status: string };
     onTogglePayment: (uuid: string, isPaid: boolean) => void;
+    onAdjust?: (uuid: string, payload: { amount?: string; due_date?: string }) => void;
     isPaying: boolean;
   }) => {
     const isPaid = installment.status === "PAID";
@@ -26,6 +28,18 @@ vi.mock("./ExpenseInstallmentRow", () => ({
           >
             {isPaid ? "Desmarcar" : "Marcar como Pago"}
           </button>
+          {onAdjust ? (
+            <button
+              onClick={() =>
+                onAdjust(installment.uuid, {
+                  amount: "450.00",
+                  due_date: "2026-07-10",
+                })
+              }
+            >
+              Ajustar Parcela Mock
+            </button>
+          ) : null}
         </td>
       </tr>
     );
@@ -358,6 +372,62 @@ describe("ExpenseDetailSheet", () => {
     // Verify fallback error toast
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith("Erro ao desmarcar parcela.");
+    });
+  });
+
+  it("adjusts an installment successfully and handles adjust errors", async () => {
+    const expense = createMockExpense({ uuid: "exp-adj" });
+    const installment = createMockInstallment({
+      uuid: "inst-adj-1",
+      installment_number: 1,
+      amount: "300.00",
+      due_date: "2026-07-10",
+      status: "PENDING",
+    });
+    let shouldFail = false;
+
+    server.use(
+      http.get("*/api/v1/finances/expenses/:uuid/", () =>
+        HttpResponse.json(expense),
+      ),
+      http.get("*/api/v1/finances/installments/", () =>
+        HttpResponse.json({ items: [installment], count: 1 }),
+      ),
+      http.patch("*/api/v1/finances/installments/:uuid/adjust/", () => {
+        if (shouldFail) {
+          return HttpResponse.json({ detail: "Valor inválido" }, { status: 422 });
+        }
+        return HttpResponse.json({ ...installment, amount: "450.00" });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <ExpenseDetailSheet expense={expense} open={true} onOpenChange={vi.fn()} />,
+    );
+
+    // Em isolate: false, ExpenseInstallmentRow pode estar mockado ou real dependendo da ordem dos workers.
+    const triggerAdjust = async () => {
+      const mockBtn = screen.queryByRole("button", { name: "Ajustar Parcela Mock" });
+      if (mockBtn) {
+        await user.click(mockBtn);
+        return;
+      }
+      const realBtn = await screen.findByRole("button", { name: /ajustar parcela 1/i });
+      await user.click(realBtn);
+      await user.click(await screen.findByRole("button", { name: "Salvar ajuste da parcela" }));
+    };
+
+    await screen.findByRole("button", { name: "Marcar como Pago" });
+    await triggerAdjust();
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Parcela ajustada com sucesso!");
+    });
+
+    shouldFail = true;
+    await triggerAdjust();
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Valor inválido");
     });
   });
 });

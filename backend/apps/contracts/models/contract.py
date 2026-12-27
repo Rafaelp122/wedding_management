@@ -72,7 +72,7 @@ class Contract(TenantModel, WeddingOwnedMixin, SignableDocumentMixin):
 
     supplier = models.ForeignKey(
         "suppliers.Supplier",
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="contracts",

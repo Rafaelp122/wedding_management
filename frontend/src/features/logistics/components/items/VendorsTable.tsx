@@ -1,9 +1,10 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 
 import type { ContractOut } from "@/api/generated/v1/models/contractOut";
 import {
   useContractsDelete,
 } from "@/api/generated/v1/endpoints/contracts/contracts";
+import { CancelContractDialog } from "@/features/contracts/components/CancelContractDialog";
 import { createMutationCallbacks } from "@/hooks/use-mutation-toast";
 import { WeddingVendorsTableView } from "./VendorsTableView";
 
@@ -24,6 +25,9 @@ export const WeddingVendorsTable = memo(function WeddingVendorsTable({
   onGenerateExpense,
   onRefresh,
 }: WeddingVendorsTableProps) {
+  const [cancelingContract, setCancelingContract] = useState<ContractOut | null>(
+    null,
+  );
   const { mutate: deleteContract, isPending: isDeleting } =
     useContractsDelete();
 
@@ -42,15 +46,31 @@ export const WeddingVendorsTable = memo(function WeddingVendorsTable({
   };
 
   return (
-    <WeddingVendorsTableView
-      contracts={contracts}
-      isAddendum={isAddendum}
-      onDetail={onDetail}
-      onEdit={onEdit}
-      onGenerateExpense={onGenerateExpense}
-      onRefresh={onRefresh}
-      onConfirmDelete={handleConfirmDelete}
-      isDeleting={isDeleting}
-    />
+    <>
+      <WeddingVendorsTableView
+        contracts={contracts}
+        isAddendum={isAddendum}
+        onDetail={onDetail}
+        onEdit={onEdit}
+        onGenerateExpense={onGenerateExpense}
+        onCancel={setCancelingContract}
+        onConfirmDelete={handleConfirmDelete}
+        isDeleting={isDeleting}
+      />
+
+      {cancelingContract ? (
+        <CancelContractDialog
+          contract={cancelingContract}
+          open={Boolean(cancelingContract)}
+          onOpenChange={(open) => {
+            if (!open) setCancelingContract(null);
+          }}
+          onSuccess={() => {
+            setCancelingContract(null);
+            onRefresh?.();
+          }}
+        />
+      ) : null}
+    </>
   );
 });

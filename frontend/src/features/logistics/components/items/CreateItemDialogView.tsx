@@ -8,7 +8,11 @@ import type { ContractOut } from "@/api/generated/v1/models/contractOut";
 
 import { FormDialog } from "@/components/form-dialog";
 import { FormInput, FormSelect, FormSelectNullable, FormNumber, FormTextarea } from "@/components/form-fields";
-import { ACQUISITION_STATUS_OPTIONS, INITIAL_SCOPE_OPTIONS } from "@/features/logistics/constants";
+import {
+  ACQUISITION_STATUS_OPTIONS,
+  INITIAL_SCOPE_OPTIONS,
+  PROCUREMENT_STATUS_OPTIONS,
+} from "@/features/logistics/constants";
 
 export type CreateItemFormData = z.input<typeof LogisticsItemsCreateBody>;
 
@@ -38,6 +42,7 @@ export const CreateItemDialogView = memo(function CreateItemDialogView({
       description: "",
       quantity: 1,
       scope_status: "INCLUDED",
+      procurement_status: "A_COTAR",
       acquisition_status: "PENDING",
     },
   });
@@ -92,6 +97,16 @@ export const CreateItemDialogView = memo(function CreateItemDialogView({
       <div className="grid grid-cols-2 gap-4">
         <FormSelect
           control={form.control}
+          name="procurement_status"
+          label="Cotação"
+          items={PROCUREMENT_STATUS_OPTIONS}
+          getItemKey={(opt) => opt.value}
+          getItemLabel={(opt) => opt.label}
+          placeholder="Cotação"
+        />
+
+        <FormSelect
+          control={form.control}
           name="acquisition_status"
           label="Status"
           items={ACQUISITION_STATUS_OPTIONS}
@@ -99,19 +114,19 @@ export const CreateItemDialogView = memo(function CreateItemDialogView({
           getItemLabel={(opt) => opt.label}
           placeholder="Status"
         />
-
-        <FormSelectNullable
-          control={form.control}
-          name="contract"
-          label="Contrato (Opcional)"
-          items={contracts}
-          getItemKey={(c) => c.uuid}
-          getItemLabel={(c) =>
-            c.supplier_name || c.description || c.uuid.substring(0, 8)
-          }
-          placeholder="Nenhum contrato"
-        />
       </div>
+
+      <FormSelectNullable
+        control={form.control}
+        name="contract"
+        label="Contrato (Opcional)"
+        items={contracts}
+        getItemKey={(c) => c.uuid}
+        getItemLabel={(c) =>
+          c.name || c.supplier_name || c.description || c.uuid.substring(0, 8)
+        }
+        placeholder="Nenhum contrato"
+      />
     </FormDialog>
   );
 });

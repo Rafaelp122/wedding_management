@@ -246,7 +246,9 @@ export function DashboardPageView({
           </div>
         )}
 
-        <UpcomingInstallments />
+        <UpcomingInstallments
+          weddingUuid={isWeddingSelected ? selectedWeddingUuid : undefined}
+        />
 
         {/* Recent Weddings — only in global view */}
         {!isWeddingSelected && (

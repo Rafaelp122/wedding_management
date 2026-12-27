@@ -70,15 +70,15 @@
 - **Regras de Negócio Vinculadas:** [BR-W02 (Data Inicial no Futuro)](business-rules/weddings/wedding-status-lifecycle.md), [BR-W04 (Ordenação Cronológica)](business-rules/weddings/wedding-status-lifecycle.md), [BR-W05 (Transição Legal de Status)](business-rules/weddings/wedding-status-lifecycle.md), [BR-F04 (Baseline Congelada)](business-rules/finances/budget-category-distribution.md) e [RFC-001 (Ciclo de Vida E2E)](rfc/001-macro-architecture-and-domain-redesign.md).
 - **Critérios de Aceitação:**
   - *Cenário 1 (Simulação em PROPOSTA):* Um casamento criado em `PROPOSTA` permite simular valores e categorias sem travar a linha de base contábil nem exigir data definitiva imutável.
-  - *Cenário 2 (Ativação para PLANEJAMENTO):* Ao acionar `/convert-to-planning/` com o contrato da assessoria formalizado (`is_planner_contract_signed`), o sistema congela a baseline do orçamento via `freeze_budget_baseline_for_wedding()`, gera a despesa de honorários em finanças e enfileira a aplicação do template de cronograma.
+  - *Cenário 2 (Ativação para PLANEJAMENTO):* Ao acionar `/convert-to-planning/`, se o contrato da assessoria existir em `DRAFT`/`PENDING`, o backend formaliza sua assinatura (devendo a UI exigir confirmação explícita antes da ação), congela a baseline do orçamento via `freeze_budget_baseline_for_wedding()`, gera a despesa de honorários em finanças e enfileira a aplicação do template de cronograma.
   - *Cenário 3 (Data Passada Rejeitada):* A tentativa de criar ou ativar um casamento com data de celebração anterior à data atual do sistema deve ser rejeitada com `HTTP 400 Bad Request`.
-  - *Cenário 4 (Transição Inválida):* A tentativa de transitar um casamento de `PLANEJAMENTO` diretamente para `CONCLUIDO` sem passar por `EM_ANDAMENTO` deve disparar erro de violação de máquina de estados.
+  - *Cenário 4 (Conclusão Direta Permitida / Bloqueio Prematuro):* A transição direta de `PLANEJAMENTO` para `CONCLUIDO` é permitida quando `wedding.date <= hoje` (BR-W01), evitando fricção operacional; conclusões antes da data oficial ou saídas de `CONCLUIDO` seguem bloqueadas pela máquina de estados.
 
 #### RF-05 — Aplicação de Templates Canônicos de Cronograma
-- **Descrição:** Ao criar ou configurar um casamento, o assessor deve poder selecionar um template predefinido de cronograma ("Clássico", "Minimalista", "Destination Wedding"), gerando automaticamente marcos e compromissos calculados em dias relativos à data do casamento.
+- **Descrição:** Ao criar ou converter um casamento, o assessor deve poder selecionar um template predefinido de cronograma (`religious_12m`, `beach_6m`, `civil_buffet_3m`), gerando automaticamente eventos e itens de checklist calculados em dias relativos à data do casamento (ou o checklist padrão quando nenhum template é escolhido).
 - **Regras de Negócio Vinculadas:** [BR-W07 (Templates Canônicos de Cronograma)](business-rules/weddings/wedding-schedule-templates.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* Ao escolher o template "Clássico" para um casamento agendado para daqui a 180 dias, o sistema cria automaticamente os eventos-chave com datas ajustadas retroativamente (ex.: Reunião de Buffet em $D-90$, Prova de Vestido em $D-60$).
+  - *Cenário:* Ao escolher o template `beach_6m` para um casamento agendado para daqui a 180 dias, o sistema cria automaticamente os eventos-chave com datas relativas e enfileira pós-commit a geração dos 8 itens de checklist correspondentes ao template.
 
 #### RF-06 — Blindagem de Conclusão Prematura e Reabertura de Casamento
 - **Descrição:** O sistema deve impedir que um casamento seja finalizado antes da data oficial da cerimônia e permitir que casamentos cancelados sejam reabertos, restaurando seu status para `EM_ANDAMENTO`.
@@ -118,7 +118,7 @@
   - *Cenário 2 (Bloqueio de Renegociação):* Se a Parcela 1 já estiver marcada como `PAID`, a tentativa de renegociar globalmente o número de parcelas da despesa é bloqueada.
 
 #### RF-11 — Controle de Pagamentos, Reversão e Status Derivado
-- **Descrição:** O sistema deve registrar a liquidação de parcelas (`mark-as-paid`) com data efetiva, permitir o estorno de pagamentos indevidos (`unmark-as-paid`) e derivar o status da despesa (`PENDING` $\to$ `PARTIALLY_PAID` $\to$ `SETTLED`).
+- **Descrição:** O sistema deve registrar a liquidação de parcelas (`mark-as-paid`) com data efetiva, permitir o estorno de pagamentos indevidos (`unmark-as-paid`) e derivar o status da despesa (`PENDING` $\to$ `PARTIALLY_PAID` / `OVERDUE` $\to$ `SETTLED`).
 - **Regras de Negócio Vinculadas:** [BR-F05 (Ciclo de Vida de Parcelas)](business-rules/finances/installment-overdue-logic.md).
 - **Critérios de Aceitação:**
   - *Cenário 1 (Quitação Total):* Ao liquidar a última parcela pendente de uma despesa, o status derivado da despesa transita automaticamente para `SETTLED` (Liquidada).
@@ -129,41 +129,41 @@
 ### Módulo 4: Gestão de Fornecedores, Contratos e Suprimentos (Suppliers, Contracts & Logistics)
 
 #### RF-12 — Catálogo Corporativo de Fornecedores e Validação de CNPJ (Módulo 11)
-- **Descrição:** O sistema deve gerenciar um catálogo de fornecedores (`apps.suppliers`) compartilhado entre os casamentos da assessoria (`Company`), validando obrigatoriamente a integridade do CNPJ via algoritmo Módulo 11 com rejeição de sequências homogêneas repetidas.
+- **Descrição:** O sistema deve gerenciar um catálogo de fornecedores (`apps.suppliers`) compartilhado entre os casamentos da assessoria (`Company`), validando a integridade do CNPJ via algoritmo Módulo 11 (máscara `XX.XXX.XXX/XXXX-XX`, 18 caracteres no schema) e rejeitando sequências homogêneas repetidas.
 - **Regras de Negócio Vinculadas:** [BR-SUP-01 / BR-SUP-02 (Regras de Fornecedores)](domains/suppliers-domain.md) e [BR-L05 (Validação e Sanitização de CNPJ)](business-rules/logistics/cnpj-validation-rules.md).
 - **Critérios de Aceitação:**
-  - *Cenário 1 (CNPJ Válido):* Cadastro aceito com cálculo correto dos dígitos verificadores (DV1 e DV2), armazenando 14 dígitos puros e exibindo máscara formatada.
+  - *Cenário 1 (CNPJ Válido):* Cadastro aceito com cálculo correto dos dígitos verificadores (DV1 e DV2) e máscara formatada.
   - *Cenário 2 (CNPJ Falso Rejeitado):* Entrada de `11.111.111/1111-11` ou com DV incorreto é rejeitada com erro de validação sintática (HTTP 422).
 
 #### RF-13 — Máquina de Estados de Contratos e Entidade Dedicada de Aditivos (ContractAddendum)
-- **Descrição:** O sistema deve gerenciar o ciclo de vida contratual (`apps.contracts`: `DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`) tanto para fornecedores terceiros quanto para o contrato de assessoria, permitindo vincular Termos Aditivos através de entidade filha própria (`ContractAddendum` em relação 1:N), agregando valor ao contrato principal (\(V_{\text{efetivo}} = V_{\text{base}} + \sum V_{\text{aditivos}}\)) sem auto-relacionamentos circulares.
+- **Descrição:** O sistema deve gerenciar o ciclo de vida contratual (`apps.contracts`: `DRAFT` $\to$ `PENDING` $\to$ `SIGNED` $\to$ `CANCELED`, permitindo `DRAFT -> SIGNED` direto para `PLANNER`) em aba própria (`?tab=contracts`) e carteira global (`/contracts`), vinculando Termos Aditivos via entidade filha própria (`ContractAddendum` em relação 1:N, estados `PENDING`, `SIGNED` imutável e `CANCELED`), agregando apenas aditivos `SIGNED` ao valor efetivo (\(V_{\text{efetivo}} = V_{\text{base}} + \sum_{\text{SIGNED}} V_{\text{aditivos}}\)).
 - **Regras de Negócio Vinculadas:** [BR-CON-01 / BR-CON-02 (Regras de Contratos)](domains/contracts-domain.md), [BR-L01 (Máquina de Estados de Contratos)](business-rules/logistics/contract-state-machine.md), [BR-L02 (Hierarquia e Aditivos)](business-rules/logistics/contract-parent-child-hierarchy.md) e [RFC-001 (Separação de Aditivos)](rfc/001-macro-architecture-and-domain-redesign.md).
 - **Critérios de Aceitação:**
-  - *Cenário 1 (Exigência para Assinatura):* Um contrato só transita para `SIGNED` se possuir `total_amount > 0`, data de assinatura e chave do arquivo PDF anexado.
-  - *Cenário 2 (Aditivo em Entidade Filha):* Um termo aditivo (`ContractAddendum`) é criado obrigatoriamente associado a um contrato existente, com justificativa formal, valor de ajuste e documento comprobatório, atualizando em cascata o valor efetivo do contrato.
+  - *Cenário 1 (Exigência para Assinatura):* Um contrato `SUPPLIER` só transita para `SIGNED` com `total_amount > 0`, data de assinatura e arquivo anexado; `PLANNER` exige `service_tier`, valor positivo e data de assinatura.
+  - *Cenário 2 (Aditivo em Entidade Filha):* Um termo aditivo (`ContractAddendum`) nasce `PENDING`, aceita anexo opcional, e quando assinado soma ao valor efetivo do contrato e ajusta a despesa vinculada.
 
 #### RF-14 — Custódia Digital e Upload de Documentos no Cloudflare R2
-- **Descrição:** O sistema deve permitir o upload direto de minutas e contratos assinados em PDF para o Cloudflare R2 via Presigned URLs, evitando tráfego de binários pesados pelo backend Django.
+- **Descrição:** O sistema deve permitir upload direto e download seguro (`GET /api/v1/contracts/{uuid}/download-url/`) de anexos (`pdf`, `png`, `jpg`, `jpeg`, máx. 10 MB) no Cloudflare R2 via Presigned URLs (15 min), evitando tráfego de binários pelo backend Django.
 - **Regras de Negócio Vinculadas:** [BR-C04 (Limite Defensivo de Upload)](domains/core-domain.md), [BR-CON-03 (Armazenamento Seguro de Minutas)](domains/contracts-domain.md) e [ADR-004 (Presigned URLs)](adr/004-presigned-urls.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* O frontend solicita URL pré-assinada via `/upload-url/`, recebe a URL segura temporária (15 min) com HMAC SHA-256 e envia o binário via `HTTP PUT` diretamente ao bucket, confirmando a chave no contrato.
+  - *Cenário:* O frontend solicita URL pré-assinada via `/upload-url/`, envia o binário via `HTTP PUT` diretamente ao bucket e lê via `/download-url/`.
 
 #### RF-15 — Gestão Multidimensional de Itens de Suprimento (SupplyItem)
-- **Descrição:** O sistema deve permitir mapear itens físicos e suprimentos para o evento (`apps.logistics`) em três dimensões independentes: escopo (`DESIRED`, `INCLUDED`, `DISCARDED`), cotação/contratação (com fornecedor e contrato opcional) e status de entrega física no local (`PENDING` $\to$ `DELIVERED` $\to$ `RETURNED`). Itens descartados devem exigir compulsoriamente justificativa para auditoria do casal.
+- **Descrição:** O sistema deve gerenciar itens físicos e suprimentos (`apps.logistics`) em aba dedicada (`?tab=logistics`) com paginação server-side em quatro eixos: escopo (`DESIRED`, `INCLUDED`, `DISCARDED`), cotação (`A_COTAR`, `EM_NEGOCIACAO`, `CONTRATADO`), aquisição (`PENDING`, `IN_PROGRESS`, `DONE`) e entrega física (`PENDING` $\to$ `DELIVERED` $\to$ `RETURNED`). O vínculo com fornecedor ocorre indiretamente via `contract.supplier`. Itens descartados exigem justificativa obrigatória e bloqueiam operações de entrega, devolução, aquisição e cotação.
 - **Regras de Negócio Vinculadas:** [BR-LOG-01 / BR-LOG-02 (Regras de Suprimentos)](domains/logistics-domain.md), [BR-L04 (Desacoplamento de Itens e Pagamentos)](business-rules/logistics/contract-state-machine.md) e [RFC-001 (Domínio de Suprimentos)](rfc/001-macro-architecture-and-domain-redesign.md).
 - **Critérios de Aceitação:**
-  - *Cenário 1 (Descarte com Justificativa):* Ao marcar um item como `DISCARDED`, a requisição deve falhar com validação se o campo `rejection_reason` não for fornecido.
-  - *Cenário 2 (Conferência de Entrega):* O item "Doces Finos (800x)" transita para `DELIVERED` na portaria do salão independentemente do status de quitação financeira das parcelas do contrato.
+  - *Cenário 1 (Descarte com Justificativa):* Ao marcar um item como `DISCARDED`, a requisição falha com validação se `rejection_reason` estiver vazio; itens descartados recusam entrega, devolução, aquisição e alteração de cotação.
+  - *Cenário 2 (Conferência de Entrega):* Um item ativo transita para `DELIVERED` independentemente do pagamento das parcelas do contrato; devolver item ainda `PENDING` é bloqueado.
 
 ---
 
 ### Módulo 5: Agenda, Cronograma e Checklist (Scheduler)
 
 #### RF-16 — Cronograma de Eventos e Detecção de Conflitos (Soft Overlap)
-- **Descrição:** O sistema deve oferecer calendário de compromissos para a assessoria, permitindo agendar reuniões, provas e cerimônias, alertando sobre sobreposição de horários (*soft overlap*) sem travar o agendamento.
-- **Regras de Negócio Vinculadas:** [BR-S02 (Motor de Recorrência)](business-rules/scheduler/recurrence-rules-engine.md) e [BR-S03 (Detecção de Conflito de Agenda)](business-rules/scheduler/schedule-conflict-validation.md).
+- **Descrição:** O sistema deve oferecer cronograma de compromissos para a assessoria, permitindo agendar reuniões, visitas técnicas e degustações (inclusive séries recorrentes via `recurrence_count`), bloqueando preventivamente sobreposição de horários com HTTP 422 até confirmação explícita do usuário (`force_overlap=True`).
+- **Regras de Negócio Vinculadas:** [BR-S02 (Motor de Recorrência e Lembretes Diários)](business-rules/scheduler/recurrence-rules-engine.md) e [BR-S03 (Detecção de Conflito de Agenda)](business-rules/scheduler/schedule-conflict-validation.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* Ao salvar um evento com início às 14h e término às 16h no mesmo dia em que já existe reunião agendada das 15h às 17h, o sistema salva o registro e emite sinalizador de conflito suave no payload de resposta.
+  - *Cenário:* Ao salvar um evento com início às 14h e término às 16h no mesmo dia em que já existe reunião agendada das 15h às 17h no mesmo casamento, o sistema rejeita com HTTP 422 (`event_schedule_conflict`) e permite confirmar a sobreposição reenviando com `force_overlap=True`.
 
 #### RF-17 — Projeção Read-Only de Eventos de Pagamento na Agenda
 - **Descrição:** O sistema deve projetar automaticamente cada parcela de despesa cadastrada como um evento financeiro na agenda da assessoria, blindado contra edições manuais (*read-only guard*).
@@ -172,10 +172,10 @@
   - *Cenário:* A tentativa de alterar a data ou o título de um evento de pagamento diretamente pela API da agenda é bloqueada com erro `DomainIntegrityError` (a alteração deve ser feita na parcela de origem).
 
 #### RF-18 — Gestão de Checklist Operacional (ChecklistItem)
-- **Descrição:** O sistema deve disponibilizar um checklist de pendências operacionais (`ChecklistItem`) por casamento, permitindo atribuir datas limite (`due_date`), níveis de prioridade e alternar a marcação (`is_completed`), com sincronização de barras de progresso nos painéis e nomenclatura desambiguada em relação a tarefas assíncronas do backend.
-- **Regras de Negócio Vinculadas:** [RFC-001 (Renomeação ChecklistItem)](rfc/001-macro-architecture-and-domain-redesign.md).
+- **Descrição:** O sistema deve disponibilizar um checklist de pendências operacionais (`ChecklistItem`) por casamento, gerado automaticamente pós-commit na criação ou ativação do casamento (respeitando o template selecionado), permitindo criar, editar, excluir, atribuir datas limite (`due_date`), níveis de prioridade e alternar a conclusão (`is_completed` com persistência de `completed_at`).
+- **Regras de Negócio Vinculadas:** [RFC-001 (Renomeação ChecklistItem)](rfc/001-macro-architecture-and-domain-redesign.md) e [BR-W07 (Templates Canônicos)](business-rules/weddings/wedding-schedule-templates.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* O assessor marca a pendência "Confirmar lista final de convidados com buffet" como concluída via `/complete/`. A interface do dashboard recalcula imediatamente a métrica de progresso operacional sem recarregar a tela.
+  - *Cenário:* O assessor marca a pendência "Confirmar lista final de convidados com buffet" como concluída via `/complete/`. O sistema persiste `is_completed=True` e `completed_at`, e recalcula imediatamente a métrica de progresso operacional.
 
 ---
 
@@ -185,7 +185,7 @@
 - **Descrição:** O sistema deve exibir painéis de controle em 4 eixos (Financeiro, Contratos, Checklist de Tarefas e Contagem Regressiva) em nível corporativo do tenant e detalhado por casamento, utilizando projeções otimizadas para eliminar waterfalls (*Anti-Data-Stitching*).
 - **Regras de Negócio Vinculadas:** [BR-D01 a BR-D04 (Regras de Agregação de Dashboard)](domains/dashboard-domain.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* O endpoint `/dashboard/summary/` retorna em uma única consulta SQL consolidada as parcelas a vencer nos próximos 7 dias, tarefas urgentes e parcelas em atraso com latência inferior a 500 ms.
+  - *Cenário:* O endpoint `/dashboard/summary/` consolida por meio de seletores especializados (sem N+1) as parcelas a vencer nos próximos 7 dias, tarefas urgentes, contratos `PENDING` e parcelas em atraso com latência inferior a 500 ms.
 
 #### RF-20 — Gráficos Temporais de Fluxo de Caixa e Tarefas
 - **Descrição:** O sistema deve fornecer projeções gráficas analíticas do fluxo de caixa mensal (parcelas pagas vs. pendentes ao longo do ano) e da distribuição percentual de conclusão de tarefas por evento.
@@ -204,7 +204,7 @@
   - *Cenário:* Ao requisitar `GET /reports/weddings/{uuid}/?format=pdf`, o sistema retorna binário `application/pdf` formatado com cabeçalho corporativo, dados sem vazamento cross-tenant e totalização conferida.
 
 #### RF-22 — Exportação de Relatório Financeiro e Operacional em Planilha Excel
-- **Descrição:** O sistema deve exportar pastas de trabalho em Excel (.xlsx) contendo abas segregadas para Orçamento Geral, Fornecedores & Contratos e Cronograma de Desembolso, com formatação monetária nas células.
+- **Descrição:** O sistema deve exportar pastas de trabalho em Excel (.xlsx) contendo 5 abas padronizadas (*Resumo Executivo*, *Categorias*, *Parcelas*, *Contratos*, *Tarefas*), com formatação monetária automática nas células.
 - **Regras de Negócio Vinculadas:** [BR-R03 (Planilha Multi-Aba com Formatação Monetária)](domains/reporting-domain.md).
 - **Critérios de Aceitação:**
   - *Cenário:* O download de planilha Excel abre arquivo nativo com valores monetários formatados em moeda contábil (`R$ #,##0.00`), permitindo que a assessoria envie a prestação de contas aos noivos.
@@ -223,7 +223,7 @@
 - **Descrição:** O sistema deve disponibilizar endpoint interno de cron protegido por token OIDC para varredura diária no banco de dados, transitando compulsoriamente parcelas não pagas com data expirada para `OVERDUE`.
 - **Regras de Negócio Vinculadas:** [BR-F05 (Máquina de Estados de Parcelas)](business-rules/finances/installment-overdue-logic.md).
 - **Critérios de Aceitação:**
-  - *Cenário:* Às 03h00 da madrugada, o Cloud Scheduler aciona `/internal/cron/mark-overdue/`. Todas as parcelas com `status=PENDING` e `due_date < hoje` são atualizadas para `OVERDUE` e registradas em log de auditoria.
+  - *Cenário:* Diariamente às 03h00, o Cloud Scheduler aciona `POST /api/v1/internal/cron/daily-batch/`. Todas as parcelas com `status=PENDING` e `due_date < hoje` são atualizadas para `OVERDUE` e notificam a assessoria com deep link direto para a despesa.
 
 ---
 

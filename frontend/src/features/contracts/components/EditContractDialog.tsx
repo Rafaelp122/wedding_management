@@ -1,15 +1,18 @@
 import { memo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
+  getContractsDetailsReadQueryKey,
+  getContractsListQueryKey,
+  getContractsReadQueryKey,
+  getContractsSummaryGetQueryKey,
   useContractsUpdate,
-  useContractsList,
 } from "@/api/generated/v1/endpoints/contracts/contracts";
 import { useSuppliersList } from "@/api/generated/v1/endpoints/suppliers/suppliers";
 import { createMutationCallbacks } from "@/hooks/use-mutation-toast";
 import type { ContractOut } from "@/api/generated/v1/models/contractOut";
 import type { ContractPatchIn } from "@/api/generated/v1/models/contractPatchIn";
 
-import { CONTRACT_STATUS_OPTIONS } from "@/features/contracts/constants";
 import { buildPatchPayload } from "@/lib/patch-payload";
 import {
   EditContractDialogView,
@@ -18,7 +21,6 @@ import {
 
 interface EditContractDialogProps {
   contract: ContractOut;
-  weddingUuid: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
@@ -26,56 +28,49 @@ interface EditContractDialogProps {
 
 export const EditContractDialog = memo(function EditContractDialog({
   contract,
-  weddingUuid,
   open,
   onOpenChange,
   onSuccess,
 }: EditContractDialogProps) {
+  const queryClient = useQueryClient();
   const { mutate, isPending } = useContractsUpdate();
+  const isPlanner = contract.contract_type === "PLANNER";
+  const isSigned = contract.status === "SIGNED";
 
-  const { data: suppliersResponse } = useSuppliersList();
+  const { data: suppliersResponse } = useSuppliersList(undefined, {
+    query: { enabled: open && !isPlanner },
+  });
   const suppliers = suppliersResponse?.data?.items ?? [];
 
-  const { data: contractsResponse } = useContractsList({
-    wedding_id: weddingUuid,
-  });
-  const existingContracts =
-    contractsResponse?.data?.items?.filter((c) => c.uuid !== contract.uuid) ?? [];
-
-  const allowedSet = new Set([
-    contract.status,
-    ...(contract.allowed_transitions ?? []),
-  ]);
-  const availableStatusOptions = CONTRACT_STATUS_OPTIONS.filter((opt) =>
-    allowedSet.has(opt.value),
-  );
-
   const onSubmit = (data: EditContractFormData) => {
+    const normalizedExp = data.expiration_date ? data.expiration_date : null;
     const original: Record<string, unknown> = {
-      supplier: contract.supplier,
+      supplier: contract.supplier ?? null,
       name: contract.name || "",
       total_amount: Number(contract.total_amount),
-      status: contract.status,
       description: contract.description || "",
-      parent: contract.parent ?? null,
+      expiration_date: contract.expiration_date ?? null,
+      alert_days_before: contract.alert_days_before ?? 30,
     };
     const modified: Record<string, unknown> = {
-      supplier: data.supplier,
+      supplier: isPlanner ? null : (data.supplier ?? null),
       name: data.name,
-      total_amount: data.total_amount,
-      status: data.status,
-      description: data.description,
-      parent: data.parent ?? null,
+      total_amount: isSigned ? Number(contract.total_amount) : data.total_amount,
+      description: data.description ?? "",
+      expiration_date: normalizedExp,
+      alert_days_before: data.alert_days_before ?? 30,
     };
 
-    const payload = buildPatchPayload(original, modified, [
-      "supplier",
+    const allowedKeys = [
+      ...(isPlanner ? [] : ["supplier"]),
       "name",
-      "total_amount",
-      "status",
+      ...(isSigned ? [] : ["total_amount"]),
       "description",
-      "parent",
-    ]);
+      "expiration_date",
+      "alert_days_before",
+    ];
+
+    const payload = buildPatchPayload(original, modified, allowedKeys);
 
     if (Object.keys(payload).length === 0) {
       onOpenChange(false);
@@ -87,7 +82,22 @@ export const EditContractDialog = memo(function EditContractDialog({
       createMutationCallbacks({
         successMsg: "Contrato atualizado com sucesso!",
         fallbackErrorMsg: "Erro ao atualizar contrato.",
-        onSuccess: () => onSuccess(),
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getContractsListQueryKey(),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getContractsSummaryGetQueryKey(),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getContractsReadQueryKey(contract.uuid),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getContractsDetailsReadQueryKey(contract.uuid),
+          });
+          onOpenChange(false);
+          onSuccess();
+        },
       }),
     );
   };
@@ -100,8 +110,6 @@ export const EditContractDialog = memo(function EditContractDialog({
       onSubmit={onSubmit}
       isPending={isPending}
       suppliers={suppliers}
-      existingContracts={existingContracts}
-      availableStatusOptions={availableStatusOptions}
     />
   );
 });

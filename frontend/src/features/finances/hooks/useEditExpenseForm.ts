@@ -41,8 +41,9 @@ export function useEditExpenseForm({
 
   const { data: contractsResponse } = useFinancesExpensesContractsLookup({
     wedding_id: weddingUuid,
+    limit: 100,
   });
-  const contracts = contractsResponse?.data || [];
+  const contracts = contractsResponse?.data?.items || [];
 
   const hasPaid = (expense.paid_installments_count ?? 0) > 0;
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -25,7 +25,13 @@ from apps.tenants.shortcuts import (
 
 
 if TYPE_CHECKING:
+    from apps.contracts.managers import ContractQuerySet
     from apps.weddings.models import Wedding
+
+
+def contract_queryset_for_tenant() -> ContractQuerySet:
+    """Retorna o QuerySet de contratos escopado ao tenant ativo para prefetch seguro."""
+    return cast("ContractQuerySet", Contract.objects.get_queryset())
 
 
 def get_contract_for_company(
@@ -54,7 +60,7 @@ def list_contracts_for_wedding(
     contract_type: str | None = None,
 ) -> list[Contract]:
     """Lista todos os contratos vinculados a um casamento no tenant ativo."""
-    qs = Contract.objects.filter(wedding__uuid=wedding_uuid)
+    qs = Contract.objects.with_totals().filter(wedding__uuid=wedding_uuid)
     if contract_type:
         qs = qs.filter(contract_type=contract_type)
     return list(qs.order_by("name"))
@@ -211,6 +217,7 @@ def enqueue_guest_count_evaluation(
 
 
 __all__ = [
+    "contract_queryset_for_tenant",
     "enqueue_guest_count_evaluation",
     "get_contract_for_company",
     "get_planner_contract_for_wedding",

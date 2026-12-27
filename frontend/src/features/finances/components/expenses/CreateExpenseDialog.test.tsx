@@ -19,9 +19,12 @@ describe("CreateExpenseDialog", () => {
         items: [{ uuid: "cat-1", name: "Alimentação" } as any],
         count: 1,
       }),
-      getFinancesExpensesContractsLookupMockHandler([
-        { uuid: "con-1", name: "Contrato Buffet", status: "ACTIVE", total_amount: "5000.00" },
-      ]),
+      getFinancesExpensesContractsLookupMockHandler({
+        items: [
+          { uuid: "con-1", name: "Contrato Buffet", status: "ACTIVE", total_amount: "5000.00" },
+        ],
+        count: 1,
+      }),
       getFinancesExpensesCreateMockHandler({ uuid: "exp-1" } as any),
     );
   });

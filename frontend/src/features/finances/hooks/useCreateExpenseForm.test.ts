@@ -28,7 +28,7 @@ describe("useCreateExpenseForm", () => {
         return HttpResponse.json({ items: [mockCategory], count: 1 });
       }),
       http.get("*/api/v1/finances/expenses/contracts-lookup/", () => {
-        return HttpResponse.json([mockContract]);
+        return HttpResponse.json({ items: [mockContract], count: 1 });
       }),
       http.post("*/api/v1/finances/expenses/", () => {
         return HttpResponse.json({ uuid: "expense-1" }, { status: 201 });

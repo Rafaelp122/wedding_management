@@ -12,7 +12,7 @@ from uuid import UUID
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Prefetch
 
-from apps.contracts.selectors import contract_queryset_for_tenant
+from apps.contracts.interfaces import contract_queryset_for_tenant
 from apps.core.exceptions import ObjectNotFoundError
 from apps.tenants.context import (
     get_current_tenant_id,

@@ -1,4 +1,4 @@
-import { useState, memo } from "react";
+import { useState, memo, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { WeddingOut } from "@/api/generated/v1/models/weddingOut";
@@ -40,6 +40,7 @@ interface WeddingHeaderProps {
   onReopenClick?: () => void;
   onPlannerContractClick?: () => void;
   onConvertToPlanningClick?: () => void;
+  extraActions?: ReactNode;
 }
 
 export const WeddingHeader = memo(function WeddingHeader({
@@ -53,6 +54,7 @@ export const WeddingHeader = memo(function WeddingHeader({
   onReopenClick,
   onPlannerContractClick,
   onConvertToPlanningClick,
+  extraActions,
 }: WeddingHeaderProps) {
   const [internalContractOpen, setInternalContractOpen] = useState(false);
   const [internalConvertOpen, setInternalConvertOpen] = useState(false);
@@ -232,6 +234,7 @@ export const WeddingHeader = memo(function WeddingHeader({
                 <XCircle className="h-3.5 w-3.5" />
               </Button>
             )}
+            {extraActions}
           </div>
 
           {/* Linha 2: Data, Endereço e Convidados consolidados */}

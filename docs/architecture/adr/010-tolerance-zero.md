@@ -43,10 +43,10 @@ sum_installments == total  # False :material-close-circle:
 
 Adotar o princípio de **Tolerância Zero** com tipo `Decimal` em todos os cálculos monetários:
 
-- Todos os campos monetários usam `models.DecimalField(max_digits=10, decimal_places=2)`
+- `Budget.total_estimated` usa `models.DecimalField(max_digits=12, decimal_places=2)`; `BudgetCategory`, `Expense` e `Installment` usam `models.DecimalField(max_digits=10, decimal_places=2)`
 - Cálculos usam classe `Decimal` de Python (nunca `float`)
-- Validação estrita: `soma(parcelas) == valor_contrato` (diferença máxima: R$ 0.00)
-- Resíduo de divisões inexatas é ajustado na última parcela
+- Validação estrita: `soma(parcelas) == actual_amount` (diferença máxima: R$ 0.00)
+- A parcela base usa `round(total / num_installments, 2)` e o resíduo exato da divisão é absorvido na última parcela (`Expense.calculate_installment_splits()`)
 
 ---
 

@@ -27,6 +27,5 @@ export interface ContractIn {
   expiration_date?: string | null;
   alert_days_before?: number;
   signed_date?: string | null;
-  parent?: string | null;
   pdf_file_key?: string | null;
 }

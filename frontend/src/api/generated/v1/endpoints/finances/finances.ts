@@ -30,7 +30,6 @@ import type {
   BudgetIn,
   BudgetOut,
   BudgetPatchIn,
-  ContractLookupOut,
   ErrorResponse,
   ExpenseFromDocumentOut,
   ExpenseIn,
@@ -42,10 +41,13 @@ import type {
   FinancesExpensesContractsLookupParams,
   FinancesExpensesListParams,
   FinancesInstallmentsListParams,
+  FinancesSummaryOut,
+  FinancesSummaryReadParams,
   InstallmentAdjustIn,
   InstallmentOut,
   PagedBudgetCategoryOut,
   PagedBudgetOut,
+  PagedContractLookupOut,
   PagedExpenseOut,
   PagedInstallmentOut
 } from '../../models';
@@ -72,6 +74,100 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+/**
+ * Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.
+ * @summary Get Finances Summary
+ */
+export const financesSummaryRead = (
+    params?: FinancesSummaryReadParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<FinancesSummaryOut>(
+      {url: `/api/v1/finances/summary/`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getFinancesSummaryReadQueryKey = (params?: FinancesSummaryReadParams,) => {
+    return [
+    `/api/v1/finances/summary/`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getFinancesSummaryReadQueryOptions = <TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFinancesSummaryReadQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof financesSummaryRead>>> = ({ signal }) => financesSummaryRead(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FinancesSummaryReadQueryResult = NonNullable<Awaited<ReturnType<typeof financesSummaryRead>>>
+export type FinancesSummaryReadQueryError = ErrorType<ErrorResponse>
+
+
+export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
+ params: undefined |  FinancesSummaryReadParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof financesSummaryRead>>,
+          TError,
+          Awaited<ReturnType<typeof financesSummaryRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
+ params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof financesSummaryRead>>,
+          TError,
+          Awaited<ReturnType<typeof financesSummaryRead>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
+ params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Finances Summary
+ */
+
+export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
+ params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFinancesSummaryReadQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 /**
  * Lista as estatísticas de orçamento geral de todos os casamentos.
@@ -393,7 +489,7 @@ export const useFinancesBudgetsUpdate = <TError = ErrorType<ErrorResponse>,
       return useMutation(getFinancesBudgetsUpdateMutationOptions(options), queryClient);
     }
     /**
- * Retorna o orçamento de um casamento específico (lazy-create).
+ * Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.
  * @summary Get Budget For Wedding
  */
 export const financesBudgetsForWedding = (
@@ -1040,7 +1136,7 @@ export const financesExpensesContractsLookup = (
 ) => {
 
 
-      return customInstance<ContractLookupOut[]>(
+      return customInstance<PagedContractLookupOut>(
       {url: `/api/v1/finances/expenses/contracts-lookup/`, method: 'GET',
         params, signal
     },
@@ -1478,8 +1574,8 @@ export const useFinancesExpensesRenegotiate = <TError = ErrorType<ErrorResponse>
       return useMutation(getFinancesExpensesRenegotiateMutationOptions(options), queryClient);
     }
     /**
- * Lista parcelas com filtros opcionais por casamento, despesa,
- * status e período de vencimento.
+ * Lista parcelas com filtros opcionais por casamento, despesa, categoria,
+ * status, busca textual, ordenação e período de vencimento.
  * @summary List Installments
  */
 export const financesInstallmentsList = (

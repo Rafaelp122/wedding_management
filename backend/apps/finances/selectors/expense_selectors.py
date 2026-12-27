@@ -21,6 +21,10 @@ if TYPE_CHECKING:
 def expense_list_selector(
     wedding_id: UUID | str | None = None,
     category_id: UUID | str | None = None,
+    status: str | None = None,
+    search: str | None = None,
+    has_contract: bool | None = None,
+    ordering: str | None = None,
 ) -> ExpenseQuerySet:
     """Lista despesas vinculadas ao tenant ativo com filtros opcionais."""
     qs: ExpenseQuerySet = Expense.objects.with_details()
@@ -28,7 +32,13 @@ def expense_list_selector(
         qs = qs.for_wedding(wedding_id)
     if category_id:
         qs = qs.by_category(category_id)
-    return qs
+    if status:
+        qs = qs.by_status(status)
+    if search:
+        qs = qs.search(search)
+    if has_contract is not None:
+        qs = qs.has_contract(has_contract)
+    return qs.order_by_safe(ordering)
 
 
 def expense_get_selector(uuid: UUID | str) -> Expense:

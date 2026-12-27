@@ -11,6 +11,7 @@ from .budget_selectors import (
     budget_get_for_wedding_selector,
     budget_get_selector,
     budget_list_selector,
+    finances_summary_selector,
 )
 from .expense_selectors import (
     expense_get_selector,
@@ -30,6 +31,7 @@ __all__ = [
     "budget_list_selector",
     "expense_get_selector",
     "expense_list_selector",
+    "finances_summary_selector",
     "installment_get_selector",
     "installment_list_selector",
 ]

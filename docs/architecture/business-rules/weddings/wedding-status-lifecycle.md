@@ -61,6 +61,7 @@ stateDiagram-v2
     PROPOSAL --> IN_PROGRESS : convert_to_planning()
     PROPOSAL --> CANCELED : cancel()
     PLANNING --> IN_PROGRESS : Entrada na Reta Final (days_before_in_progress)
+    PLANNING --> COMPLETED : complete() (exige data <= hoje - BR-W01)
     PLANNING --> CANCELED : cancel()
     IN_PROGRESS --> COMPLETED : complete() (exige data <= hoje - BR-W01)
     IN_PROGRESS --> CANCELED : cancel()

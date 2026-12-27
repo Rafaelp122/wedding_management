@@ -2,8 +2,11 @@ import pytest
 
 from apps.core.exceptions import BusinessRuleViolation
 from apps.scheduler.services.templates import (
+    CHECKLIST_TEMPLATES,
+    DEFAULT_CHECKLIST_TEMPLATES,
     TEMPLATE_CHOICES,
     TEMPLATES,
+    get_template_checklist_items,
     get_template_events,
 )
 
@@ -67,3 +70,41 @@ class TestGetTemplateEvents:
         """Nome vazio ou nulo levanta erro apropriado."""
         with pytest.raises(BusinessRuleViolation):
             get_template_events("")
+
+
+@pytest.mark.django_db
+class TestGetTemplateChecklistItems:
+    """Testes para obtenção de itens iniciais de checklist por template."""
+
+    def test_get_default_checklist_when_none_or_empty(self) -> None:
+        """Quando template é None ou vazio, retorna cópia do checklist padrão."""
+        from_none = get_template_checklist_items(None)
+        from_empty = get_template_checklist_items("")
+
+        assert len(from_none) == len(DEFAULT_CHECKLIST_TEMPLATES)
+        assert from_none == from_empty
+        from_none[0]["title"] = "Mutado"
+        assert DEFAULT_CHECKLIST_TEMPLATES[0]["title"] != "Mutado"
+
+    @pytest.mark.parametrize("template_name", TEMPLATE_CHOICES)
+    def test_get_checklist_for_registered_templates(self, template_name: str) -> None:
+        """Cada template canônico possui checklist próprio e imutável."""
+        items = get_template_checklist_items(template_name)
+
+        assert len(items) == len(CHECKLIST_TEMPLATES[template_name])
+        for item in items:
+            assert "title" in item
+            assert "description" in item
+            assert "priority" in item
+            assert isinstance(item["offset_days"], int)
+
+        original_title = CHECKLIST_TEMPLATES[template_name][0]["title"]
+        items[0]["title"] = "Alterado em memória"
+        assert CHECKLIST_TEMPLATES[template_name][0]["title"] == original_title
+
+    def test_invalid_template_raises_template_not_found(self) -> None:
+        """Template desconhecido lança BusinessRuleViolation('template_not_found')."""
+        with pytest.raises(BusinessRuleViolation) as exc_info:
+            get_template_checklist_items("inexistente")
+
+        assert exc_info.value.code == "template_not_found"

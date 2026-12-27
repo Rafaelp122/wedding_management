@@ -140,7 +140,6 @@ class TestContractSelectors:
             assert [
                 c.uuid for c in contract_list_selector(wedding_id=wedding.uuid)
             ] == [contract.uuid]
-            assert list(contract_list_selector(parent_id=contract.uuid)) == []
             assert contract_pending_count_selector() == 1
             assert contract_pending_count_selector(wedding_id=wedding.uuid) == 1
             assert contract_pending_count_selector(wedding_id=other_wedding.uuid) == 0

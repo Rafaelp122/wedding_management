@@ -556,6 +556,26 @@ class TestWeddingTemplateApplication:
         assert exc_info.value.code == "template_not_found"
         assert Wedding.objects.count() == 0
 
+    def test_create_wedding_enqueues_checklist_generation(
+        self,
+        user: Any,
+        wedding_payload: dict[str, Any],
+        django_capture_on_commit_callbacks: Any,
+        tenant_ctx: Company,
+    ) -> None:
+        """WeddingService.create enfileira geração de checklist pós-commit."""
+        from apps.scheduler.models import ChecklistItem
+        from apps.scheduler.services.templates import CHECKLIST_TEMPLATES
+
+        wedding_payload["template"] = "beach_6m"
+
+        with django_capture_on_commit_callbacks(execute=True):
+            wedding = WeddingService.create(payload=WeddingIn(**wedding_payload))
+
+        assert ChecklistItem.objects.filter(wedding=wedding).count() == len(
+            CHECKLIST_TEMPLATES["beach_6m"]
+        )
+
     def test_template_events_are_correctly_offset(
         self, user: Any, wedding_payload: dict[str, Any], tenant_ctx: Company
     ) -> None:

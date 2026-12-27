@@ -11,6 +11,7 @@ import { CancelWeddingDialog } from "@/features/weddings/components/CancelWeddin
 import { PlannerContractDialog } from "@/features/weddings/components/PlannerContractDialog";
 import { ConvertToPlanningDialog } from "@/features/weddings/components/ConvertToPlanningDialog";
 import { WeddingHeader } from "@/features/weddings/components/WeddingHeader";
+import { ExportReportDropdown } from "@/features/reporting/components/ExportReportDropdown";
 import { calculateChecklistPercentage } from "@/features/weddings/utils/wedding-status";
 
 import { Button } from "@/components/ui/button";
@@ -174,6 +175,12 @@ export default function WeddingDetailPage() {
         onReopenClick={handleReopen}
         onPlannerContractClick={() => setPlannerContractDialogOpen(true)}
         onConvertToPlanningClick={() => setConvertToPlanningDialogOpen(true)}
+        extraActions={
+          <ExportReportDropdown
+            weddingUuid={wedding.uuid}
+            weddingName={`${wedding.groom_name}-${wedding.bride_name}`}
+          />
+        }
       />
 
       {/* Tabs de conteúdo */}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 
 import type { ExpenseOut } from "@/api/generated/v1/models/expenseOut";
@@ -25,7 +26,6 @@ import {
 } from "@/components/ui/table";
 
 import { ExpenseInstallmentRow } from "./ExpenseInstallmentRow";
-import { ExpenseRedistributeForm } from "./ExpenseRedistributeForm";
 import { statusVariant, statusLabel } from "./constants";
 
 export interface ExpenseDetailSheetPresenterProps {
@@ -35,9 +35,14 @@ export interface ExpenseDetailSheetPresenterProps {
   onOpenChange: (open: boolean) => void;
   isLoadingInstallments: boolean;
   payingUuid: string | null;
+  adjustingUuid?: string | null;
   onTogglePayment: (uuid: string, isPaid: boolean) => Promise<void> | void;
-  showRedistribute: boolean;
+  onAdjustInstallment?: (
+    uuid: string,
+    payload: { amount?: string; due_date?: string },
+  ) => Promise<void> | void;
   onToggleRedistribute: () => void;
+  redistributeSlot?: ReactNode;
 }
 
 export function ExpenseDetailSheetPresenter({
@@ -47,9 +52,11 @@ export function ExpenseDetailSheetPresenter({
   onOpenChange,
   isLoadingInstallments,
   payingUuid,
+  adjustingUuid = null,
   onTogglePayment,
-  showRedistribute,
+  onAdjustInstallment,
   onToggleRedistribute,
+  redistributeSlot,
 }: ExpenseDetailSheetPresenterProps) {
   const paidCount = expense.paid_installments_count ?? 0;
   const totalCount = expense.installments_count ?? 0;
@@ -107,8 +114,8 @@ export function ExpenseDetailSheetPresenter({
               <span className="text-muted-foreground">
                 {paidCount}/{totalCount} marcadas como pagas
               </span>
-              <span className="font-medium">
-                {formatCurrencyBR(totalPaid)} de {formatCurrencyBR(actualAmount)}
+              <span className="font-medium tabular-nums">
+                R$ {formatCurrencyBR(totalPaid)} de R$ {formatCurrencyBR(actualAmount)}
               </span>
             </div>
             <Progress value={progress} className="h-2" />
@@ -130,15 +137,7 @@ export function ExpenseDetailSheetPresenter({
               )}
             </div>
 
-            {showRedistribute && (
-              <ExpenseRedistributeForm
-                expenseUuid={expense.uuid}
-                currentCount={totalCount}
-                firstExistingDate={
-                  installments[0]?.due_date.slice(0, 10) ?? null
-                }
-              />
-            )}
+            {redistributeSlot}
 
             {isLoadingInstallments ? (
               <Skeleton className="h-32 w-full" />
@@ -147,7 +146,7 @@ export function ExpenseDetailSheetPresenter({
                 Nenhuma parcela encontrada.
               </p>
             ) : (
-              <div className="rounded-md border">
+              <div className="rounded-md border overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -164,7 +163,9 @@ export function ExpenseDetailSheetPresenter({
                         key={inst.uuid}
                         installment={inst}
                         isPaying={payingUuid === inst.uuid}
+                        isAdjusting={adjustingUuid === inst.uuid}
                         onTogglePayment={onTogglePayment}
+                        onAdjust={onAdjustInstallment}
                       />
                     ))}
                   </TableBody>

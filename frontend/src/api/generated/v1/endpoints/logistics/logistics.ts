@@ -29,8 +29,11 @@ import type {
   ItemIn,
   ItemOut,
   ItemPatchIn,
+  ItemProcurementTransitionIn,
   ItemStatusTransitionIn,
+  ItemSummaryOut,
   LogisticsItemsListParams,
+  LogisticsItemsSummaryGetParams,
   PagedItemOut
 } from '../../models';
 
@@ -59,7 +62,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 
 /**
  * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
- * Permite filtrar por casamento, status de aquisição, busca textual, contrato, escopo e entrega.
+ * Permite filtrar por casamento, aquisição, busca, contrato, escopo, entrega e cotação.
  * @summary List Items
  */
 export const logisticsItemsList = (
@@ -219,6 +222,100 @@ export const useLogisticsItemsCreate = <TError = ErrorType<ErrorResponse>,
       return useMutation(getLogisticsItemsCreateMutationOptions(options), queryClient);
     }
     /**
+ * Retorna contadores agregados dos itens logísticos por dimensão.
+ * @summary Get Items Summary
+ */
+export const logisticsItemsSummaryGet = (
+    params?: LogisticsItemsSummaryGetParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ItemSummaryOut>(
+      {url: `/api/v1/logistics/items/summary/`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getLogisticsItemsSummaryGetQueryKey = (params?: LogisticsItemsSummaryGetParams,) => {
+    return [
+    `/api/v1/logistics/items/summary/`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLogisticsItemsSummaryGetQueryOptions = <TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLogisticsItemsSummaryGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>> = ({ signal }) => logisticsItemsSummaryGet(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LogisticsItemsSummaryGetQueryResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>>
+export type LogisticsItemsSummaryGetQueryError = ErrorType<ErrorResponse>
+
+
+export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params: undefined |  LogisticsItemsSummaryGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof logisticsItemsSummaryGet>>,
+          TError,
+          Awaited<ReturnType<typeof logisticsItemsSummaryGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof logisticsItemsSummaryGet>>,
+          TError,
+          Awaited<ReturnType<typeof logisticsItemsSummaryGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Items Summary
+ */
+
+export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLogisticsItemsSummaryGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * Mostra os detalhes nominais de um item logístico específico.
  * @summary Retrieve Item
  */
@@ -1013,4 +1110,70 @@ export const useLogisticsItemsReturn = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getLogisticsItemsReturnMutationOptions(options), queryClient);
+    }
+    /**
+ * Atualiza o status de cotação/contratação do item (A_COTAR, EM_NEGOCIACAO, CONTRATADO).
+ * @summary Transition Item Procurement
+ */
+export const logisticsItemsTransitionProcurement = (
+    uuid: string,
+    itemProcurementTransitionIn: ItemProcurementTransitionIn,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ItemOut>(
+      {url: `/api/v1/logistics/items/${uuid}/transition-procurement/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: itemProcurementTransitionIn, signal
+    },
+      options);
+    }
+
+
+
+
+export const getLogisticsItemsTransitionProcurementMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,{uuid: string;data: ItemProcurementTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,{uuid: string;data: ItemProcurementTransitionIn}, TContext> => {
+
+const mutationKey = ['logisticsItemsTransitionProcurement'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, {uuid: string;data: ItemProcurementTransitionIn}> = (props) => {
+          const {uuid,data} = props ?? {};
+
+          return  logisticsItemsTransitionProcurement(uuid,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogisticsItemsTransitionProcurementMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>>
+    export type LogisticsItemsTransitionProcurementMutationBody = ItemProcurementTransitionIn
+    export type LogisticsItemsTransitionProcurementMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Transition Item Procurement
+ */
+export const useLogisticsItemsTransitionProcurement = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,{uuid: string;data: ItemProcurementTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>,
+        TError,
+        {uuid: string;data: ItemProcurementTransitionIn},
+        TContext
+      > => {
+      return useMutation(getLogisticsItemsTransitionProcurementMutationOptions(options), queryClient);
     }

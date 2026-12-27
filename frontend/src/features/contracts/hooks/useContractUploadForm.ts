@@ -1,14 +1,20 @@
 import { useState, useCallback, useEffect } from "react";
 import { useForm, type Resolver } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import type { z } from "zod";
 
 import {
+  getContractsListQueryKey,
+  getContractsSummaryGetQueryKey,
   useContractsCreateFull,
-  useContractsList,
   useContractsUploadUrl,
 } from "@/api/generated/v1/endpoints/contracts/contracts";
+import {
+  getLogisticsItemsListQueryKey,
+  getLogisticsItemsSummaryGetQueryKey,
+} from "@/api/generated/v1/endpoints/logistics/logistics";
 import { useSuppliersList } from "@/api/generated/v1/endpoints/suppliers/suppliers";
 import { useFinancesCategoriesList } from "@/api/generated/v1/endpoints/finances/finances";
 import { ContractsCreateBody } from "@/api/generated/v1/zod/contracts/contracts";
@@ -28,25 +34,23 @@ export interface ExpenseFieldsState {
 
 export interface UseContractUploadFormProps {
   weddingUuid: string;
-  prefilledParentUuid?: string | null;
+  open?: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
 }
 
 /**
  * Hook para gerenciar o estado e submissão do formulário de criação de contrato.
- * Encapsula a lógica de formulário, data fetching (fornecedores, contratos e categorias),
- * upload de documentos para o R2, controle de rascunhos de itens e de criação de despesa associada.
- *
- * @param props Propriedades de configuração do hook contendo ID do casamento e callbacks.
- * @returns Estado do formulário, listas de dados, handlers de formulário e controle de diálogo.
+ * Encapsula a lógica de formulário, busca sob demanda (fornecedores e categorias),
+ * upload de documentos para o R2, rascunhos de itens e despesa vinculada opcional.
  */
 export function useContractUploadForm({
   weddingUuid,
-  prefilledParentUuid,
+  open = true,
   onOpenChange,
   onSuccess,
 }: UseContractUploadFormProps) {
+  const queryClient = useQueryClient();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [itemDrafts, setItemDrafts] = useState<ItemDraft[]>([]);
   const [expenseChecked, setExpenseChecked] = useState(false);
@@ -59,17 +63,15 @@ export function useContractUploadForm({
   const { mutateAsync: createFull } = useContractsCreateFull();
   const { mutateAsync: getUploadUrl } = useContractsUploadUrl();
 
-  const { data: suppliersResponse } = useSuppliersList();
+  const { data: suppliersResponse } = useSuppliersList(undefined, {
+    query: { enabled: open },
+  });
   const suppliers = suppliersResponse?.data?.items ?? [];
 
-  const { data: contractsResponse } = useContractsList({
-    wedding_id: weddingUuid,
-  });
-  const existingContracts = contractsResponse?.data?.items ?? [];
-
-  const { data: categoriesResponse } = useFinancesCategoriesList({
-    wedding_id: weddingUuid,
-  });
+  const { data: categoriesResponse } = useFinancesCategoriesList(
+    { wedding_id: weddingUuid },
+    { query: { enabled: open && Boolean(weddingUuid) } },
+  );
   const categories = categoriesResponse?.data?.items ?? [];
 
   const form = useForm<CreateContractFormData>({
@@ -81,7 +83,6 @@ export function useContractUploadForm({
       total_amount: undefined,
       status: "DRAFT",
       description: "",
-      parent: prefilledParentUuid || null,
     },
   });
 
@@ -93,9 +94,8 @@ export function useContractUploadForm({
       total_amount: undefined,
       status: "DRAFT",
       description: "",
-      parent: prefilledParentUuid || null,
     });
-  }, [form, weddingUuid, prefilledParentUuid]);
+  }, [form, weddingUuid]);
 
   const handleExpenseChange = useCallback((v: ExpenseFieldsState) => {
     setExpenseChecked(v.checked);
@@ -105,8 +105,8 @@ export function useContractUploadForm({
   }, []);
 
   const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) {
+    (nextOpen: boolean) => {
+      if (!nextOpen) {
         form.reset();
         setItemDrafts([]);
         setSelectedFile(null);
@@ -115,7 +115,7 @@ export function useContractUploadForm({
         setExpenseNumInstallments(1);
         setExpenseFirstDueDate(new Date().toLocaleDateString("sv"));
       }
-      onOpenChange(open);
+      onOpenChange(nextOpen);
     },
     [form, onOpenChange],
   );
@@ -151,7 +151,6 @@ export function useContractUploadForm({
           total_amount: data.total_amount,
           status: data.status,
           description: data.description,
-          parent: data.parent ?? null,
           items,
           create_expense: expenseChecked,
           expense_category: expenseChecked ? expenseCategory : null,
@@ -162,6 +161,21 @@ export function useContractUploadForm({
           pdf_file_key: pdfFileKey,
         },
       });
+
+      queryClient.invalidateQueries({
+        queryKey: getContractsListQueryKey(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getContractsSummaryGetQueryKey(),
+      });
+      if (items.length > 0) {
+        queryClient.invalidateQueries({
+          queryKey: getLogisticsItemsListQueryKey(),
+        });
+        queryClient.invalidateQueries({
+          queryKey: getLogisticsItemsSummaryGetQueryKey(),
+        });
+      }
 
       toast.success("Contrato criado com sucesso!");
       form.reset();
@@ -177,7 +191,6 @@ export function useContractUploadForm({
   return {
     form,
     suppliers,
-    existingContracts,
     categories,
     selectedFile,
     setSelectedFile,

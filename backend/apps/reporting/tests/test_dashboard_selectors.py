@@ -265,13 +265,67 @@ class TestDashboardSelectors:
         assert overview["contracts_signed"] == 1
         assert overview["contracts_total"] == 2
         assert len(overview["upcoming_installments"]) == 1
+        assert (
+            overview["upcoming_installments"][0]["expense_uuid"]
+            == cast(Any, expense).uuid
+        )
         assert len(overview["urgent_tasks"]) == 1
         assert overview["urgent_tasks"][0]["title"] == "Tarefa Urgente"
         assert len(overview["categories_summary"]) == 1
+        assert overview["categories_summary"][0]["uuid"] == cast(Any, category).uuid
         assert overview["categories_summary"][0]["name"] == category.name
         assert overview["categories_summary"][0]["percentage"] == 20
         assert overview["total_allocated"] == "5000.00"
         assert overview["total_spent"] == "1000.00"
+
+    def test_budget_overflow_uncapped_and_draft_excluded_from_pending(
+        self, user: Any
+    ) -> None:
+        """Percentuais acima de 100% não são truncados e DRAFT não conta como PENDING."""
+        wedding = WeddingFactory(company=user.company)
+        budget = BudgetFactory(
+            wedding=wedding,
+            company=user.company,
+            total_estimated=Decimal("1000.00"),
+        )
+        category = BudgetCategoryFactory(
+            budget=budget,
+            wedding=wedding,
+            company=user.company,
+            name="Estourada",
+            allocated_budget=Decimal("500.00"),
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            company=user.company,
+            category=category,
+            estimated_amount=Decimal("1200.00"),
+            actual_amount=Decimal("1200.00"),
+        )
+        InstallmentFactory(
+            expense=expense,
+            amount=Decimal("1200.00"),
+            due_date=date.today(),
+            paid_date=date.today(),
+            status=Installment.StatusChoices.PAID,
+            wedding=wedding,
+            company=user.company,
+        )
+        ContractFactory(
+            wedding=wedding,
+            company=user.company,
+            status="DRAFT",
+            total_amount=Decimal("2000.00"),
+        )
+
+        with tenant_context(user.company):
+            overview = wedding_overview_selector(wedding_uuid=wedding.uuid)
+            summary = dashboard_summary_selector()
+
+        assert overview["budget_percentage_used"] == 120.0
+        assert overview["categories_summary"][0]["percentage"] == 240
+        assert summary["pending_contracts_count"] == 0
+        assert summary["pending_contracts"] == []
 
     def test_wedding_overview_selector_not_found(self, user: Any) -> None:
         other_company = CompanyFactory()
@@ -678,7 +732,7 @@ class TestDashboardSelectors:
             wedding=wedding,
             company=user.company,
             supplier=supplier,
-            status="DRAFT",
+            status="PENDING",
             total_amount=Decimal("3500.00"),
         )
         TaskFactory(

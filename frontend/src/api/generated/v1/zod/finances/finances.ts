@@ -8,6 +8,50 @@ import * as zod from 'zod';
 
 
 /**
+ * Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.
+ * @summary Get Finances Summary
+ */
+export const FinancesSummaryReadQueryParams = zod.object({
+  "wedding_id": zod.union([zod.string(),zod.null()]).optional()
+})
+
+export const financesSummaryReadResponseTotalEstimatedDefault = `0.00`;
+export const financesSummaryReadResponseTotalEstimatedRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseTotalAllocatedDefault = `0.00`;
+export const financesSummaryReadResponseTotalAllocatedRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseUnallocatedBudgetDefault = `0.00`;
+export const financesSummaryReadResponseUnallocatedBudgetRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseTotalCommittedDefault = `0.00`;
+export const financesSummaryReadResponseTotalCommittedRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseTotalPaidDefault = `0.00`;
+export const financesSummaryReadResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseTotalPendingDefault = `0.00`;
+export const financesSummaryReadResponseTotalPendingRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseTotalOverdueDefault = `0.00`;
+export const financesSummaryReadResponseTotalOverdueRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseOverdueCountDefault = 0;
+export const financesSummaryReadResponseUpcoming7dCountDefault = 0;
+export const financesSummaryReadResponseUpcoming7dAmountDefault = `0.00`;
+export const financesSummaryReadResponseUpcoming7dAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesSummaryReadResponseExpensesCountDefault = 0;
+export const financesSummaryReadResponseCategoriesCountDefault = 0;
+
+export const FinancesSummaryReadResponse = zod.object({
+  "total_estimated": zod.string().regex(financesSummaryReadResponseTotalEstimatedRegExp).default(financesSummaryReadResponseTotalEstimatedDefault),
+  "total_allocated": zod.string().regex(financesSummaryReadResponseTotalAllocatedRegExp).default(financesSummaryReadResponseTotalAllocatedDefault),
+  "unallocated_budget": zod.string().regex(financesSummaryReadResponseUnallocatedBudgetRegExp).default(financesSummaryReadResponseUnallocatedBudgetDefault),
+  "total_committed": zod.string().regex(financesSummaryReadResponseTotalCommittedRegExp).default(financesSummaryReadResponseTotalCommittedDefault),
+  "total_paid": zod.string().regex(financesSummaryReadResponseTotalPaidRegExp).default(financesSummaryReadResponseTotalPaidDefault),
+  "total_pending": zod.string().regex(financesSummaryReadResponseTotalPendingRegExp).default(financesSummaryReadResponseTotalPendingDefault),
+  "total_overdue": zod.string().regex(financesSummaryReadResponseTotalOverdueRegExp).default(financesSummaryReadResponseTotalOverdueDefault),
+  "overdue_count": zod.int().default(financesSummaryReadResponseOverdueCountDefault),
+  "upcoming_7d_count": zod.int().default(financesSummaryReadResponseUpcoming7dCountDefault),
+  "upcoming_7d_amount": zod.string().regex(financesSummaryReadResponseUpcoming7dAmountRegExp).default(financesSummaryReadResponseUpcoming7dAmountDefault),
+  "expenses_count": zod.int().default(financesSummaryReadResponseExpensesCountDefault),
+  "categories_count": zod.int().default(financesSummaryReadResponseCategoriesCountDefault)
+}).describe('Resumo financeiro consolidado (casamento específico ou carteira do tenant).')
+
+/**
  * Lista as estatísticas de orçamento geral de todos os casamentos.
  * @summary List Budgets
  */
@@ -19,6 +63,7 @@ export const financesBudgetsListQueryOffsetMin = 0;
 
 
 export const FinancesBudgetsListQueryParams = zod.object({
+  "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
   "limit": zod.int().min(1).default(financesBudgetsListQueryLimitDefault),
   "offset": zod.int().min(financesBudgetsListQueryOffsetMin).default(financesBudgetsListQueryOffsetDefault)
 })
@@ -163,7 +208,7 @@ export const FinancesBudgetsUpdateResponse = zod.object({
 }).describe('Schema de saída para exibição de orçamento.')
 
 /**
- * Retorna o orçamento de um casamento específico (lazy-create).
+ * Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.
  * @summary Get Budget For Wedding
  */
 export const FinancesBudgetsForWeddingParams = zod.object({
@@ -205,6 +250,7 @@ export const financesCategoriesListQueryOffsetMin = 0;
 
 export const FinancesCategoriesListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
+  "budget_id": zod.union([zod.string(),zod.null()]).optional(),
   "limit": zod.int().min(1).default(financesCategoriesListQueryLimitDefault),
   "offset": zod.int().min(financesCategoriesListQueryOffsetMin).default(financesCategoriesListQueryOffsetDefault)
 })
@@ -364,6 +410,11 @@ export const financesExpensesListQueryOffsetMin = 0;
 
 export const FinancesExpensesListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
+  "category_id": zod.union([zod.string(),zod.null()]).optional(),
+  "status": zod.union([zod.string(),zod.null()]).optional(),
+  "search": zod.union([zod.string(),zod.null()]).optional(),
+  "has_contract": zod.union([zod.boolean(),zod.null()]).optional(),
+  "ordering": zod.union([zod.string(),zod.null()]).optional(),
   "limit": zod.int().min(1).default(financesExpensesListQueryLimitDefault),
   "offset": zod.int().min(financesExpensesListQueryOffsetMin).default(financesExpensesListQueryOffsetDefault)
 })
@@ -375,6 +426,7 @@ export const financesExpensesListResponseItemsItemCategoryNameDefault = ``;
 export const financesExpensesListResponseItemsItemStatusDefault = `PENDING`;
 export const financesExpensesListResponseItemsItemInstallmentsCountDefault = 0;
 export const financesExpensesListResponseItemsItemPaidInstallmentsCountDefault = 0;
+export const financesExpensesListResponseItemsItemOverdueInstallmentsCountDefault = 0;
 export const financesExpensesListResponseItemsItemTotalPaidDefault = `0.00`;
 export const financesExpensesListResponseItemsItemTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesListResponseItemsItemTotalPendingDefault = `0.00`;
@@ -396,6 +448,10 @@ export const FinancesExpensesListResponse = zod.object({
   "status": zod.string().default(financesExpensesListResponseItemsItemStatusDefault),
   "installments_count": zod.int().default(financesExpensesListResponseItemsItemInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesListResponseItemsItemPaidInstallmentsCountDefault),
+  "overdue_installments_count": zod.int().default(financesExpensesListResponseItemsItemOverdueInstallmentsCountDefault),
+  "next_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "created_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "total_paid": zod.string().regex(financesExpensesListResponseItemsItemTotalPaidRegExp).default(financesExpensesListResponseItemsItemTotalPaidDefault),
   "total_pending": zod.string().regex(financesExpensesListResponseItemsItemTotalPendingRegExp).default(financesExpensesListResponseItemsItemTotalPendingDefault),
   "payment_progress_percent": zod.int().default(financesExpensesListResponseItemsItemPaymentProgressPercentDefault)
@@ -420,6 +476,7 @@ export const financesExpensesCreateBodyActualAmountOneMin = 0;
 
 export const financesExpensesCreateBodyActualAmountTwoRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesCreateBodyNumInstallmentsOneExclusiveMin = 0;
+export const financesExpensesCreateBodyNumInstallmentsOneMax = 24;
 
 
 
@@ -430,7 +487,7 @@ export const FinancesExpensesCreateBody = zod.object({
   "description": zod.string().max(financesExpensesCreateBodyDescriptionMax).default(financesExpensesCreateBodyDescriptionDefault),
   "estimated_amount": zod.union([zod.number().min(financesExpensesCreateBodyEstimatedAmountOneMin),zod.string().regex(financesExpensesCreateBodyEstimatedAmountTwoRegExp)]),
   "actual_amount": zod.union([zod.number().min(financesExpensesCreateBodyActualAmountOneMin),zod.string().regex(financesExpensesCreateBodyActualAmountTwoRegExp)]),
-  "num_installments": zod.union([zod.int().gt(financesExpensesCreateBodyNumInstallmentsOneExclusiveMin),zod.null()]).optional(),
+  "num_installments": zod.union([zod.int().gt(financesExpensesCreateBodyNumInstallmentsOneExclusiveMin).max(financesExpensesCreateBodyNumInstallmentsOneMax),zod.null()]).optional(),
   "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional()
 }).describe('Schema de entrada para criação de despesa.')
 
@@ -441,6 +498,7 @@ export const financesExpensesCreateResponseCategoryNameDefault = ``;
 export const financesExpensesCreateResponseStatusDefault = `PENDING`;
 export const financesExpensesCreateResponseInstallmentsCountDefault = 0;
 export const financesExpensesCreateResponsePaidInstallmentsCountDefault = 0;
+export const financesExpensesCreateResponseOverdueInstallmentsCountDefault = 0;
 export const financesExpensesCreateResponseTotalPaidDefault = `0.00`;
 export const financesExpensesCreateResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesCreateResponseTotalPendingDefault = `0.00`;
@@ -461,6 +519,10 @@ export const FinancesExpensesCreateResponse = zod.object({
   "status": zod.string().default(financesExpensesCreateResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesCreateResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesCreateResponsePaidInstallmentsCountDefault),
+  "overdue_installments_count": zod.int().default(financesExpensesCreateResponseOverdueInstallmentsCountDefault),
+  "next_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "created_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "total_paid": zod.string().regex(financesExpensesCreateResponseTotalPaidRegExp).default(financesExpensesCreateResponseTotalPaidDefault),
   "total_pending": zod.string().regex(financesExpensesCreateResponseTotalPendingRegExp).default(financesExpensesCreateResponseTotalPendingDefault),
   "payment_progress_percent": zod.int().default(financesExpensesCreateResponsePaymentProgressPercentDefault)
@@ -470,20 +532,31 @@ export const FinancesExpensesCreateResponse = zod.object({
  * Lista contratos vinculados a um casamento para associação em despesas.
  * @summary List Contracts Lookup
  */
+export const financesExpensesContractsLookupQueryLimitDefault = 100;
+
+export const financesExpensesContractsLookupQueryOffsetDefault = 0;
+export const financesExpensesContractsLookupQueryOffsetMin = 0;
+
+
+
 export const FinancesExpensesContractsLookupQueryParams = zod.object({
-  "wedding_id": zod.string()
+  "wedding_id": zod.string(),
+  "limit": zod.int().min(1).default(financesExpensesContractsLookupQueryLimitDefault),
+  "offset": zod.int().min(financesExpensesContractsLookupQueryOffsetMin).default(financesExpensesContractsLookupQueryOffsetDefault)
 })
 
-export const financesExpensesContractsLookupResponseTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const financesExpensesContractsLookupResponseItemsItemTotalAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 
 
-export const FinancesExpensesContractsLookupResponseItem = zod.object({
+export const FinancesExpensesContractsLookupResponse = zod.object({
+  "items": zod.array(zod.object({
   "uuid": zod.string(),
   "name": zod.string(),
   "status": zod.string(),
-  "total_amount": zod.string().regex(financesExpensesContractsLookupResponseTotalAmountRegExp)
-}).describe('Schema de saída para listagem simplificada de contratos em dropdowns\/lookups.')
-export const FinancesExpensesContractsLookupResponse = zod.array(FinancesExpensesContractsLookupResponseItem)
+  "total_amount": zod.string().regex(financesExpensesContractsLookupResponseItemsItemTotalAmountRegExp)
+}).describe('Schema de saída para listagem simplificada de contratos em dropdowns\/lookups.')),
+  "count": zod.int()
+})
 
 /**
  * Retorna recibo unitário simplificado nominal registrado no controle base.
@@ -500,6 +573,7 @@ export const financesExpensesReadResponseCategoryNameDefault = ``;
 export const financesExpensesReadResponseStatusDefault = `PENDING`;
 export const financesExpensesReadResponseInstallmentsCountDefault = 0;
 export const financesExpensesReadResponsePaidInstallmentsCountDefault = 0;
+export const financesExpensesReadResponseOverdueInstallmentsCountDefault = 0;
 export const financesExpensesReadResponseTotalPaidDefault = `0.00`;
 export const financesExpensesReadResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesReadResponseTotalPendingDefault = `0.00`;
@@ -520,6 +594,10 @@ export const FinancesExpensesReadResponse = zod.object({
   "status": zod.string().default(financesExpensesReadResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesReadResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesReadResponsePaidInstallmentsCountDefault),
+  "overdue_installments_count": zod.int().default(financesExpensesReadResponseOverdueInstallmentsCountDefault),
+  "next_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "created_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "total_paid": zod.string().regex(financesExpensesReadResponseTotalPaidRegExp).default(financesExpensesReadResponseTotalPaidDefault),
   "total_pending": zod.string().regex(financesExpensesReadResponseTotalPendingRegExp).default(financesExpensesReadResponseTotalPendingDefault),
   "payment_progress_percent": zod.int().default(financesExpensesReadResponsePaymentProgressPercentDefault)
@@ -535,8 +613,7 @@ export const FinancesExpensesUpdateParams = zod.object({
 
 export const financesExpensesUpdateBodyNameOneMax = 255;
 
-export const financesExpensesUpdateBodyDescriptionDefault = ``;
-export const financesExpensesUpdateBodyDescriptionMax = 1000;
+export const financesExpensesUpdateBodyDescriptionOneMax = 1000;
 
 export const financesExpensesUpdateBodyEstimatedAmountOneMin = 0;
 
@@ -549,7 +626,7 @@ export const financesExpensesUpdateBodyActualAmountTwoRegExp = new RegExp('^(?!^
 export const FinancesExpensesUpdateBody = zod.object({
   "contract": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.union([zod.string().min(1).max(financesExpensesUpdateBodyNameOneMax),zod.null()]).optional(),
-  "description": zod.string().max(financesExpensesUpdateBodyDescriptionMax).default(financesExpensesUpdateBodyDescriptionDefault),
+  "description": zod.union([zod.string().max(financesExpensesUpdateBodyDescriptionOneMax),zod.null()]).optional(),
   "estimated_amount": zod.union([zod.number().min(financesExpensesUpdateBodyEstimatedAmountOneMin),zod.string().regex(financesExpensesUpdateBodyEstimatedAmountTwoRegExp),zod.null()]).optional(),
   "actual_amount": zod.union([zod.number().min(financesExpensesUpdateBodyActualAmountOneMin),zod.string().regex(financesExpensesUpdateBodyActualAmountTwoRegExp),zod.null()]).optional()
 }).describe('Schema de entrada para atualização parcial de despesa.')
@@ -561,6 +638,7 @@ export const financesExpensesUpdateResponseCategoryNameDefault = ``;
 export const financesExpensesUpdateResponseStatusDefault = `PENDING`;
 export const financesExpensesUpdateResponseInstallmentsCountDefault = 0;
 export const financesExpensesUpdateResponsePaidInstallmentsCountDefault = 0;
+export const financesExpensesUpdateResponseOverdueInstallmentsCountDefault = 0;
 export const financesExpensesUpdateResponseTotalPaidDefault = `0.00`;
 export const financesExpensesUpdateResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesUpdateResponseTotalPendingDefault = `0.00`;
@@ -581,6 +659,10 @@ export const FinancesExpensesUpdateResponse = zod.object({
   "status": zod.string().default(financesExpensesUpdateResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesUpdateResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesUpdateResponsePaidInstallmentsCountDefault),
+  "overdue_installments_count": zod.int().default(financesExpensesUpdateResponseOverdueInstallmentsCountDefault),
+  "next_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "created_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "total_paid": zod.string().regex(financesExpensesUpdateResponseTotalPaidRegExp).default(financesExpensesUpdateResponseTotalPaidDefault),
   "total_pending": zod.string().regex(financesExpensesUpdateResponseTotalPendingRegExp).default(financesExpensesUpdateResponseTotalPendingDefault),
   "payment_progress_percent": zod.int().default(financesExpensesUpdateResponsePaymentProgressPercentDefault)
@@ -629,11 +711,12 @@ export const FinancesExpensesRenegotiateParams = zod.object({
 })
 
 export const financesExpensesRenegotiateBodyNumInstallmentsExclusiveMin = 0;
+export const financesExpensesRenegotiateBodyNumInstallmentsMax = 24;
 
 
 
 export const FinancesExpensesRenegotiateBody = zod.object({
-  "num_installments": zod.int().gt(financesExpensesRenegotiateBodyNumInstallmentsExclusiveMin),
+  "num_installments": zod.int().gt(financesExpensesRenegotiateBodyNumInstallmentsExclusiveMin).max(financesExpensesRenegotiateBodyNumInstallmentsMax),
   "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional()
 }).describe('Schema de entrada para renegociação e redistribuição de parcelas.')
 
@@ -644,6 +727,7 @@ export const financesExpensesRenegotiateResponseCategoryNameDefault = ``;
 export const financesExpensesRenegotiateResponseStatusDefault = `PENDING`;
 export const financesExpensesRenegotiateResponseInstallmentsCountDefault = 0;
 export const financesExpensesRenegotiateResponsePaidInstallmentsCountDefault = 0;
+export const financesExpensesRenegotiateResponseOverdueInstallmentsCountDefault = 0;
 export const financesExpensesRenegotiateResponseTotalPaidDefault = `0.00`;
 export const financesExpensesRenegotiateResponseTotalPaidRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesExpensesRenegotiateResponseTotalPendingDefault = `0.00`;
@@ -664,17 +748,22 @@ export const FinancesExpensesRenegotiateResponse = zod.object({
   "status": zod.string().default(financesExpensesRenegotiateResponseStatusDefault),
   "installments_count": zod.int().default(financesExpensesRenegotiateResponseInstallmentsCountDefault),
   "paid_installments_count": zod.int().default(financesExpensesRenegotiateResponsePaidInstallmentsCountDefault),
+  "overdue_installments_count": zod.int().default(financesExpensesRenegotiateResponseOverdueInstallmentsCountDefault),
+  "next_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
+  "created_at": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "total_paid": zod.string().regex(financesExpensesRenegotiateResponseTotalPaidRegExp).default(financesExpensesRenegotiateResponseTotalPaidDefault),
   "total_pending": zod.string().regex(financesExpensesRenegotiateResponseTotalPendingRegExp).default(financesExpensesRenegotiateResponseTotalPendingDefault),
   "payment_progress_percent": zod.int().default(financesExpensesRenegotiateResponsePaymentProgressPercentDefault)
 }).describe('Schema de saída para exibição de despesa (CQRS puro sem queries ORM).')
 
 /**
- * Lista parcelas com filtros opcionais por casamento, despesa,
- * status e período de vencimento.
+ * Lista parcelas com filtros opcionais por casamento, despesa, categoria,
+ * status, busca textual, ordenação e período de vencimento.
  * @summary List Installments
  */
 export const financesInstallmentsListQueryExcludePaidDefault = false;
+export const financesInstallmentsListQueryOverdueOnlyDefault = false;
 export const financesInstallmentsListQueryLimitDefault = 100;
 
 export const financesInstallmentsListQueryOffsetDefault = 0;
@@ -685,16 +774,22 @@ export const financesInstallmentsListQueryOffsetMin = 0;
 export const FinancesInstallmentsListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
   "expense_id": zod.union([zod.string(),zod.null()]).optional(),
+  "category_id": zod.union([zod.string(),zod.null()]).optional(),
   "status": zod.union([zod.string(),zod.null()]).optional(),
   "due_date_gte": zod.union([zod.iso.date(),zod.null()]).optional(),
   "due_date_lte": zod.union([zod.iso.date(),zod.null()]).optional(),
   "exclude_paid": zod.boolean().default(financesInstallmentsListQueryExcludePaidDefault),
+  "overdue_only": zod.boolean().default(financesInstallmentsListQueryOverdueOnlyDefault),
+  "search": zod.union([zod.string(),zod.null()]).optional(),
+  "ordering": zod.union([zod.string(),zod.null()]).optional(),
   "limit": zod.int().min(1).default(financesInstallmentsListQueryLimitDefault),
   "offset": zod.int().min(financesInstallmentsListQueryOffsetMin).default(financesInstallmentsListQueryOffsetDefault)
 })
 
 export const financesInstallmentsListResponseItemsItemAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesInstallmentsListResponseItemsItemIsLateDefault = false;
+export const financesInstallmentsListResponseItemsItemExpenseNameDefault = ``;
+export const financesInstallmentsListResponseItemsItemCategoryNameDefault = ``;
 
 export const FinancesInstallmentsListResponse = zod.object({
   "items": zod.array(zod.object({
@@ -707,7 +802,10 @@ export const FinancesInstallmentsListResponse = zod.object({
   "paid_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "status": zod.string(),
   "is_late": zod.boolean().default(financesInstallmentsListResponseItemsItemIsLateDefault),
-  "notes": zod.union([zod.string(),zod.null()]).optional()
+  "notes": zod.union([zod.string(),zod.null()]).optional(),
+  "expense_name": zod.string().default(financesInstallmentsListResponseItemsItemExpenseNameDefault),
+  "category_name": zod.string().default(financesInstallmentsListResponseItemsItemCategoryNameDefault),
+  "category_uuid": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de saída para exibição de parcela.')),
   "count": zod.int()
 })
@@ -722,6 +820,8 @@ export const FinancesInstallmentsReadParams = zod.object({
 
 export const financesInstallmentsReadResponseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesInstallmentsReadResponseIsLateDefault = false;
+export const financesInstallmentsReadResponseExpenseNameDefault = ``;
+export const financesInstallmentsReadResponseCategoryNameDefault = ``;
 
 export const FinancesInstallmentsReadResponse = zod.object({
   "uuid": zod.string(),
@@ -733,7 +833,10 @@ export const FinancesInstallmentsReadResponse = zod.object({
   "paid_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "status": zod.string(),
   "is_late": zod.boolean().default(financesInstallmentsReadResponseIsLateDefault),
-  "notes": zod.union([zod.string(),zod.null()]).optional()
+  "notes": zod.union([zod.string(),zod.null()]).optional(),
+  "expense_name": zod.string().default(financesInstallmentsReadResponseExpenseNameDefault),
+  "category_name": zod.string().default(financesInstallmentsReadResponseCategoryNameDefault),
+  "category_uuid": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de saída para exibição de parcela.')
 
 /**
@@ -747,6 +850,8 @@ export const FinancesInstallmentsMarkAsPaidParams = zod.object({
 
 export const financesInstallmentsMarkAsPaidResponseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesInstallmentsMarkAsPaidResponseIsLateDefault = false;
+export const financesInstallmentsMarkAsPaidResponseExpenseNameDefault = ``;
+export const financesInstallmentsMarkAsPaidResponseCategoryNameDefault = ``;
 
 export const FinancesInstallmentsMarkAsPaidResponse = zod.object({
   "uuid": zod.string(),
@@ -758,7 +863,10 @@ export const FinancesInstallmentsMarkAsPaidResponse = zod.object({
   "paid_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "status": zod.string(),
   "is_late": zod.boolean().default(financesInstallmentsMarkAsPaidResponseIsLateDefault),
-  "notes": zod.union([zod.string(),zod.null()]).optional()
+  "notes": zod.union([zod.string(),zod.null()]).optional(),
+  "expense_name": zod.string().default(financesInstallmentsMarkAsPaidResponseExpenseNameDefault),
+  "category_name": zod.string().default(financesInstallmentsMarkAsPaidResponseCategoryNameDefault),
+  "category_uuid": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de saída para exibição de parcela.')
 
 /**
@@ -771,6 +879,8 @@ export const FinancesInstallmentsUnmarkAsPaidParams = zod.object({
 
 export const financesInstallmentsUnmarkAsPaidResponseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesInstallmentsUnmarkAsPaidResponseIsLateDefault = false;
+export const financesInstallmentsUnmarkAsPaidResponseExpenseNameDefault = ``;
+export const financesInstallmentsUnmarkAsPaidResponseCategoryNameDefault = ``;
 
 export const FinancesInstallmentsUnmarkAsPaidResponse = zod.object({
   "uuid": zod.string(),
@@ -782,7 +892,10 @@ export const FinancesInstallmentsUnmarkAsPaidResponse = zod.object({
   "paid_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "status": zod.string(),
   "is_late": zod.boolean().default(financesInstallmentsUnmarkAsPaidResponseIsLateDefault),
-  "notes": zod.union([zod.string(),zod.null()]).optional()
+  "notes": zod.union([zod.string(),zod.null()]).optional(),
+  "expense_name": zod.string().default(financesInstallmentsUnmarkAsPaidResponseExpenseNameDefault),
+  "category_name": zod.string().default(financesInstallmentsUnmarkAsPaidResponseCategoryNameDefault),
+  "category_uuid": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de saída para exibição de parcela.')
 
 /**
@@ -806,6 +919,8 @@ export const FinancesInstallmentsAdjustBody = zod.object({
 
 export const financesInstallmentsAdjustResponseAmountRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const financesInstallmentsAdjustResponseIsLateDefault = false;
+export const financesInstallmentsAdjustResponseExpenseNameDefault = ``;
+export const financesInstallmentsAdjustResponseCategoryNameDefault = ``;
 
 export const FinancesInstallmentsAdjustResponse = zod.object({
   "uuid": zod.string(),
@@ -817,6 +932,9 @@ export const FinancesInstallmentsAdjustResponse = zod.object({
   "paid_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "status": zod.string(),
   "is_late": zod.boolean().default(financesInstallmentsAdjustResponseIsLateDefault),
-  "notes": zod.union([zod.string(),zod.null()]).optional()
+  "notes": zod.union([zod.string(),zod.null()]).optional(),
+  "expense_name": zod.string().default(financesInstallmentsAdjustResponseExpenseNameDefault),
+  "category_name": zod.string().default(financesInstallmentsAdjustResponseCategoryNameDefault),
+  "category_uuid": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de saída para exibição de parcela.')
 
