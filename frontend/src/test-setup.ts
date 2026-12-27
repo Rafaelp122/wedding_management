@@ -211,20 +211,31 @@ vi.mock("@/components/ui/dropdown-menu", () => {
         [setOpen]
       );
 
+      const { onClick: triggerPropOnClick, ...restProps } = props as {
+        onClick?: (e: React.MouseEvent) => void;
+      };
+
       if (asChild && React.isValidElement(children)) {
         const childElement = children as React.ReactElement<{ onClick?: (e: React.MouseEvent) => void }>;
         return React.cloneElement(childElement, {
+          ...restProps,
           onClick: (e: React.MouseEvent) => {
+            triggerPropOnClick?.(e);
             if (childElement.props.onClick) childElement.props.onClick(e);
             handleClick(e);
           },
-          ...props,
         });
       }
 
       return React.createElement(
         "button",
-        { onClick: handleClick, ...props },
+        {
+          ...restProps,
+          onClick: (e: React.MouseEvent) => {
+            triggerPropOnClick?.(e);
+            handleClick(e);
+          },
+        },
         children
       );
     },
