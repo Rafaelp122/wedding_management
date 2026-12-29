@@ -257,7 +257,7 @@ nav:
           - Validação de Pull Requests (CI): reference/ci-cd/ci-pr-validation-spec.md
           - Deploy Contínuo (CD): reference/ci-cd/cd-deploy-spec.md
           - Pipelines do Terraform: reference/ci-cd/terraform-pipelines-spec.md
-          - Revisão Automatizada de Código: reference/ci-cd/ai-code-review-spec.md
+          - Assistente Interativo (OpenCode): reference/ci-cd/ai-code-review-spec.md
       - Padrões Técnicos & Guard-Rails:
           - Padrões de Documentação: reference/architecture-standards/documentation-standards.md
           - Padrão Query Selectors: reference/architecture-standards/query-selectors-spec.md
