@@ -96,9 +96,10 @@ export const financesSummaryRead = (
 
 
 export const getFinancesSummaryReadQueryKey = (params?: FinancesSummaryReadParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/summary/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesSummaryRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -117,13 +118,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesSummaryRead>>, TError> }
 }
 
 export type FinancesSummaryReadQueryResult = NonNullable<Awaited<ReturnType<typeof financesSummaryRead>>>
 export type FinancesSummaryReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.
+ * @summary Get Finances Summary
+ */
 export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
  params: undefined |  FinancesSummaryReadParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -133,7 +138,11 @@ export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof finance
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesSummaryRead>>, TError> }
+/**
+ * Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.
+ * @summary Get Finances Summary
+ */
 export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
  params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -143,23 +152,27 @@ export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof finance
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
- params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesSummaryRead>>, TError> }
 /**
+ * Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.
  * @summary Get Finances Summary
  */
-
 export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
  params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesSummaryRead>>, TError> }
+/**
+ * Retorna KPIs financeiros consolidados do casamento informado ou do tenant ativo.
+ * @summary Get Finances Summary
+ */
+export function useFinancesSummaryRead<TData = Awaited<ReturnType<typeof financesSummaryRead>>, TError = ErrorType<ErrorResponse>>(
+ params?: FinancesSummaryReadParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesSummaryRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesSummaryRead>>, TError> } {
 
   const queryOptions = getFinancesSummaryReadQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesSummaryRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -190,9 +203,10 @@ export const financesBudgetsList = (
 
 
 export const getFinancesBudgetsListQueryKey = (params?: FinancesBudgetsListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/budgets/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesBudgetsList>>, ErrorType<unknown>>;
     }
 
 
@@ -211,13 +225,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsList>>, TError> }
 }
 
 export type FinancesBudgetsListQueryResult = NonNullable<Awaited<ReturnType<typeof financesBudgetsList>>>
 export type FinancesBudgetsListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista as estatísticas de orçamento geral de todos os casamentos.
+ * @summary List Budgets
+ */
 export function useFinancesBudgetsList<TData = Awaited<ReturnType<typeof financesBudgetsList>>, TError = ErrorType<unknown>>(
  params: undefined |  FinancesBudgetsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -227,7 +245,11 @@ export function useFinancesBudgetsList<TData = Awaited<ReturnType<typeof finance
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsList>>, TError> }
+/**
+ * Lista as estatísticas de orçamento geral de todos os casamentos.
+ * @summary List Budgets
+ */
 export function useFinancesBudgetsList<TData = Awaited<ReturnType<typeof financesBudgetsList>>, TError = ErrorType<unknown>>(
  params?: FinancesBudgetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -237,23 +259,27 @@ export function useFinancesBudgetsList<TData = Awaited<ReturnType<typeof finance
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesBudgetsList<TData = Awaited<ReturnType<typeof financesBudgetsList>>, TError = ErrorType<unknown>>(
- params?: FinancesBudgetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsList>>, TError> }
 /**
+ * Lista as estatísticas de orçamento geral de todos os casamentos.
  * @summary List Budgets
  */
-
 export function useFinancesBudgetsList<TData = Awaited<ReturnType<typeof financesBudgetsList>>, TError = ErrorType<unknown>>(
  params?: FinancesBudgetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsList>>, TError> }
+/**
+ * Lista as estatísticas de orçamento geral de todos os casamentos.
+ * @summary List Budgets
+ */
+export function useFinancesBudgetsList<TData = Awaited<ReturnType<typeof financesBudgetsList>>, TError = ErrorType<unknown>>(
+ params?: FinancesBudgetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsList>>, TError> } {
 
   const queryOptions = getFinancesBudgetsListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -284,11 +310,13 @@ export const financesBudgetsCreate = (
 
 
 
-export const getFinancesBudgetsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsCreate>>, TError,{data: BudgetIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsCreate>>, TError,{data: BudgetIn}, TContext> => {
+export const getFinancesBudgetsCreateMutationKey = () => ['financesBudgetsCreate'] as const;
 
-const mutationKey = ['financesBudgetsCreate'];
+export const getFinancesBudgetsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsCreate>>, TError,FinancesBudgetsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsCreate>>, TError,FinancesBudgetsCreateMutationVariables, TContext> => {
+
+const mutationKey = getFinancesBudgetsCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -298,7 +326,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesBudgetsCreate>>, {data: BudgetIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesBudgetsCreate>>, FinancesBudgetsCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  financesBudgetsCreate(data,requestOptions)
@@ -314,16 +342,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesBudgetsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof financesBudgetsCreate>>>
     export type FinancesBudgetsCreateMutationBody = BudgetIn
     export type FinancesBudgetsCreateMutationError = ErrorType<ErrorResponse>
+    export type FinancesBudgetsCreateMutationVariables = {data: BudgetIn}
 
     /**
+ * Cria um novo orçamento mestre para um casamento.
  * @summary Create Budget
  */
 export const useFinancesBudgetsCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsCreate>>, TError,{data: BudgetIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsCreate>>, TError,FinancesBudgetsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesBudgetsCreate>>,
         TError,
-        {data: BudgetIn},
+        FinancesBudgetsCreateMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesBudgetsCreateMutationOptions(options), queryClient);
@@ -348,9 +378,10 @@ export const financesBudgetsRead = (
 
 
 export const getFinancesBudgetsReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/budgets/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesBudgetsRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -369,13 +400,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsRead>>, TError> }
 }
 
 export type FinancesBudgetsReadQueryResult = NonNullable<Awaited<ReturnType<typeof financesBudgetsRead>>>
 export type FinancesBudgetsReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna os totais e os saldos remanescentes autorizados de um projeto macro.
+ * @summary Get Budget
+ */
 export function useFinancesBudgetsRead<TData = Awaited<ReturnType<typeof financesBudgetsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -385,7 +420,11 @@ export function useFinancesBudgetsRead<TData = Awaited<ReturnType<typeof finance
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsRead>>, TError> }
+/**
+ * Retorna os totais e os saldos remanescentes autorizados de um projeto macro.
+ * @summary Get Budget
+ */
 export function useFinancesBudgetsRead<TData = Awaited<ReturnType<typeof financesBudgetsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -395,23 +434,27 @@ export function useFinancesBudgetsRead<TData = Awaited<ReturnType<typeof finance
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesBudgetsRead<TData = Awaited<ReturnType<typeof financesBudgetsRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsRead>>, TError> }
 /**
+ * Retorna os totais e os saldos remanescentes autorizados de um projeto macro.
  * @summary Get Budget
  */
-
 export function useFinancesBudgetsRead<TData = Awaited<ReturnType<typeof financesBudgetsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsRead>>, TError> }
+/**
+ * Retorna os totais e os saldos remanescentes autorizados de um projeto macro.
+ * @summary Get Budget
+ */
+export function useFinancesBudgetsRead<TData = Awaited<ReturnType<typeof financesBudgetsRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsRead>>, TError> } {
 
   const queryOptions = getFinancesBudgetsReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -444,11 +487,13 @@ export const financesBudgetsUpdate = (
 
 
 
-export const getFinancesBudgetsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsUpdate>>, TError,{uuid: string;data: BudgetPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsUpdate>>, TError,{uuid: string;data: BudgetPatchIn}, TContext> => {
+export const getFinancesBudgetsUpdateMutationKey = () => ['financesBudgetsUpdate'] as const;
 
-const mutationKey = ['financesBudgetsUpdate'];
+export const getFinancesBudgetsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsUpdate>>, TError,FinancesBudgetsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsUpdate>>, TError,FinancesBudgetsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getFinancesBudgetsUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -458,7 +503,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesBudgetsUpdate>>, {uuid: string;data: BudgetPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesBudgetsUpdate>>, FinancesBudgetsUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  financesBudgetsUpdate(uuid,data,requestOptions)
@@ -474,16 +519,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesBudgetsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof financesBudgetsUpdate>>>
     export type FinancesBudgetsUpdateMutationBody = BudgetPatchIn
     export type FinancesBudgetsUpdateMutationError = ErrorType<ErrorResponse>
+    export type FinancesBudgetsUpdateMutationVariables = {uuid: string;data: BudgetPatchIn}
 
     /**
+ * Atualiza métricas mestres de gasto e painéis globais.
+ * Contorna referências numéricas totais.
  * @summary Update Budget
  */
 export const useFinancesBudgetsUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsUpdate>>, TError,{uuid: string;data: BudgetPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesBudgetsUpdate>>, TError,FinancesBudgetsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesBudgetsUpdate>>,
         TError,
-        {uuid: string;data: BudgetPatchIn},
+        FinancesBudgetsUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesBudgetsUpdateMutationOptions(options), queryClient);
@@ -508,9 +556,10 @@ export const financesBudgetsForWedding = (
 
 
 export const getFinancesBudgetsForWeddingQueryKey = (weddingUuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/budgets/for-wedding/${weddingUuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesBudgetsForWedding>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -529,13 +578,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: weddingUuid !== null && weddingUuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: weddingUuid !== null && weddingUuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError> }
 }
 
 export type FinancesBudgetsForWeddingQueryResult = NonNullable<Awaited<ReturnType<typeof financesBudgetsForWedding>>>
 export type FinancesBudgetsForWeddingQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.
+ * @summary Get Budget For Wedding
+ */
 export function useFinancesBudgetsForWedding<TData = Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError = ErrorType<ErrorResponse>>(
  weddingUuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -545,7 +598,11 @@ export function useFinancesBudgetsForWedding<TData = Awaited<ReturnType<typeof f
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError> }
+/**
+ * Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.
+ * @summary Get Budget For Wedding
+ */
 export function useFinancesBudgetsForWedding<TData = Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError = ErrorType<ErrorResponse>>(
  weddingUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -555,23 +612,27 @@ export function useFinancesBudgetsForWedding<TData = Awaited<ReturnType<typeof f
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesBudgetsForWedding<TData = Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError = ErrorType<ErrorResponse>>(
- weddingUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError> }
 /**
+ * Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.
  * @summary Get Budget For Wedding
  */
-
 export function useFinancesBudgetsForWedding<TData = Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError = ErrorType<ErrorResponse>>(
  weddingUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError> }
+/**
+ * Retorna o orçamento de um casamento específico (lazy-create) com métricas BR-F06.
+ * @summary Get Budget For Wedding
+ */
+export function useFinancesBudgetsForWedding<TData = Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError = ErrorType<ErrorResponse>>(
+ weddingUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError> } {
 
   const queryOptions = getFinancesBudgetsForWeddingQueryOptions(weddingUuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesBudgetsForWedding>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -602,9 +663,10 @@ export const financesCategoriesList = (
 
 
 export const getFinancesCategoriesListQueryKey = (params?: FinancesCategoriesListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/categories/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesCategoriesList>>, ErrorType<unknown>>;
     }
 
 
@@ -623,13 +685,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesList>>, TError> }
 }
 
 export type FinancesCategoriesListQueryResult = NonNullable<Awaited<ReturnType<typeof financesCategoriesList>>>
 export type FinancesCategoriesListQueryError = ErrorType<unknown>
 
 
+/**
+ * Exibe todos os módulos separadores de custos, como Buffet e Cerimonial.
+ * @summary List Categories
+ */
 export function useFinancesCategoriesList<TData = Awaited<ReturnType<typeof financesCategoriesList>>, TError = ErrorType<unknown>>(
  params: undefined |  FinancesCategoriesListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -639,7 +705,11 @@ export function useFinancesCategoriesList<TData = Awaited<ReturnType<typeof fina
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesList>>, TError> }
+/**
+ * Exibe todos os módulos separadores de custos, como Buffet e Cerimonial.
+ * @summary List Categories
+ */
 export function useFinancesCategoriesList<TData = Awaited<ReturnType<typeof financesCategoriesList>>, TError = ErrorType<unknown>>(
  params?: FinancesCategoriesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -649,23 +719,27 @@ export function useFinancesCategoriesList<TData = Awaited<ReturnType<typeof fina
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesCategoriesList<TData = Awaited<ReturnType<typeof financesCategoriesList>>, TError = ErrorType<unknown>>(
- params?: FinancesCategoriesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesList>>, TError> }
 /**
+ * Exibe todos os módulos separadores de custos, como Buffet e Cerimonial.
  * @summary List Categories
  */
-
 export function useFinancesCategoriesList<TData = Awaited<ReturnType<typeof financesCategoriesList>>, TError = ErrorType<unknown>>(
  params?: FinancesCategoriesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesList>>, TError> }
+/**
+ * Exibe todos os módulos separadores de custos, como Buffet e Cerimonial.
+ * @summary List Categories
+ */
+export function useFinancesCategoriesList<TData = Awaited<ReturnType<typeof financesCategoriesList>>, TError = ErrorType<unknown>>(
+ params?: FinancesCategoriesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesList>>, TError> } {
 
   const queryOptions = getFinancesCategoriesListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -697,11 +771,13 @@ export const financesCategoriesCreate = (
 
 
 
-export const getFinancesCategoriesCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesCreate>>, TError,{data: BudgetCategoryIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesCreate>>, TError,{data: BudgetCategoryIn}, TContext> => {
+export const getFinancesCategoriesCreateMutationKey = () => ['financesCategoriesCreate'] as const;
 
-const mutationKey = ['financesCategoriesCreate'];
+export const getFinancesCategoriesCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesCreate>>, TError,FinancesCategoriesCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesCreate>>, TError,FinancesCategoriesCreateMutationVariables, TContext> => {
+
+const mutationKey = getFinancesCategoriesCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -711,7 +787,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesCategoriesCreate>>, {data: BudgetCategoryIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesCategoriesCreate>>, FinancesCategoriesCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  financesCategoriesCreate(data,requestOptions)
@@ -727,16 +803,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesCategoriesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof financesCategoriesCreate>>>
     export type FinancesCategoriesCreateMutationBody = BudgetCategoryIn
     export type FinancesCategoriesCreateMutationError = ErrorType<ErrorResponse>
+    export type FinancesCategoriesCreateMutationVariables = {data: BudgetCategoryIn}
 
     /**
+ * Abre mais um bloco de centro de custo em conta específica da festa.
+ * Associa devidamente ao orçamento atrelado em tela.
  * @summary Create Category
  */
 export const useFinancesCategoriesCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesCreate>>, TError,{data: BudgetCategoryIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesCreate>>, TError,FinancesCategoriesCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesCategoriesCreate>>,
         TError,
-        {data: BudgetCategoryIn},
+        FinancesCategoriesCreateMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesCategoriesCreateMutationOptions(options), queryClient);
@@ -762,9 +841,10 @@ export const financesCategoriesRead = (
 
 
 export const getFinancesCategoriesReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/categories/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesCategoriesRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -783,13 +863,18 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesRead>>, TError> }
 }
 
 export type FinancesCategoriesReadQueryResult = NonNullable<Awaited<ReturnType<typeof financesCategoriesRead>>>
 export type FinancesCategoriesReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Acessa os detalhamentos da categoria isolada de forma simples e visual.
+ * Garante a segurança contábil sem vazar detalhes restritos a terceiros.
+ * @summary Get Category
+ */
 export function useFinancesCategoriesRead<TData = Awaited<ReturnType<typeof financesCategoriesRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -799,7 +884,12 @@ export function useFinancesCategoriesRead<TData = Awaited<ReturnType<typeof fina
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesRead>>, TError> }
+/**
+ * Acessa os detalhamentos da categoria isolada de forma simples e visual.
+ * Garante a segurança contábil sem vazar detalhes restritos a terceiros.
+ * @summary Get Category
+ */
 export function useFinancesCategoriesRead<TData = Awaited<ReturnType<typeof financesCategoriesRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -809,23 +899,29 @@ export function useFinancesCategoriesRead<TData = Awaited<ReturnType<typeof fina
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesCategoriesRead<TData = Awaited<ReturnType<typeof financesCategoriesRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesRead>>, TError> }
 /**
+ * Acessa os detalhamentos da categoria isolada de forma simples e visual.
+ * Garante a segurança contábil sem vazar detalhes restritos a terceiros.
  * @summary Get Category
  */
-
 export function useFinancesCategoriesRead<TData = Awaited<ReturnType<typeof financesCategoriesRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesRead>>, TError> }
+/**
+ * Acessa os detalhamentos da categoria isolada de forma simples e visual.
+ * Garante a segurança contábil sem vazar detalhes restritos a terceiros.
+ * @summary Get Category
+ */
+export function useFinancesCategoriesRead<TData = Awaited<ReturnType<typeof financesCategoriesRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesCategoriesRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesRead>>, TError> } {
 
   const queryOptions = getFinancesCategoriesReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesCategoriesRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -858,11 +954,13 @@ export const financesCategoriesUpdate = (
 
 
 
-export const getFinancesCategoriesUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesUpdate>>, TError,{uuid: string;data: BudgetCategoryPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesUpdate>>, TError,{uuid: string;data: BudgetCategoryPatchIn}, TContext> => {
+export const getFinancesCategoriesUpdateMutationKey = () => ['financesCategoriesUpdate'] as const;
 
-const mutationKey = ['financesCategoriesUpdate'];
+export const getFinancesCategoriesUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesUpdate>>, TError,FinancesCategoriesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesUpdate>>, TError,FinancesCategoriesUpdateMutationVariables, TContext> => {
+
+const mutationKey = getFinancesCategoriesUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -872,7 +970,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesCategoriesUpdate>>, {uuid: string;data: BudgetCategoryPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesCategoriesUpdate>>, FinancesCategoriesUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  financesCategoriesUpdate(uuid,data,requestOptions)
@@ -888,16 +986,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesCategoriesUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof financesCategoriesUpdate>>>
     export type FinancesCategoriesUpdateMutationBody = BudgetCategoryPatchIn
     export type FinancesCategoriesUpdateMutationError = ErrorType<ErrorResponse>
+    export type FinancesCategoriesUpdateMutationVariables = {uuid: string;data: BudgetCategoryPatchIn}
 
     /**
+ * Corrige o título, ou altera o valor dos gastos planejados.
+ * Evita sobrescrições acidentais errôneas em outras rotas.
  * @summary Update Category
  */
 export const useFinancesCategoriesUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesUpdate>>, TError,{uuid: string;data: BudgetCategoryPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesUpdate>>, TError,FinancesCategoriesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesCategoriesUpdate>>,
         TError,
-        {uuid: string;data: BudgetCategoryPatchIn},
+        FinancesCategoriesUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesCategoriesUpdateMutationOptions(options), queryClient);
@@ -922,11 +1023,13 @@ export const financesCategoriesDelete = (
 
 
 
-export const getFinancesCategoriesDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesDelete>>, TError,{uuid: string}, TContext> => {
+export const getFinancesCategoriesDeleteMutationKey = () => ['financesCategoriesDelete'] as const;
 
-const mutationKey = ['financesCategoriesDelete'];
+export const getFinancesCategoriesDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesDelete>>, TError,FinancesCategoriesDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesDelete>>, TError,FinancesCategoriesDeleteMutationVariables, TContext> => {
+
+const mutationKey = getFinancesCategoriesDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -936,7 +1039,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesCategoriesDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesCategoriesDelete>>, FinancesCategoriesDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  financesCategoriesDelete(uuid,requestOptions)
@@ -952,16 +1055,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesCategoriesDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof financesCategoriesDelete>>>
 
     export type FinancesCategoriesDeleteMutationError = ErrorType<ErrorResponse>
+    export type FinancesCategoriesDeleteMutationVariables = {uuid: string}
 
     /**
+ * Fecha um agrupamento no orçamento permanentemente.
+ * Exclui anotações de faturas de modo destrutivo para balanceamento.
  * @summary Delete Category
  */
 export const useFinancesCategoriesDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesCategoriesDelete>>, TError,FinancesCategoriesDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesCategoriesDelete>>,
         TError,
-        {uuid: string},
+        FinancesCategoriesDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesCategoriesDeleteMutationOptions(options), queryClient);
@@ -987,9 +1093,10 @@ export const financesExpensesList = (
 
 
 export const getFinancesExpensesListQueryKey = (params?: FinancesExpensesListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/expenses/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesExpensesList>>, ErrorType<unknown>>;
     }
 
 
@@ -1008,13 +1115,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesExpensesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesExpensesList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesList>>, TError> }
 }
 
 export type FinancesExpensesListQueryResult = NonNullable<Awaited<ReturnType<typeof financesExpensesList>>>
 export type FinancesExpensesListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista todas as compras e despachos que saíram dos painéis orçamentários.
+ * @summary List Expenses
+ */
 export function useFinancesExpensesList<TData = Awaited<ReturnType<typeof financesExpensesList>>, TError = ErrorType<unknown>>(
  params: undefined |  FinancesExpensesListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1024,7 +1135,11 @@ export function useFinancesExpensesList<TData = Awaited<ReturnType<typeof financ
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesList>>, TError> }
+/**
+ * Lista todas as compras e despachos que saíram dos painéis orçamentários.
+ * @summary List Expenses
+ */
 export function useFinancesExpensesList<TData = Awaited<ReturnType<typeof financesExpensesList>>, TError = ErrorType<unknown>>(
  params?: FinancesExpensesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1034,23 +1149,27 @@ export function useFinancesExpensesList<TData = Awaited<ReturnType<typeof financ
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesExpensesList<TData = Awaited<ReturnType<typeof financesExpensesList>>, TError = ErrorType<unknown>>(
- params?: FinancesExpensesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesList>>, TError> }
 /**
+ * Lista todas as compras e despachos que saíram dos painéis orçamentários.
  * @summary List Expenses
  */
-
 export function useFinancesExpensesList<TData = Awaited<ReturnType<typeof financesExpensesList>>, TError = ErrorType<unknown>>(
  params?: FinancesExpensesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesList>>, TError> }
+/**
+ * Lista todas as compras e despachos que saíram dos painéis orçamentários.
+ * @summary List Expenses
+ */
+export function useFinancesExpensesList<TData = Awaited<ReturnType<typeof financesExpensesList>>, TError = ErrorType<unknown>>(
+ params?: FinancesExpensesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesList>>, TError> } {
 
   const queryOptions = getFinancesExpensesListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1082,11 +1201,13 @@ export const financesExpensesCreate = (
 
 
 
-export const getFinancesExpensesCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesCreate>>, TError,{data: ExpenseIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesCreate>>, TError,{data: ExpenseIn}, TContext> => {
+export const getFinancesExpensesCreateMutationKey = () => ['financesExpensesCreate'] as const;
 
-const mutationKey = ['financesExpensesCreate'];
+export const getFinancesExpensesCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesCreate>>, TError,FinancesExpensesCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesCreate>>, TError,FinancesExpensesCreateMutationVariables, TContext> => {
+
+const mutationKey = getFinancesExpensesCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1096,7 +1217,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesCreate>>, {data: ExpenseIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesCreate>>, FinancesExpensesCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  financesExpensesCreate(data,requestOptions)
@@ -1112,16 +1233,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesExpensesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof financesExpensesCreate>>>
     export type FinancesExpensesCreateMutationBody = ExpenseIn
     export type FinancesExpensesCreateMutationError = ErrorType<ErrorResponse>
+    export type FinancesExpensesCreateMutationVariables = {data: ExpenseIn}
 
     /**
+ * Aprova lançamento final nos tetos das divisões e categorias.
+ * Consome o limite orçamentário previsto inicial geral da categoria.
  * @summary Create Expense
  */
 export const useFinancesExpensesCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesCreate>>, TError,{data: ExpenseIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesCreate>>, TError,FinancesExpensesCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesExpensesCreate>>,
         TError,
-        {data: ExpenseIn},
+        FinancesExpensesCreateMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesExpensesCreateMutationOptions(options), queryClient);
@@ -1147,9 +1271,10 @@ export const financesExpensesContractsLookup = (
 
 
 export const getFinancesExpensesContractsLookupQueryKey = (params?: FinancesExpensesContractsLookupParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/expenses/contracts-lookup/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesExpensesContractsLookup>>, ErrorType<unknown>>;
     }
 
 
@@ -1168,13 +1293,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError> }
 }
 
 export type FinancesExpensesContractsLookupQueryResult = NonNullable<Awaited<ReturnType<typeof financesExpensesContractsLookup>>>
 export type FinancesExpensesContractsLookupQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista contratos vinculados a um casamento para associação em despesas.
+ * @summary List Contracts Lookup
+ */
 export function useFinancesExpensesContractsLookup<TData = Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError = ErrorType<unknown>>(
  params: FinancesExpensesContractsLookupParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1184,7 +1313,11 @@ export function useFinancesExpensesContractsLookup<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError> }
+/**
+ * Lista contratos vinculados a um casamento para associação em despesas.
+ * @summary List Contracts Lookup
+ */
 export function useFinancesExpensesContractsLookup<TData = Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError = ErrorType<unknown>>(
  params: FinancesExpensesContractsLookupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1194,23 +1327,27 @@ export function useFinancesExpensesContractsLookup<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesExpensesContractsLookup<TData = Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError = ErrorType<unknown>>(
- params: FinancesExpensesContractsLookupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError> }
 /**
+ * Lista contratos vinculados a um casamento para associação em despesas.
  * @summary List Contracts Lookup
  */
-
 export function useFinancesExpensesContractsLookup<TData = Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError = ErrorType<unknown>>(
  params: FinancesExpensesContractsLookupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError> }
+/**
+ * Lista contratos vinculados a um casamento para associação em despesas.
+ * @summary List Contracts Lookup
+ */
+export function useFinancesExpensesContractsLookup<TData = Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError = ErrorType<unknown>>(
+ params: FinancesExpensesContractsLookupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError> } {
 
   const queryOptions = getFinancesExpensesContractsLookupQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesContractsLookup>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1240,9 +1377,10 @@ export const financesExpensesRead = (
 
 
 export const getFinancesExpensesReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/expenses/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesExpensesRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -1261,13 +1399,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesExpensesRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesExpensesRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesRead>>, TError> }
 }
 
 export type FinancesExpensesReadQueryResult = NonNullable<Awaited<ReturnType<typeof financesExpensesRead>>>
 export type FinancesExpensesReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna recibo unitário simplificado nominal registrado no controle base.
+ * @summary Get Expense
+ */
 export function useFinancesExpensesRead<TData = Awaited<ReturnType<typeof financesExpensesRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1277,7 +1419,11 @@ export function useFinancesExpensesRead<TData = Awaited<ReturnType<typeof financ
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesRead>>, TError> }
+/**
+ * Retorna recibo unitário simplificado nominal registrado no controle base.
+ * @summary Get Expense
+ */
 export function useFinancesExpensesRead<TData = Awaited<ReturnType<typeof financesExpensesRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1287,23 +1433,27 @@ export function useFinancesExpensesRead<TData = Awaited<ReturnType<typeof financ
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesExpensesRead<TData = Awaited<ReturnType<typeof financesExpensesRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesRead>>, TError> }
 /**
+ * Retorna recibo unitário simplificado nominal registrado no controle base.
  * @summary Get Expense
  */
-
 export function useFinancesExpensesRead<TData = Awaited<ReturnType<typeof financesExpensesRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesRead>>, TError> }
+/**
+ * Retorna recibo unitário simplificado nominal registrado no controle base.
+ * @summary Get Expense
+ */
+export function useFinancesExpensesRead<TData = Awaited<ReturnType<typeof financesExpensesRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesExpensesRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesRead>>, TError> } {
 
   const queryOptions = getFinancesExpensesReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesExpensesRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1335,11 +1485,13 @@ export const financesExpensesUpdate = (
 
 
 
-export const getFinancesExpensesUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesUpdate>>, TError,{uuid: string;data: ExpensePatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesUpdate>>, TError,{uuid: string;data: ExpensePatchIn}, TContext> => {
+export const getFinancesExpensesUpdateMutationKey = () => ['financesExpensesUpdate'] as const;
 
-const mutationKey = ['financesExpensesUpdate'];
+export const getFinancesExpensesUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesUpdate>>, TError,FinancesExpensesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesUpdate>>, TError,FinancesExpensesUpdateMutationVariables, TContext> => {
+
+const mutationKey = getFinancesExpensesUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1349,7 +1501,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesUpdate>>, {uuid: string;data: ExpensePatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesUpdate>>, FinancesExpensesUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  financesExpensesUpdate(uuid,data,requestOptions)
@@ -1365,16 +1517,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesExpensesUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof financesExpensesUpdate>>>
     export type FinancesExpensesUpdateMutationBody = ExpensePatchIn
     export type FinancesExpensesUpdateMutationError = ErrorType<ErrorResponse>
+    export type FinancesExpensesUpdateMutationVariables = {uuid: string;data: ExpensePatchIn}
 
     /**
+ * Ajuste na conta para valores fracionários sem afetar o fluxo contábil.
  * @summary Update Expense
  */
 export const useFinancesExpensesUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesUpdate>>, TError,{uuid: string;data: ExpensePatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesUpdate>>, TError,FinancesExpensesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesExpensesUpdate>>,
         TError,
-        {uuid: string;data: ExpensePatchIn},
+        FinancesExpensesUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesExpensesUpdateMutationOptions(options), queryClient);
@@ -1398,11 +1552,13 @@ export const financesExpensesDelete = (
 
 
 
-export const getFinancesExpensesDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesDelete>>, TError,{uuid: string}, TContext> => {
+export const getFinancesExpensesDeleteMutationKey = () => ['financesExpensesDelete'] as const;
 
-const mutationKey = ['financesExpensesDelete'];
+export const getFinancesExpensesDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesDelete>>, TError,FinancesExpensesDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesDelete>>, TError,FinancesExpensesDeleteMutationVariables, TContext> => {
+
+const mutationKey = getFinancesExpensesDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1412,7 +1568,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesDelete>>, FinancesExpensesDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  financesExpensesDelete(uuid,requestOptions)
@@ -1428,16 +1584,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesExpensesDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof financesExpensesDelete>>>
 
     export type FinancesExpensesDeleteMutationError = ErrorType<ErrorResponse>
+    export type FinancesExpensesDeleteMutationVariables = {uuid: string}
 
     /**
+ * Deleta uma compra revertendo seu efeito, estornando em painel os gastos.
  * @summary Delete Expense
  */
 export const useFinancesExpensesDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesDelete>>, TError,FinancesExpensesDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesExpensesDelete>>,
         TError,
-        {uuid: string},
+        FinancesExpensesDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesExpensesDeleteMutationOptions(options), queryClient);
@@ -1462,11 +1620,13 @@ export const financesExpensesFromDocument = (
 
 
 
-export const getFinancesExpensesFromDocumentMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesFromDocument>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesFromDocument>>, TError,{uuid: string}, TContext> => {
+export const getFinancesExpensesFromDocumentMutationKey = () => ['financesExpensesFromDocument'] as const;
 
-const mutationKey = ['financesExpensesFromDocument'];
+export const getFinancesExpensesFromDocumentMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesFromDocument>>, TError,FinancesExpensesFromDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesFromDocument>>, TError,FinancesExpensesFromDocumentMutationVariables, TContext> => {
+
+const mutationKey = getFinancesExpensesFromDocumentMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1476,7 +1636,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesFromDocument>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesFromDocument>>, FinancesExpensesFromDocumentMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  financesExpensesFromDocument(uuid,requestOptions)
@@ -1492,16 +1652,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesExpensesFromDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof financesExpensesFromDocument>>>
 
     export type FinancesExpensesFromDocumentMutationError = ErrorType<ErrorResponse>
+    export type FinancesExpensesFromDocumentMutationVariables = {uuid: string}
 
     /**
+ * Retorna sugestão de payload para criar despesa a partir de um contrato.
+ * Pré-preenche valores, descrição e fornecedor do documento de referência.
  * @summary From Document
  */
 export const useFinancesExpensesFromDocument = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesFromDocument>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesFromDocument>>, TError,FinancesExpensesFromDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesExpensesFromDocument>>,
         TError,
-        {uuid: string},
+        FinancesExpensesFromDocumentMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesExpensesFromDocumentMutationOptions(options), queryClient);
@@ -1529,11 +1692,13 @@ export const financesExpensesRenegotiate = (
 
 
 
-export const getFinancesExpensesRenegotiateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, TError,{uuid: string;data: ExpenseRenegotiateIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, TError,{uuid: string;data: ExpenseRenegotiateIn}, TContext> => {
+export const getFinancesExpensesRenegotiateMutationKey = () => ['financesExpensesRenegotiate'] as const;
 
-const mutationKey = ['financesExpensesRenegotiate'];
+export const getFinancesExpensesRenegotiateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, TError,FinancesExpensesRenegotiateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, TError,FinancesExpensesRenegotiateMutationVariables, TContext> => {
+
+const mutationKey = getFinancesExpensesRenegotiateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1543,7 +1708,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, {uuid: string;data: ExpenseRenegotiateIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, FinancesExpensesRenegotiateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  financesExpensesRenegotiate(uuid,data,requestOptions)
@@ -1559,16 +1724,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesExpensesRenegotiateMutationResult = NonNullable<Awaited<ReturnType<typeof financesExpensesRenegotiate>>>
     export type FinancesExpensesRenegotiateMutationBody = ExpenseRenegotiateIn
     export type FinancesExpensesRenegotiateMutationError = ErrorType<ErrorResponse>
+    export type FinancesExpensesRenegotiateMutationVariables = {uuid: string;data: ExpenseRenegotiateIn}
 
     /**
+ * Renegocia e redistribui as parcelas de uma despesa.
+ * Bloqueia a operação se houver parcelas já marcadas como pagas (BR-F04).
  * @summary Renegotiate Expense
  */
 export const useFinancesExpensesRenegotiate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, TError,{uuid: string;data: ExpenseRenegotiateIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesExpensesRenegotiate>>, TError,FinancesExpensesRenegotiateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesExpensesRenegotiate>>,
         TError,
-        {uuid: string;data: ExpenseRenegotiateIn},
+        FinancesExpensesRenegotiateMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesExpensesRenegotiateMutationOptions(options), queryClient);
@@ -1595,9 +1763,10 @@ export const financesInstallmentsList = (
 
 
 export const getFinancesInstallmentsListQueryKey = (params?: FinancesInstallmentsListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/installments/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesInstallmentsList>>, ErrorType<unknown>>;
     }
 
 
@@ -1616,13 +1785,18 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsList>>, TError> }
 }
 
 export type FinancesInstallmentsListQueryResult = NonNullable<Awaited<ReturnType<typeof financesInstallmentsList>>>
 export type FinancesInstallmentsListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista parcelas com filtros opcionais por casamento, despesa, categoria,
+ * status, busca textual, ordenação e período de vencimento.
+ * @summary List Installments
+ */
 export function useFinancesInstallmentsList<TData = Awaited<ReturnType<typeof financesInstallmentsList>>, TError = ErrorType<unknown>>(
  params: undefined |  FinancesInstallmentsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1632,7 +1806,12 @@ export function useFinancesInstallmentsList<TData = Awaited<ReturnType<typeof fi
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsList>>, TError> }
+/**
+ * Lista parcelas com filtros opcionais por casamento, despesa, categoria,
+ * status, busca textual, ordenação e período de vencimento.
+ * @summary List Installments
+ */
 export function useFinancesInstallmentsList<TData = Awaited<ReturnType<typeof financesInstallmentsList>>, TError = ErrorType<unknown>>(
  params?: FinancesInstallmentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1642,23 +1821,29 @@ export function useFinancesInstallmentsList<TData = Awaited<ReturnType<typeof fi
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesInstallmentsList<TData = Awaited<ReturnType<typeof financesInstallmentsList>>, TError = ErrorType<unknown>>(
- params?: FinancesInstallmentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsList>>, TError> }
 /**
+ * Lista parcelas com filtros opcionais por casamento, despesa, categoria,
+ * status, busca textual, ordenação e período de vencimento.
  * @summary List Installments
  */
-
 export function useFinancesInstallmentsList<TData = Awaited<ReturnType<typeof financesInstallmentsList>>, TError = ErrorType<unknown>>(
  params?: FinancesInstallmentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsList>>, TError> }
+/**
+ * Lista parcelas com filtros opcionais por casamento, despesa, categoria,
+ * status, busca textual, ordenação e período de vencimento.
+ * @summary List Installments
+ */
+export function useFinancesInstallmentsList<TData = Awaited<ReturnType<typeof financesInstallmentsList>>, TError = ErrorType<unknown>>(
+ params?: FinancesInstallmentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsList>>, TError> } {
 
   const queryOptions = getFinancesInstallmentsListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1688,9 +1873,10 @@ export const financesInstallmentsRead = (
 
 
 export const getFinancesInstallmentsReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/finances/installments/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof financesInstallmentsRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -1709,13 +1895,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsRead>>, TError> }
 }
 
 export type FinancesInstallmentsReadQueryResult = NonNullable<Awaited<ReturnType<typeof financesInstallmentsRead>>>
 export type FinancesInstallmentsReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna os detalhes de uma parcela específica.
+ * @summary Get Installment
+ */
 export function useFinancesInstallmentsRead<TData = Awaited<ReturnType<typeof financesInstallmentsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1725,7 +1915,11 @@ export function useFinancesInstallmentsRead<TData = Awaited<ReturnType<typeof fi
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsRead>>, TError> }
+/**
+ * Retorna os detalhes de uma parcela específica.
+ * @summary Get Installment
+ */
 export function useFinancesInstallmentsRead<TData = Awaited<ReturnType<typeof financesInstallmentsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1735,23 +1929,27 @@ export function useFinancesInstallmentsRead<TData = Awaited<ReturnType<typeof fi
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFinancesInstallmentsRead<TData = Awaited<ReturnType<typeof financesInstallmentsRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsRead>>, TError> }
 /**
+ * Retorna os detalhes de uma parcela específica.
  * @summary Get Installment
  */
-
 export function useFinancesInstallmentsRead<TData = Awaited<ReturnType<typeof financesInstallmentsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsRead>>, TError> }
+/**
+ * Retorna os detalhes de uma parcela específica.
+ * @summary Get Installment
+ */
+export function useFinancesInstallmentsRead<TData = Awaited<ReturnType<typeof financesInstallmentsRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof financesInstallmentsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsRead>>, TError> } {
 
   const queryOptions = getFinancesInstallmentsReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof financesInstallmentsRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1781,11 +1979,13 @@ export const financesInstallmentsMarkAsPaid = (
 
 
 
-export const getFinancesInstallmentsMarkAsPaidMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, TError,{uuid: string}, TContext> => {
+export const getFinancesInstallmentsMarkAsPaidMutationKey = () => ['financesInstallmentsMarkAsPaid'] as const;
 
-const mutationKey = ['financesInstallmentsMarkAsPaid'];
+export const getFinancesInstallmentsMarkAsPaidMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, TError,FinancesInstallmentsMarkAsPaidMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, TError,FinancesInstallmentsMarkAsPaidMutationVariables, TContext> => {
+
+const mutationKey = getFinancesInstallmentsMarkAsPaidMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1795,7 +1995,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, FinancesInstallmentsMarkAsPaidMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  financesInstallmentsMarkAsPaid(uuid,requestOptions)
@@ -1811,16 +2011,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesInstallmentsMarkAsPaidMutationResult = NonNullable<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>>
 
     export type FinancesInstallmentsMarkAsPaidMutationError = ErrorType<ErrorResponse>
+    export type FinancesInstallmentsMarkAsPaidMutationVariables = {uuid: string}
 
     /**
+ * Marca uma parcela como paga (data de hoje).
+ * Bloqueia se já estiver paga (BR-F06).
  * @summary Mark As Paid Installment
  */
 export const useFinancesInstallmentsMarkAsPaid = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>, TError,FinancesInstallmentsMarkAsPaidMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesInstallmentsMarkAsPaid>>,
         TError,
-        {uuid: string},
+        FinancesInstallmentsMarkAsPaidMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesInstallmentsMarkAsPaidMutationOptions(options), queryClient);
@@ -1844,11 +2047,13 @@ export const financesInstallmentsUnmarkAsPaid = (
 
 
 
-export const getFinancesInstallmentsUnmarkAsPaidMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, TError,{uuid: string}, TContext> => {
+export const getFinancesInstallmentsUnmarkAsPaidMutationKey = () => ['financesInstallmentsUnmarkAsPaid'] as const;
 
-const mutationKey = ['financesInstallmentsUnmarkAsPaid'];
+export const getFinancesInstallmentsUnmarkAsPaidMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, TError,FinancesInstallmentsUnmarkAsPaidMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, TError,FinancesInstallmentsUnmarkAsPaidMutationVariables, TContext> => {
+
+const mutationKey = getFinancesInstallmentsUnmarkAsPaidMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1858,7 +2063,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, FinancesInstallmentsUnmarkAsPaidMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  financesInstallmentsUnmarkAsPaid(uuid,requestOptions)
@@ -1874,16 +2079,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesInstallmentsUnmarkAsPaidMutationResult = NonNullable<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>>
 
     export type FinancesInstallmentsUnmarkAsPaidMutationError = ErrorType<ErrorResponse>
+    export type FinancesInstallmentsUnmarkAsPaidMutationVariables = {uuid: string}
 
     /**
+ * Desmarca uma parcela paga, revertendo para PENDING ou OVERDUE.
  * @summary Unmark As Paid Installment
  */
 export const useFinancesInstallmentsUnmarkAsPaid = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>, TError,FinancesInstallmentsUnmarkAsPaidMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesInstallmentsUnmarkAsPaid>>,
         TError,
-        {uuid: string},
+        FinancesInstallmentsUnmarkAsPaidMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesInstallmentsUnmarkAsPaidMutationOptions(options), queryClient);
@@ -1911,11 +2118,13 @@ export const financesInstallmentsAdjust = (
 
 
 
-export const getFinancesInstallmentsAdjustMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, TError,{uuid: string;data: InstallmentAdjustIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, TError,{uuid: string;data: InstallmentAdjustIn}, TContext> => {
+export const getFinancesInstallmentsAdjustMutationKey = () => ['financesInstallmentsAdjust'] as const;
 
-const mutationKey = ['financesInstallmentsAdjust'];
+export const getFinancesInstallmentsAdjustMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, TError,FinancesInstallmentsAdjustMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, TError,FinancesInstallmentsAdjustMutationVariables, TContext> => {
+
+const mutationKey = getFinancesInstallmentsAdjustMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1925,7 +2134,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, {uuid: string;data: InstallmentAdjustIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, FinancesInstallmentsAdjustMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  financesInstallmentsAdjust(uuid,data,requestOptions)
@@ -1941,16 +2150,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FinancesInstallmentsAdjustMutationResult = NonNullable<Awaited<ReturnType<typeof financesInstallmentsAdjust>>>
     export type FinancesInstallmentsAdjustMutationBody = InstallmentAdjustIn
     export type FinancesInstallmentsAdjustMutationError = ErrorType<ErrorResponse>
+    export type FinancesInstallmentsAdjustMutationVariables = {uuid: string;data: InstallmentAdjustIn}
 
     /**
+ * Ajusta data/valor de uma parcela futura não paga.
+ * Valida que due_date não pode ser anterior à parcela anterior.
  * @summary Adjust Installment
  */
 export const useFinancesInstallmentsAdjust = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, TError,{uuid: string;data: InstallmentAdjustIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof financesInstallmentsAdjust>>, TError,FinancesInstallmentsAdjustMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof financesInstallmentsAdjust>>,
         TError,
-        {uuid: string;data: InstallmentAdjustIn},
+        FinancesInstallmentsAdjustMutationVariables,
         TContext
       > => {
       return useMutation(getFinancesInstallmentsAdjustMutationOptions(options), queryClient);

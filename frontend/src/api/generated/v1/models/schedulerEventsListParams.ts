@@ -7,14 +7,10 @@
 import type { SchedulerEventsListEventType } from './schedulerEventsListEventType';
 
 export type SchedulerEventsListParams = {
-wedding_id?: string | null;
-event_type?: SchedulerEventsListEventType;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  wedding_id?: string | null;
+  event_type?: SchedulerEventsListEventType;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

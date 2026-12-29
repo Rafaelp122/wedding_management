@@ -6,7 +6,7 @@
  */
 
 export type ContractsSummaryGetParams = {
-wedding_id?: string | null;
-supplier_id?: string | null;
-contract_type?: string | null;
+  wedding_id?: string | null;
+  supplier_id?: string | null;
+  contract_type?: string | null;
 };

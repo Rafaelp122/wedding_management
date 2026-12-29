@@ -6,13 +6,9 @@
  */
 
 export type ListClientsParams = {
-q?: string;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  q?: string;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

@@ -9,11 +9,18 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  ItemDiscardIn,
+  ItemIn,
   ItemOut,
+  ItemPatchIn,
+  ItemProcurementTransitionIn,
+  ItemStatusTransitionIn,
   ItemSummaryOut,
   PagedItemOut
 } from '../../models';
@@ -39,8 +46,8 @@ import {
 export { getLogisticsItemsListResponseMock, getLogisticsItemsCreateResponseMock, getLogisticsItemsSummaryGetResponseMock, getLogisticsItemsReadResponseMock, getLogisticsItemsUpdateResponseMock, getLogisticsItemsTransitionStatusResponseMock, getLogisticsItemsStartResponseMock, getLogisticsItemsCompleteResponseMock, getLogisticsItemsReopenResponseMock, getLogisticsItemsRevertToPendingResponseMock, getLogisticsItemsDiscardResponseMock, getLogisticsItemsIncludeResponseMock, getLogisticsItemsDeliverResponseMock, getLogisticsItemsReturnResponseMock, getLogisticsItemsTransitionProcurementResponseMock } from './logistics.faker';
 
 
-export const getLogisticsItemsListMockHandler = (overrideResponse?: PagedItemOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedItemOut> | PagedItemOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/logistics/items/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getLogisticsItemsListMockHandler = (overrideResponse?: PagedItemOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedItemOut> | PagedItemOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/logistics/items/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -51,8 +58,8 @@ export const getLogisticsItemsListMockHandler = (overrideResponse?: PagedItemOut
   }, options)
 }
 
-export const getLogisticsItemsCreateMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsCreateMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<PathParams, ItemIn>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ItemIn>('*/api/v1/logistics/items/', async (info: Parameters<HttpResponseResolver<PathParams, ItemIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -63,8 +70,8 @@ export const getLogisticsItemsCreateMockHandler = (overrideResponse?: ItemOut | 
   }, options)
 }
 
-export const getLogisticsItemsSummaryGetMockHandler = (overrideResponse?: ItemSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ItemSummaryOut> | ItemSummaryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/logistics/items/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getLogisticsItemsSummaryGetMockHandler = (overrideResponse?: ItemSummaryOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ItemSummaryOut> | ItemSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/logistics/items/summary/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -75,8 +82,8 @@ export const getLogisticsItemsSummaryGetMockHandler = (overrideResponse?: ItemSu
   }, options)
 }
 
-export const getLogisticsItemsReadMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/logistics/items/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getLogisticsItemsReadMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/logistics/items/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -87,8 +94,8 @@ export const getLogisticsItemsReadMockHandler = (overrideResponse?: ItemOut | ((
   }, options)
 }
 
-export const getLogisticsItemsUpdateMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/logistics/items/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getLogisticsItemsUpdateMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ItemPatchIn>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, ItemPatchIn>('*/api/v1/logistics/items/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ItemPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -99,8 +106,8 @@ export const getLogisticsItemsUpdateMockHandler = (overrideResponse?: ItemOut | 
   }, options)
 }
 
-export const getLogisticsItemsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/logistics/items/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getLogisticsItemsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/logistics/items/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -109,8 +116,8 @@ export const getLogisticsItemsDeleteMockHandler = (overrideResponse?: void | ((i
   }, options)
 }
 
-export const getLogisticsItemsTransitionStatusMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/transition-status/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsTransitionStatusMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ItemStatusTransitionIn>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ItemStatusTransitionIn>('*/api/v1/logistics/items/:uuid/transition-status/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ItemStatusTransitionIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -121,8 +128,8 @@ export const getLogisticsItemsTransitionStatusMockHandler = (overrideResponse?: 
   }, options)
 }
 
-export const getLogisticsItemsStartMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/start/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsStartMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/logistics/items/:uuid/start/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -133,8 +140,8 @@ export const getLogisticsItemsStartMockHandler = (overrideResponse?: ItemOut | (
   }, options)
 }
 
-export const getLogisticsItemsCompleteMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/complete/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsCompleteMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/logistics/items/:uuid/complete/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -145,8 +152,8 @@ export const getLogisticsItemsCompleteMockHandler = (overrideResponse?: ItemOut 
   }, options)
 }
 
-export const getLogisticsItemsReopenMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/reopen/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsReopenMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/logistics/items/:uuid/reopen/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -157,8 +164,8 @@ export const getLogisticsItemsReopenMockHandler = (overrideResponse?: ItemOut | 
   }, options)
 }
 
-export const getLogisticsItemsRevertToPendingMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/revert-to-pending/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsRevertToPendingMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/logistics/items/:uuid/revert-to-pending/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -169,8 +176,8 @@ export const getLogisticsItemsRevertToPendingMockHandler = (overrideResponse?: I
   }, options)
 }
 
-export const getLogisticsItemsDiscardMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/discard/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsDiscardMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ItemDiscardIn>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ItemDiscardIn>('*/api/v1/logistics/items/:uuid/discard/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ItemDiscardIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -181,8 +188,8 @@ export const getLogisticsItemsDiscardMockHandler = (overrideResponse?: ItemOut |
   }, options)
 }
 
-export const getLogisticsItemsIncludeMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/include/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsIncludeMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/logistics/items/:uuid/include/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -193,8 +200,8 @@ export const getLogisticsItemsIncludeMockHandler = (overrideResponse?: ItemOut |
   }, options)
 }
 
-export const getLogisticsItemsDeliverMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/deliver/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsDeliverMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/logistics/items/:uuid/deliver/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -205,8 +212,8 @@ export const getLogisticsItemsDeliverMockHandler = (overrideResponse?: ItemOut |
   }, options)
 }
 
-export const getLogisticsItemsReturnMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/return/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsReturnMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/logistics/items/:uuid/return/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -217,8 +224,8 @@ export const getLogisticsItemsReturnMockHandler = (overrideResponse?: ItemOut | 
   }, options)
 }
 
-export const getLogisticsItemsTransitionProcurementMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/logistics/items/:uuid/transition-procurement/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getLogisticsItemsTransitionProcurementMockHandler = (overrideResponse?: ItemOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ItemProcurementTransitionIn>>[0]) => Promise<ItemOut> | ItemOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ItemProcurementTransitionIn>('*/api/v1/logistics/items/:uuid/transition-procurement/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ItemProcurementTransitionIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

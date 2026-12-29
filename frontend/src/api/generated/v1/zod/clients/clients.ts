@@ -13,6 +13,7 @@ import * as zod from 'zod';
  */
 export const listClientsQueryQDefault = ``;
 export const listClientsQueryLimitDefault = 100;
+export const listClientsQueryLimitMin = 1;
 
 export const listClientsQueryOffsetDefault = 0;
 export const listClientsQueryOffsetMin = 0;
@@ -21,7 +22,7 @@ export const listClientsQueryOffsetMin = 0;
 
 export const ListClientsQueryParams = zod.object({
   "q": zod.string().default(listClientsQueryQDefault),
-  "limit": zod.int().min(1).default(listClientsQueryLimitDefault),
+  "limit": zod.int().min(listClientsQueryLimitMin).default(listClientsQueryLimitDefault),
   "offset": zod.int().min(listClientsQueryOffsetMin).default(listClientsQueryOffsetDefault)
 })
 
@@ -48,6 +49,7 @@ export const ListClientsResponse = zod.object({
  * Cadastra um novo cliente/contato no tenant autenticado.
  * @summary Create Client
  */
+export const createClientBodyNameMin = 1;
 export const createClientBodyNameMax = 255;
 
 export const createClientBodyCpfDefault = ``;
@@ -62,7 +64,7 @@ export const createClientBodyPhoneMax = 20;
 export const createClientBodyNotesDefault = ``;
 
 export const CreateClientBody = zod.object({
-  "name": zod.string().min(1).max(createClientBodyNameMax).describe('Nome Completo'),
+  "name": zod.string().min(createClientBodyNameMin).max(createClientBodyNameMax).describe('Nome Completo'),
   "cpf": zod.string().max(createClientBodyCpfMax).default(createClientBodyCpfDefault).describe('CPF do cliente'),
   "email": zod.string().max(createClientBodyEmailMax).default(createClientBodyEmailDefault).describe('E-mail de contato'),
   "phone": zod.string().max(createClientBodyPhoneMax).default(createClientBodyPhoneDefault).describe('Telefone com DDD'),
@@ -117,6 +119,7 @@ export const UpdateClientParams = zod.object({
   "uuid": zod.string()
 })
 
+export const updateClientBodyNameOneMin = 1;
 export const updateClientBodyNameOneMax = 255;
 
 export const updateClientBodyCpfOneMax = 14;
@@ -128,7 +131,7 @@ export const updateClientBodyPhoneOneMax = 20;
 
 
 export const UpdateClientBody = zod.object({
-  "name": zod.union([zod.string().min(1).max(updateClientBodyNameOneMax),zod.null()]).optional().describe('Nome Completo'),
+  "name": zod.union([zod.string().min(updateClientBodyNameOneMin).max(updateClientBodyNameOneMax),zod.null()]).optional().describe('Nome Completo'),
   "cpf": zod.union([zod.string().max(updateClientBodyCpfOneMax),zod.null()]).optional().describe('CPF do cliente'),
   "email": zod.union([zod.string().max(updateClientBodyEmailOneMax),zod.null()]).optional().describe('E-mail de contato'),
   "phone": zod.union([zod.string().max(updateClientBodyPhoneOneMax),zod.null()]).optional().describe('Telefone com DDD'),

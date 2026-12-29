@@ -83,9 +83,10 @@ export const logisticsItemsList = (
 
 
 export const getLogisticsItemsListQueryKey = (params?: LogisticsItemsListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/logistics/items/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof logisticsItemsList>>, ErrorType<unknown>>;
     }
 
 
@@ -104,13 +105,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> }
 }
 
 export type LogisticsItemsListQueryResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsList>>>
 export type LogisticsItemsListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
+ * escopo, entrega e cotação.
+ * @summary List Items
+ */
 export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
  params: undefined |  LogisticsItemsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -120,7 +127,13 @@ export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logistic
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> }
+/**
+ * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
+ * escopo, entrega e cotação.
+ * @summary List Items
+ */
 export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
  params?: LogisticsItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -130,23 +143,31 @@ export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logistic
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
- params?: LogisticsItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> }
 /**
+ * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
+ * escopo, entrega e cotação.
  * @summary List Items
  */
-
 export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
  params?: LogisticsItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> }
+/**
+ * Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
+ * Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
+ * escopo, entrega e cotação.
+ * @summary List Items
+ */
+export function useLogisticsItemsList<TData = Awaited<ReturnType<typeof logisticsItemsList>>, TError = ErrorType<unknown>>(
+ params?: LogisticsItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> } {
 
   const queryOptions = getLogisticsItemsListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -178,11 +199,13 @@ export const logisticsItemsCreate = (
 
 
 
-export const getLogisticsItemsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsCreate>>, TError,{data: ItemIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsCreate>>, TError,{data: ItemIn}, TContext> => {
+export const getLogisticsItemsCreateMutationKey = () => ['logisticsItemsCreate'] as const;
 
-const mutationKey = ['logisticsItemsCreate'];
+export const getLogisticsItemsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsCreate>>, TError,LogisticsItemsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsCreate>>, TError,LogisticsItemsCreateMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -192,7 +215,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsCreate>>, {data: ItemIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsCreate>>, LogisticsItemsCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  logisticsItemsCreate(data,requestOptions)
@@ -208,16 +231,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsCreate>>>
     export type LogisticsItemsCreateMutationBody = ItemIn
     export type LogisticsItemsCreateMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsCreateMutationVariables = {data: ItemIn}
 
     /**
+ * Adiciona um recurso físico no painel de acompanhamento.
+ * Parte do planejamento logístico de um evento.
  * @summary Create Item
  */
 export const useLogisticsItemsCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsCreate>>, TError,{data: ItemIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsCreate>>, TError,LogisticsItemsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsCreate>>,
         TError,
-        {data: ItemIn},
+        LogisticsItemsCreateMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsCreateMutationOptions(options), queryClient);
@@ -243,9 +269,10 @@ export const logisticsItemsSummaryGet = (
 
 
 export const getLogisticsItemsSummaryGetQueryKey = (params?: LogisticsItemsSummaryGetParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/logistics/items/summary/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -264,13 +291,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError> }
 }
 
 export type LogisticsItemsSummaryGetQueryResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>>
 export type LogisticsItemsSummaryGetQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna contadores agregados dos itens logísticos por dimensão.
+ * @summary Get Items Summary
+ */
 export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params: undefined |  LogisticsItemsSummaryGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -280,7 +311,11 @@ export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof lo
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError> }
+/**
+ * Retorna contadores agregados dos itens logísticos por dimensão.
+ * @summary Get Items Summary
+ */
 export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -290,23 +325,27 @@ export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof lo
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
- params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError> }
 /**
+ * Retorna contadores agregados dos itens logísticos por dimensão.
  * @summary Get Items Summary
  */
-
 export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError> }
+/**
+ * Retorna contadores agregados dos itens logísticos por dimensão.
+ * @summary Get Items Summary
+ */
+export function useLogisticsItemsSummaryGet<TData = Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: LogisticsItemsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError> } {
 
   const queryOptions = getLogisticsItemsSummaryGetQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsSummaryGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -336,9 +375,10 @@ export const logisticsItemsRead = (
 
 
 export const getLogisticsItemsReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/logistics/items/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof logisticsItemsRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -357,13 +397,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsRead>>, TError> }
 }
 
 export type LogisticsItemsReadQueryResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsRead>>>
 export type LogisticsItemsReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Mostra os detalhes nominais de um item logístico específico.
+ * @summary Retrieve Item
+ */
 export function useLogisticsItemsRead<TData = Awaited<ReturnType<typeof logisticsItemsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -373,7 +417,11 @@ export function useLogisticsItemsRead<TData = Awaited<ReturnType<typeof logistic
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsRead>>, TError> }
+/**
+ * Mostra os detalhes nominais de um item logístico específico.
+ * @summary Retrieve Item
+ */
 export function useLogisticsItemsRead<TData = Awaited<ReturnType<typeof logisticsItemsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -383,23 +431,27 @@ export function useLogisticsItemsRead<TData = Awaited<ReturnType<typeof logistic
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLogisticsItemsRead<TData = Awaited<ReturnType<typeof logisticsItemsRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsRead>>, TError> }
 /**
+ * Mostra os detalhes nominais de um item logístico específico.
  * @summary Retrieve Item
  */
-
 export function useLogisticsItemsRead<TData = Awaited<ReturnType<typeof logisticsItemsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsRead>>, TError> }
+/**
+ * Mostra os detalhes nominais de um item logístico específico.
+ * @summary Retrieve Item
+ */
+export function useLogisticsItemsRead<TData = Awaited<ReturnType<typeof logisticsItemsRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof logisticsItemsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsRead>>, TError> } {
 
   const queryOptions = getLogisticsItemsReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof logisticsItemsRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -431,11 +483,13 @@ export const logisticsItemsUpdate = (
 
 
 
-export const getLogisticsItemsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsUpdate>>, TError,{uuid: string;data: ItemPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsUpdate>>, TError,{uuid: string;data: ItemPatchIn}, TContext> => {
+export const getLogisticsItemsUpdateMutationKey = () => ['logisticsItemsUpdate'] as const;
 
-const mutationKey = ['logisticsItemsUpdate'];
+export const getLogisticsItemsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsUpdate>>, TError,LogisticsItemsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsUpdate>>, TError,LogisticsItemsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -445,7 +499,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsUpdate>>, {uuid: string;data: ItemPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsUpdate>>, LogisticsItemsUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  logisticsItemsUpdate(uuid,data,requestOptions)
@@ -461,16 +515,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsUpdate>>>
     export type LogisticsItemsUpdateMutationBody = ItemPatchIn
     export type LogisticsItemsUpdateMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsUpdateMutationVariables = {uuid: string;data: ItemPatchIn}
 
     /**
+ * Atualiza quantidades ou informações de apoio do lote do item em questão.
  * @summary Update Item
  */
 export const useLogisticsItemsUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsUpdate>>, TError,{uuid: string;data: ItemPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsUpdate>>, TError,LogisticsItemsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsUpdate>>,
         TError,
-        {uuid: string;data: ItemPatchIn},
+        LogisticsItemsUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsUpdateMutationOptions(options), queryClient);
@@ -495,11 +551,13 @@ export const logisticsItemsDelete = (
 
 
 
-export const getLogisticsItemsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDelete>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsDeleteMutationKey = () => ['logisticsItemsDelete'] as const;
 
-const mutationKey = ['logisticsItemsDelete'];
+export const getLogisticsItemsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDelete>>, TError,LogisticsItemsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDelete>>, TError,LogisticsItemsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -509,7 +567,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsDelete>>, LogisticsItemsDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsDelete(uuid,requestOptions)
@@ -525,16 +583,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsDelete>>>
 
     export type LogisticsItemsDeleteMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsDeleteMutationVariables = {uuid: string}
 
     /**
+ * Exclui permanentemente o indicativo do item.
+ * Remove das listas logísticas rastreadas pelo Planner.
  * @summary Delete Item
  */
 export const useLogisticsItemsDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDelete>>, TError,LogisticsItemsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsDelete>>,
         TError,
-        {uuid: string},
+        LogisticsItemsDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsDeleteMutationOptions(options), queryClient);
@@ -561,11 +622,13 @@ export const logisticsItemsTransitionStatus = (
 
 
 
-export const getLogisticsItemsTransitionStatusMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, TError,{uuid: string;data: ItemStatusTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, TError,{uuid: string;data: ItemStatusTransitionIn}, TContext> => {
+export const getLogisticsItemsTransitionStatusMutationKey = () => ['logisticsItemsTransitionStatus'] as const;
 
-const mutationKey = ['logisticsItemsTransitionStatus'];
+export const getLogisticsItemsTransitionStatusMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, TError,LogisticsItemsTransitionStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, TError,LogisticsItemsTransitionStatusMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsTransitionStatusMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -575,7 +638,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, {uuid: string;data: ItemStatusTransitionIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, LogisticsItemsTransitionStatusMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  logisticsItemsTransitionStatus(uuid,data,requestOptions)
@@ -591,16 +654,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsTransitionStatusMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>>
     export type LogisticsItemsTransitionStatusMutationBody = ItemStatusTransitionIn
     export type LogisticsItemsTransitionStatusMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsTransitionStatusMutationVariables = {uuid: string;data: ItemStatusTransitionIn}
 
     /**
+ * Transita o status de aquisição de um item logístico (PENDING → IN_PROGRESS → DONE).
  * @summary Transition Item Status
  */
 export const useLogisticsItemsTransitionStatus = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, TError,{uuid: string;data: ItemStatusTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>, TError,LogisticsItemsTransitionStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsTransitionStatus>>,
         TError,
-        {uuid: string;data: ItemStatusTransitionIn},
+        LogisticsItemsTransitionStatusMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsTransitionStatusMutationOptions(options), queryClient);
@@ -624,11 +689,13 @@ export const logisticsItemsStart = (
 
 
 
-export const getLogisticsItemsStartMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsStart>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsStart>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsStartMutationKey = () => ['logisticsItemsStart'] as const;
 
-const mutationKey = ['logisticsItemsStart'];
+export const getLogisticsItemsStartMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsStart>>, TError,LogisticsItemsStartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsStart>>, TError,LogisticsItemsStartMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsStartMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -638,7 +705,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsStart>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsStart>>, LogisticsItemsStartMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsStart(uuid,requestOptions)
@@ -654,16 +721,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsStartMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsStart>>>
 
     export type LogisticsItemsStartMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsStartMutationVariables = {uuid: string}
 
     /**
+ * Inicia a aquisição do item logístico, transitando para EM ANDAMENTO.
  * @summary Start Item
  */
 export const useLogisticsItemsStart = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsStart>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsStart>>, TError,LogisticsItemsStartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsStart>>,
         TError,
-        {uuid: string},
+        LogisticsItemsStartMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsStartMutationOptions(options), queryClient);
@@ -687,11 +756,13 @@ export const logisticsItemsComplete = (
 
 
 
-export const getLogisticsItemsCompleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsComplete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsComplete>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsCompleteMutationKey = () => ['logisticsItemsComplete'] as const;
 
-const mutationKey = ['logisticsItemsComplete'];
+export const getLogisticsItemsCompleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsComplete>>, TError,LogisticsItemsCompleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsComplete>>, TError,LogisticsItemsCompleteMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsCompleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -701,7 +772,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsComplete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsComplete>>, LogisticsItemsCompleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsComplete(uuid,requestOptions)
@@ -717,16 +788,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsCompleteMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsComplete>>>
 
     export type LogisticsItemsCompleteMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsCompleteMutationVariables = {uuid: string}
 
     /**
+ * Conclui a aquisição do item logístico, transitando para CONCLUÍDO.
  * @summary Complete Item
  */
 export const useLogisticsItemsComplete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsComplete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsComplete>>, TError,LogisticsItemsCompleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsComplete>>,
         TError,
-        {uuid: string},
+        LogisticsItemsCompleteMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsCompleteMutationOptions(options), queryClient);
@@ -750,11 +823,13 @@ export const logisticsItemsReopen = (
 
 
 
-export const getLogisticsItemsReopenMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReopen>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReopen>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsReopenMutationKey = () => ['logisticsItemsReopen'] as const;
 
-const mutationKey = ['logisticsItemsReopen'];
+export const getLogisticsItemsReopenMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReopen>>, TError,LogisticsItemsReopenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReopen>>, TError,LogisticsItemsReopenMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsReopenMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -764,7 +839,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsReopen>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsReopen>>, LogisticsItemsReopenMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsReopen(uuid,requestOptions)
@@ -780,16 +855,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsReopenMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsReopen>>>
 
     export type LogisticsItemsReopenMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsReopenMutationVariables = {uuid: string}
 
     /**
+ * Reabre um item logístico concluído, transitando de volta para EM ANDAMENTO.
  * @summary Reopen Item
  */
 export const useLogisticsItemsReopen = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReopen>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReopen>>, TError,LogisticsItemsReopenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsReopen>>,
         TError,
-        {uuid: string},
+        LogisticsItemsReopenMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsReopenMutationOptions(options), queryClient);
@@ -813,11 +890,13 @@ export const logisticsItemsRevertToPending = (
 
 
 
-export const getLogisticsItemsRevertToPendingMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsRevertToPendingMutationKey = () => ['logisticsItemsRevertToPending'] as const;
 
-const mutationKey = ['logisticsItemsRevertToPending'];
+export const getLogisticsItemsRevertToPendingMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, TError,LogisticsItemsRevertToPendingMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, TError,LogisticsItemsRevertToPendingMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsRevertToPendingMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -827,7 +906,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, LogisticsItemsRevertToPendingMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsRevertToPending(uuid,requestOptions)
@@ -843,16 +922,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsRevertToPendingMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>>
 
     export type LogisticsItemsRevertToPendingMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsRevertToPendingMutationVariables = {uuid: string}
 
     /**
+ * Reverte o item logístico de volta para PENDENTE.
  * @summary Revert Item To Pending
  */
 export const useLogisticsItemsRevertToPending = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsRevertToPending>>, TError,LogisticsItemsRevertToPendingMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsRevertToPending>>,
         TError,
-        {uuid: string},
+        LogisticsItemsRevertToPendingMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsRevertToPendingMutationOptions(options), queryClient);
@@ -879,11 +960,13 @@ export const logisticsItemsDiscard = (
 
 
 
-export const getLogisticsItemsDiscardMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDiscard>>, TError,{uuid: string;data: ItemDiscardIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDiscard>>, TError,{uuid: string;data: ItemDiscardIn}, TContext> => {
+export const getLogisticsItemsDiscardMutationKey = () => ['logisticsItemsDiscard'] as const;
 
-const mutationKey = ['logisticsItemsDiscard'];
+export const getLogisticsItemsDiscardMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDiscard>>, TError,LogisticsItemsDiscardMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDiscard>>, TError,LogisticsItemsDiscardMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsDiscardMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -893,7 +976,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsDiscard>>, {uuid: string;data: ItemDiscardIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsDiscard>>, LogisticsItemsDiscardMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  logisticsItemsDiscard(uuid,data,requestOptions)
@@ -909,16 +992,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsDiscardMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsDiscard>>>
     export type LogisticsItemsDiscardMutationBody = ItemDiscardIn
     export type LogisticsItemsDiscardMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsDiscardMutationVariables = {uuid: string;data: ItemDiscardIn}
 
     /**
+ * Descarta um item do escopo registrando compulsoriamente a justificativa (RF-15).
  * @summary Discard Item
  */
 export const useLogisticsItemsDiscard = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDiscard>>, TError,{uuid: string;data: ItemDiscardIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDiscard>>, TError,LogisticsItemsDiscardMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsDiscard>>,
         TError,
-        {uuid: string;data: ItemDiscardIn},
+        LogisticsItemsDiscardMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsDiscardMutationOptions(options), queryClient);
@@ -942,11 +1027,13 @@ export const logisticsItemsInclude = (
 
 
 
-export const getLogisticsItemsIncludeMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsInclude>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsInclude>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsIncludeMutationKey = () => ['logisticsItemsInclude'] as const;
 
-const mutationKey = ['logisticsItemsInclude'];
+export const getLogisticsItemsIncludeMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsInclude>>, TError,LogisticsItemsIncludeMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsInclude>>, TError,LogisticsItemsIncludeMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsIncludeMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -956,7 +1043,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsInclude>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsInclude>>, LogisticsItemsIncludeMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsInclude(uuid,requestOptions)
@@ -972,16 +1059,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsIncludeMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsInclude>>>
 
     export type LogisticsItemsIncludeMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsIncludeMutationVariables = {uuid: string}
 
     /**
+ * Reintegra um item previamente descartado de volta ao escopo aprovado do evento.
  * @summary Include Item
  */
 export const useLogisticsItemsInclude = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsInclude>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsInclude>>, TError,LogisticsItemsIncludeMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsInclude>>,
         TError,
-        {uuid: string},
+        LogisticsItemsIncludeMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsIncludeMutationOptions(options), queryClient);
@@ -1005,11 +1094,13 @@ export const logisticsItemsDeliver = (
 
 
 
-export const getLogisticsItemsDeliverMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDeliver>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDeliver>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsDeliverMutationKey = () => ['logisticsItemsDeliver'] as const;
 
-const mutationKey = ['logisticsItemsDeliver'];
+export const getLogisticsItemsDeliverMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDeliver>>, TError,LogisticsItemsDeliverMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDeliver>>, TError,LogisticsItemsDeliverMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsDeliverMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1019,7 +1110,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsDeliver>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsDeliver>>, LogisticsItemsDeliverMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsDeliver(uuid,requestOptions)
@@ -1035,16 +1126,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsDeliverMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsDeliver>>>
 
     export type LogisticsItemsDeliverMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsDeliverMutationVariables = {uuid: string}
 
     /**
+ * Registra a conferência física e entrega do material no local do evento (RF-15).
  * @summary Deliver Item
  */
 export const useLogisticsItemsDeliver = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDeliver>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsDeliver>>, TError,LogisticsItemsDeliverMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsDeliver>>,
         TError,
-        {uuid: string},
+        LogisticsItemsDeliverMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsDeliverMutationOptions(options), queryClient);
@@ -1068,11 +1161,13 @@ export const logisticsItemsReturn = (
 
 
 
-export const getLogisticsItemsReturnMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReturn>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReturn>>, TError,{uuid: string}, TContext> => {
+export const getLogisticsItemsReturnMutationKey = () => ['logisticsItemsReturn'] as const;
 
-const mutationKey = ['logisticsItemsReturn'];
+export const getLogisticsItemsReturnMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReturn>>, TError,LogisticsItemsReturnMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReturn>>, TError,LogisticsItemsReturnMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsReturnMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1082,7 +1177,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsReturn>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsReturn>>, LogisticsItemsReturnMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  logisticsItemsReturn(uuid,requestOptions)
@@ -1098,16 +1193,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsReturnMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsReturn>>>
 
     export type LogisticsItemsReturnMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsReturnMutationVariables = {uuid: string}
 
     /**
+ * Registra a devolução física do material após o término do evento.
  * @summary Return Item
  */
 export const useLogisticsItemsReturn = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReturn>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsReturn>>, TError,LogisticsItemsReturnMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsReturn>>,
         TError,
-        {uuid: string},
+        LogisticsItemsReturnMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsReturnMutationOptions(options), queryClient);
@@ -1134,11 +1231,13 @@ export const logisticsItemsTransitionProcurement = (
 
 
 
-export const getLogisticsItemsTransitionProcurementMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,{uuid: string;data: ItemProcurementTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,{uuid: string;data: ItemProcurementTransitionIn}, TContext> => {
+export const getLogisticsItemsTransitionProcurementMutationKey = () => ['logisticsItemsTransitionProcurement'] as const;
 
-const mutationKey = ['logisticsItemsTransitionProcurement'];
+export const getLogisticsItemsTransitionProcurementMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,LogisticsItemsTransitionProcurementMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,LogisticsItemsTransitionProcurementMutationVariables, TContext> => {
+
+const mutationKey = getLogisticsItemsTransitionProcurementMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1148,7 +1247,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, {uuid: string;data: ItemProcurementTransitionIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, LogisticsItemsTransitionProcurementMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  logisticsItemsTransitionProcurement(uuid,data,requestOptions)
@@ -1164,16 +1263,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LogisticsItemsTransitionProcurementMutationResult = NonNullable<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>>
     export type LogisticsItemsTransitionProcurementMutationBody = ItemProcurementTransitionIn
     export type LogisticsItemsTransitionProcurementMutationError = ErrorType<ErrorResponse>
+    export type LogisticsItemsTransitionProcurementMutationVariables = {uuid: string;data: ItemProcurementTransitionIn}
 
     /**
+ * Atualiza o status de cotação/contratação do item (A_COTAR, EM_NEGOCIACAO, CONTRATADO).
  * @summary Transition Item Procurement
  */
 export const useLogisticsItemsTransitionProcurement = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,{uuid: string;data: ItemProcurementTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>, TError,LogisticsItemsTransitionProcurementMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logisticsItemsTransitionProcurement>>,
         TError,
-        {uuid: string;data: ItemProcurementTransitionIn},
+        LogisticsItemsTransitionProcurementMutationVariables,
         TContext
       > => {
       return useMutation(getLogisticsItemsTransitionProcurementMutationOptions(options), queryClient);

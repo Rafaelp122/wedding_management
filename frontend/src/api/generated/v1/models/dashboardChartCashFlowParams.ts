@@ -6,5 +6,5 @@
  */
 
 export type DashboardChartCashFlowParams = {
-year?: number | null;
+  year?: number | null;
 };

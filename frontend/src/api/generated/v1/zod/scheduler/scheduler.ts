@@ -46,6 +46,7 @@ export const SchedulerPlanningSummaryGetResponse = zod.object({
  * @summary List Events
  */
 export const schedulerEventsListQueryLimitDefault = 100;
+export const schedulerEventsListQueryLimitMin = 1;
 
 export const schedulerEventsListQueryOffsetDefault = 0;
 export const schedulerEventsListQueryOffsetMin = 0;
@@ -55,7 +56,7 @@ export const schedulerEventsListQueryOffsetMin = 0;
 export const SchedulerEventsListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
   "event_type": zod.union([zod.enum(['reuniao', 'pagamento', 'visita', 'degustacao', 'outro']),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(schedulerEventsListQueryLimitDefault),
+  "limit": zod.int().min(schedulerEventsListQueryLimitMin).default(schedulerEventsListQueryLimitDefault),
   "offset": zod.int().min(schedulerEventsListQueryOffsetMin).default(schedulerEventsListQueryOffsetDefault)
 })
 
@@ -74,7 +75,7 @@ export const SchedulerEventsListResponse = zod.object({
   "recurrence_rule": zod.string(),
   "reminder_enabled": zod.boolean(),
   "reminder_minutes_before": zod.int()
-}).describe('Schema de saída para exibição de evento\/compromisso.')),
+}).describe('Schema de saída para exibição de evento/compromisso.')),
   "count": zod.int()
 })
 
@@ -91,6 +92,7 @@ export const SchedulerEventsListResponse = zod.object({
  * - Bloquear conflito de horário sem ``force_overlap=True`` (BR-S03).
  * @summary Create Event
  */
+export const schedulerEventsCreateBodyTitleMin = 1;
 export const schedulerEventsCreateBodyTitleMax = 255;
 
 export const schedulerEventsCreateBodyLocationDefault = ``;
@@ -101,6 +103,7 @@ export const schedulerEventsCreateBodyEventTypeMax = 50;
 
 export const schedulerEventsCreateBodyRecurrenceRuleDefault = `none`;
 export const schedulerEventsCreateBodyRecurrenceCountDefault = 1;
+export const schedulerEventsCreateBodyRecurrenceCountMin = 1;
 export const schedulerEventsCreateBodyRecurrenceCountMax = 12;
 
 export const schedulerEventsCreateBodyReminderEnabledDefault = false;
@@ -109,18 +112,18 @@ export const schedulerEventsCreateBodyForceOverlapDefault = false;
 
 export const SchedulerEventsCreateBody = zod.object({
   "wedding": zod.string(),
-  "title": zod.string().min(1).max(schedulerEventsCreateBodyTitleMax),
+  "title": zod.string().min(schedulerEventsCreateBodyTitleMin).max(schedulerEventsCreateBodyTitleMax),
   "location": zod.string().max(schedulerEventsCreateBodyLocationMax).default(schedulerEventsCreateBodyLocationDefault),
   "description": zod.string().default(schedulerEventsCreateBodyDescriptionDefault),
   "event_type": zod.string().max(schedulerEventsCreateBodyEventTypeMax),
   "start_time": zod.iso.datetime({"offset":true}),
   "end_time": zod.union([zod.iso.datetime({"offset":true}),zod.null()]).optional(),
   "recurrence_rule": zod.union([zod.string(),zod.null()]).default(schedulerEventsCreateBodyRecurrenceRuleDefault),
-  "recurrence_count": zod.int().min(1).max(schedulerEventsCreateBodyRecurrenceCountMax).default(schedulerEventsCreateBodyRecurrenceCountDefault),
+  "recurrence_count": zod.int().min(schedulerEventsCreateBodyRecurrenceCountMin).max(schedulerEventsCreateBodyRecurrenceCountMax).default(schedulerEventsCreateBodyRecurrenceCountDefault),
   "reminder_enabled": zod.boolean().default(schedulerEventsCreateBodyReminderEnabledDefault),
   "reminder_minutes_before": zod.int().default(schedulerEventsCreateBodyReminderMinutesBeforeDefault),
   "force_overlap": zod.boolean().default(schedulerEventsCreateBodyForceOverlapDefault)
-}).describe('Schema de entrada para criação de evento\/compromisso.')
+}).describe('Schema de entrada para criação de evento/compromisso.')
 
 export const SchedulerEventsCreateResponse = zod.object({
   "uuid": zod.string(),
@@ -136,7 +139,7 @@ export const SchedulerEventsCreateResponse = zod.object({
   "recurrence_rule": zod.string(),
   "reminder_enabled": zod.boolean(),
   "reminder_minutes_before": zod.int()
-}).describe('Schema de saída para exibição de evento\/compromisso.')
+}).describe('Schema de saída para exibição de evento/compromisso.')
 
 /**
  * Retorna o resumo estatístico consolidado dos eventos do cronograma.
@@ -172,7 +175,7 @@ export const SchedulerEventsReadResponse = zod.object({
   "recurrence_rule": zod.string(),
   "reminder_enabled": zod.boolean(),
   "reminder_minutes_before": zod.int()
-}).describe('Schema de saída para exibição de evento\/compromisso.')
+}).describe('Schema de saída para exibição de evento/compromisso.')
 
 /**
  * Atualiza informações específicas de um evento do cronograma.
@@ -184,6 +187,7 @@ export const SchedulerEventsUpdateParams = zod.object({
   "uuid": zod.string()
 })
 
+export const schedulerEventsUpdateBodyTitleOneMin = 1;
 export const schedulerEventsUpdateBodyTitleOneMax = 255;
 
 export const schedulerEventsUpdateBodyLocationDefault = ``;
@@ -196,7 +200,7 @@ export const schedulerEventsUpdateBodyForceOverlapDefault = false;
 
 export const SchedulerEventsUpdateBody = zod.object({
   "wedding": zod.union([zod.string(),zod.null()]).optional(),
-  "title": zod.union([zod.string().min(1).max(schedulerEventsUpdateBodyTitleOneMax),zod.null()]).optional(),
+  "title": zod.union([zod.string().min(schedulerEventsUpdateBodyTitleOneMin).max(schedulerEventsUpdateBodyTitleOneMax),zod.null()]).optional(),
   "location": zod.string().max(schedulerEventsUpdateBodyLocationMax).default(schedulerEventsUpdateBodyLocationDefault),
   "description": zod.string().default(schedulerEventsUpdateBodyDescriptionDefault),
   "event_type": zod.union([zod.string().max(schedulerEventsUpdateBodyEventTypeOneMax),zod.null()]).optional(),
@@ -206,7 +210,7 @@ export const SchedulerEventsUpdateBody = zod.object({
   "reminder_enabled": zod.union([zod.boolean(),zod.null()]).optional(),
   "reminder_minutes_before": zod.union([zod.int(),zod.null()]).optional(),
   "force_overlap": zod.boolean().default(schedulerEventsUpdateBodyForceOverlapDefault)
-}).describe('Schema de entrada para atualização parcial de evento\/compromisso.')
+}).describe('Schema de entrada para atualização parcial de evento/compromisso.')
 
 export const SchedulerEventsUpdateResponse = zod.object({
   "uuid": zod.string(),
@@ -222,7 +226,7 @@ export const SchedulerEventsUpdateResponse = zod.object({
   "recurrence_rule": zod.string(),
   "reminder_enabled": zod.boolean(),
   "reminder_minutes_before": zod.int()
-}).describe('Schema de saída para exibição de evento\/compromisso.')
+}).describe('Schema de saída para exibição de evento/compromisso.')
 
 /**
  * Remove um compromisso ou evento do cronograma.
@@ -242,6 +246,7 @@ export const SchedulerEventsDeleteResponse = zod.void()
  * @summary List Tasks
  */
 export const schedulerTasksListQueryLimitDefault = 100;
+export const schedulerTasksListQueryLimitMin = 1;
 
 export const schedulerTasksListQueryOffsetDefault = 0;
 export const schedulerTasksListQueryOffsetMin = 0;
@@ -251,7 +256,7 @@ export const schedulerTasksListQueryOffsetMin = 0;
 export const SchedulerTasksListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
   "status": zod.union([zod.enum(['pending', 'overdue', 'completed']),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(schedulerTasksListQueryLimitDefault),
+  "limit": zod.int().min(schedulerTasksListQueryLimitMin).default(schedulerTasksListQueryLimitDefault),
   "offset": zod.int().min(schedulerTasksListQueryOffsetMin).default(schedulerTasksListQueryOffsetDefault)
 })
 
@@ -280,6 +285,7 @@ export const SchedulerTasksListResponse = zod.object({
  * Cria uma nova tarefa no checklist.
  * @summary Create Task
  */
+export const schedulerTasksCreateBodyTitleMin = 1;
 export const schedulerTasksCreateBodyTitleMax = 255;
 
 export const schedulerTasksCreateBodyDescriptionDefault = ``;
@@ -288,7 +294,7 @@ export const schedulerTasksCreateBodyIsCompletedDefault = false;
 
 export const SchedulerTasksCreateBody = zod.object({
   "wedding": zod.string(),
-  "title": zod.string().min(1).max(schedulerTasksCreateBodyTitleMax),
+  "title": zod.string().min(schedulerTasksCreateBodyTitleMin).max(schedulerTasksCreateBodyTitleMax),
   "description": zod.string().default(schedulerTasksCreateBodyDescriptionDefault),
   "due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "priority": zod.string().default(schedulerTasksCreateBodyPriorityDefault),
@@ -347,12 +353,13 @@ export const SchedulerTasksUpdateParams = zod.object({
   "uuid": zod.string()
 })
 
+export const schedulerTasksUpdateBodyTitleOneMin = 1;
 export const schedulerTasksUpdateBodyTitleOneMax = 255;
 
 export const schedulerTasksUpdateBodyDescriptionDefault = ``;
 
 export const SchedulerTasksUpdateBody = zod.object({
-  "title": zod.union([zod.string().min(1).max(schedulerTasksUpdateBodyTitleOneMax),zod.null()]).optional(),
+  "title": zod.union([zod.string().min(schedulerTasksUpdateBodyTitleOneMin).max(schedulerTasksUpdateBodyTitleOneMax),zod.null()]).optional(),
   "description": zod.string().default(schedulerTasksUpdateBodyDescriptionDefault),
   "due_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "priority": zod.union([zod.string(),zod.null()]).optional(),

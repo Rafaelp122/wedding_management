@@ -275,14 +275,14 @@ Escolha a modalidade de ambiente de desenvolvimento preferida:
 <!-- sync-versions:table:start -->
 | Camada | Tecnologia Principal | Versão Exata | Papel & Responsabilidade |
 | :--- | :--- | :--- | :--- |
-| **Landing Page Comercial** | Astro, Tailwind CSS v4, React 19 | `Astro 7.5+`, `Tailwind 4.3+`, `React 19.2+` | Portal institucional público de alta conversão, renderização estática (SSG) e SEO. |
-| **Frontend SPA** | React 19, TypeScript, Tailwind CSS v4, shadcn/ui | `React 19.2+`, `Vite 8.2+`, `TS 7.0+` | Interface do usuário rica e autenticada para cerimonialistas e casais. |
-| **Camada de Contratos** | Django Ninja, OpenAPI 3.1, Orval, Zod | `Ninja 1.6+`, `Orval 8.24+`, `Zod 4.4+` | Sincronização automática e tipagem estrita de ponta a ponta sem clientes manuais. |
+| **Landing Page Comercial** | Astro, Tailwind CSS v4, React 19 | `Astro 7.5+`, `Tailwind 4.3+`, `React 19.3+` | Portal institucional público de alta conversão, renderização estática (SSG) e SEO. |
+| **Frontend SPA** | React 19, TypeScript, Tailwind CSS v4, shadcn/ui | `React 19.3+`, `Vite 8.4+`, `TS 7.1+` | Interface do usuário rica e autenticada para cerimonialistas e casais. |
+| **Camada de Contratos** | Django Ninja, OpenAPI 3.1, Orval, Zod | `Ninja 1.6+`, `Orval 8.55+`, `Zod 4.6+` | Sincronização automática e tipagem estrita de ponta a ponta sem clientes manuais. |
 | **Backend & APIs** | Python, Django, Django Ninja, Pydantic v2 | `Python 3.12+`, `Django 6.0+`, `Ninja 1.6+` | Roteamento performático, validação de payload, autenticação JWT e serialização. |
 | **Lógica & Domínio** | Rich Domain Model ([ADR-030](architecture/adr/030-rich-domain-model-service-layer.md)), Service Layer, `TenantQuerySet` | Padrão CQRS & Use Cases | Validação em 3 níveis (Pydantic, Model, Service), tolerância zero e isolamento multi-tenant. |
 | **Persistência de Dados** | Neon Serverless PostgreSQL | `psycopg 3.3+` | Banco relacional escalável com isolamento lógico estrito por empresa (`company_id`). |
 | **Armazenamento de Arquivos** | Cloudflare R2 (S3-Compatible) | `django-storages 1.14+`, `boto3 1.43+` | Armazenamento de PDFs contratuais via Presigned URLs com custo de egresso zero. |
 | **Tarefas & Cache** | Django Tasks (`ImmediateBackend`), Redis/Valkey, Cloud Scheduler | `redis 5.0+` | Execução de rotinas assíncronas via `django.tasks`, cache distribuído e cron tasks via OIDC. |
 | **Infraestrutura como Código** | Terraform, Google Cloud Run, Cloud Scheduler | `Terraform 1.10+` | Provisionamento declarativo serverless e esteiras de automação GitOps. |
-| **Qualidade & Testes** | Pytest, Vitest, Playwright E2E, Ruff, Mypy, Oxlint | `Pytest 9.1+`, `Vitest 4.0+`, `Playwright 1.62+` | Pirâmide completa de testes (unitários, integração, E2E) e linters rigorosos. |
+| **Qualidade & Testes** | Pytest, Vitest, Playwright E2E, Ruff, Mypy, Oxlint | `Pytest 9.1+`, `Vitest 5.1+`, `Playwright 1.66+` | Pirâmide completa de testes (unitários, integração, E2E) e linters rigorosos. |
 <!-- sync-versions:table:end -->

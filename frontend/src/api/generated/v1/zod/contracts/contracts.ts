@@ -12,6 +12,7 @@ import * as zod from 'zod';
  * @summary List Contracts
  */
 export const contractsListQueryLimitDefault = 100;
+export const contractsListQueryLimitMin = 1;
 
 export const contractsListQueryOffsetDefault = 0;
 export const contractsListQueryOffsetMin = 0;
@@ -25,7 +26,7 @@ export const ContractsListQueryParams = zod.object({
   "supplier_id": zod.union([zod.string(),zod.null()]).optional(),
   "client_id": zod.union([zod.string(),zod.null()]).optional(),
   "search": zod.union([zod.string(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(contractsListQueryLimitDefault),
+  "limit": zod.int().min(contractsListQueryLimitMin).default(contractsListQueryLimitDefault),
   "offset": zod.int().min(contractsListQueryOffsetMin).default(contractsListQueryOffsetDefault)
 })
 
@@ -118,6 +119,7 @@ export const ContractsListResponse = zod.object({
  * @summary Create Contract
  */
 export const contractsCreateBodyContractTypeDefault = `SUPPLIER`;
+export const contractsCreateBodyNameMin = 1;
 export const contractsCreateBodyNameMax = 255;
 
 export const contractsCreateBodyTotalAmountOneMin = 0;
@@ -126,6 +128,7 @@ export const contractsCreateBodyTotalAmountTwoRegExp = new RegExp('^(?!^[-+.]*$)
 export const contractsCreateBodyStatusDefault = `DRAFT`;
 export const contractsCreateBodyDescriptionDefault = ``;
 export const contractsCreateBodyInstallmentsCountDefault = 1;
+export const contractsCreateBodyInstallmentsCountMin = 1;
 
 export const contractsCreateBodyAlertDaysBeforeDefault = 30;
 
@@ -135,11 +138,11 @@ export const ContractsCreateBody = zod.object({
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "client": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.string().min(1).max(contractsCreateBodyNameMax),
+  "name": zod.string().min(contractsCreateBodyNameMin).max(contractsCreateBodyNameMax),
   "total_amount": zod.union([zod.number().min(contractsCreateBodyTotalAmountOneMin),zod.string().regex(contractsCreateBodyTotalAmountTwoRegExp)]),
   "status": zod.string().default(contractsCreateBodyStatusDefault),
   "description": zod.string().default(contractsCreateBodyDescriptionDefault),
-  "installments_count": zod.int().min(1).default(contractsCreateBodyInstallmentsCountDefault),
+  "installments_count": zod.int().min(contractsCreateBodyInstallmentsCountMin).default(contractsCreateBodyInstallmentsCountDefault),
   "expiration_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "alert_days_before": zod.int().default(contractsCreateBodyAlertDaysBeforeDefault),
   "signed_date": zod.union([zod.iso.date(),zod.null()]).optional(),
@@ -488,11 +491,13 @@ export const ContractsUpdateParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsUpdateBodyNameOneMin = 1;
 export const contractsUpdateBodyNameOneMax = 255;
 
 export const contractsUpdateBodyTotalAmountOneMin = 0;
 
 export const contractsUpdateBodyTotalAmountTwoRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsUpdateBodyInstallmentsCountOneMin = 1;
 
 
 
@@ -501,9 +506,9 @@ export const ContractsUpdateBody = zod.object({
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "client": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.union([zod.string().min(1).max(contractsUpdateBodyNameOneMax),zod.null()]).optional(),
+  "name": zod.union([zod.string().min(contractsUpdateBodyNameOneMin).max(contractsUpdateBodyNameOneMax),zod.null()]).optional(),
   "total_amount": zod.union([zod.number().min(contractsUpdateBodyTotalAmountOneMin),zod.string().regex(contractsUpdateBodyTotalAmountTwoRegExp),zod.null()]).optional(),
-  "installments_count": zod.union([zod.int().min(1),zod.null()]).optional(),
+  "installments_count": zod.union([zod.int().min(contractsUpdateBodyInstallmentsCountOneMin),zod.null()]).optional(),
   "status": zod.union([zod.string(),zod.null()]).optional(),
   "description": zod.union([zod.string(),zod.null()]).optional(),
   "pdf_file_key": zod.union([zod.string(),zod.null()]).optional(),
@@ -615,7 +620,7 @@ export const ContractsUploadUrlBody = zod.object({
 export const ContractsUploadUrlResponse = zod.object({
   "upload_url": zod.string(),
   "object_key": zod.string()
-}).describe('Schema de saída com URL pré-assinada e chave do objeto no R2\/S3.')
+}).describe('Schema de saída com URL pré-assinada e chave do objeto no R2/S3.')
 
 /**
  * Associa a chave de um arquivo enviado no storage ao contrato.
@@ -715,16 +720,19 @@ export const ContractsUploadFileResponse = zod.object({
  * @summary Create Full Contract
  */
 export const contractsCreateFullBodyContractTypeDefault = `SUPPLIER`;
+export const contractsCreateFullBodyNameMin = 1;
 export const contractsCreateFullBodyNameMax = 255;
 
 export const contractsCreateFullBodyTotalAmountOneMin = 0;
 
 export const contractsCreateFullBodyTotalAmountTwoRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const contractsCreateFullBodyInstallmentsCountDefault = 1;
+export const contractsCreateFullBodyInstallmentsCountMin = 1;
 
 export const contractsCreateFullBodyStatusDefault = `DRAFT`;
 export const contractsCreateFullBodyDescriptionDefault = ``;
 export const contractsCreateFullBodyAlertDaysBeforeDefault = 30;
+export const contractsCreateFullBodyItemsItemNameMin = 1;
 export const contractsCreateFullBodyItemsItemNameMax = 255;
 
 export const contractsCreateFullBodyItemsItemDescriptionDefault = ``;
@@ -744,9 +752,9 @@ export const ContractsCreateFullBody = zod.object({
   "service_tier": zod.union([zod.string(),zod.null()]).optional(),
   "supplier": zod.union([zod.string(),zod.null()]).optional(),
   "client": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.string().min(1).max(contractsCreateFullBodyNameMax),
+  "name": zod.string().min(contractsCreateFullBodyNameMin).max(contractsCreateFullBodyNameMax),
   "total_amount": zod.union([zod.number().min(contractsCreateFullBodyTotalAmountOneMin),zod.string().regex(contractsCreateFullBodyTotalAmountTwoRegExp)]),
-  "installments_count": zod.int().min(1).default(contractsCreateFullBodyInstallmentsCountDefault),
+  "installments_count": zod.int().min(contractsCreateFullBodyInstallmentsCountMin).default(contractsCreateFullBodyInstallmentsCountDefault),
   "status": zod.string().default(contractsCreateFullBodyStatusDefault),
   "description": zod.string().default(contractsCreateFullBodyDescriptionDefault),
   "expiration_date": zod.union([zod.iso.date(),zod.null()]).optional(),
@@ -756,7 +764,7 @@ export const ContractsCreateFullBody = zod.object({
   "items": zod.array(zod.object({
   "wedding": zod.union([zod.string(),zod.null()]).optional(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.string().min(1).max(contractsCreateFullBodyItemsItemNameMax),
+  "name": zod.string().min(contractsCreateFullBodyItemsItemNameMin).max(contractsCreateFullBodyItemsItemNameMax),
   "description": zod.string().default(contractsCreateFullBodyItemsItemDescriptionDefault),
   "quantity": zod.int().gt(contractsCreateFullBodyItemsItemQuantityExclusiveMin).default(contractsCreateFullBodyItemsItemQuantityDefault),
   "scope_status": zod.string().default(contractsCreateFullBodyItemsItemScopeStatusDefault),
@@ -956,11 +964,12 @@ export const ContractsStatusTransitionParams = zod.object({
   "uuid": zod.string()
 })
 
+export const contractsStatusTransitionBodyStatusMin = 1;
 
 
 
 export const ContractsStatusTransitionBody = zod.object({
-  "status": zod.string().min(1)
+  "status": zod.string().min(contractsStatusTransitionBodyStatusMin)
 }).describe('Schema de entrada para transição de status de contrato.')
 
 export const contractsStatusTransitionResponseWeddingNameDefault = ``;
@@ -1422,6 +1431,7 @@ export const ContractsAddendumsListParams = zod.object({
 })
 
 export const contractsAddendumsListQueryLimitDefault = 100;
+export const contractsAddendumsListQueryLimitMin = 1;
 
 export const contractsAddendumsListQueryOffsetDefault = 0;
 export const contractsAddendumsListQueryOffsetMin = 0;
@@ -1429,7 +1439,7 @@ export const contractsAddendumsListQueryOffsetMin = 0;
 
 
 export const ContractsAddendumsListQueryParams = zod.object({
-  "limit": zod.int().min(1).default(contractsAddendumsListQueryLimitDefault),
+  "limit": zod.int().min(contractsAddendumsListQueryLimitMin).default(contractsAddendumsListQueryLimitDefault),
   "offset": zod.int().min(contractsAddendumsListQueryOffsetMin).default(contractsAddendumsListQueryOffsetDefault)
 })
 
@@ -1463,12 +1473,13 @@ export const ContractsAddendumsCreateParams = zod.object({
 export const contractsAddendumsCreateBodyAmountOneExclusiveMin = 0;
 
 export const contractsAddendumsCreateBodyAmountTwoRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
+export const contractsAddendumsCreateBodyJustificationMin = 1;
 
 
 
 export const ContractsAddendumsCreateBody = zod.object({
   "amount": zod.union([zod.number().gt(contractsAddendumsCreateBodyAmountOneExclusiveMin),zod.string().regex(contractsAddendumsCreateBodyAmountTwoRegExp)]).describe('Valor positivo do aditivo'),
-  "justification": zod.string().min(1).describe('Justificativa formal do aditivo'),
+  "justification": zod.string().min(contractsAddendumsCreateBodyJustificationMin).describe('Justificativa formal do aditivo'),
   "signed_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "pdf_file_key": zod.union([zod.string(),zod.null()]).optional()
 }).describe('Schema de entrada para criação de aditivo contratual.')

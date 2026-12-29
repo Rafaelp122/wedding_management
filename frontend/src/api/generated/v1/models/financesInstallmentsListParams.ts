@@ -6,22 +6,18 @@
  */
 
 export type FinancesInstallmentsListParams = {
-wedding_id?: string | null;
-expense_id?: string | null;
-category_id?: string | null;
-status?: string | null;
-due_date_gte?: string | null;
-due_date_lte?: string | null;
-exclude_paid?: boolean;
-overdue_only?: boolean;
-search?: string | null;
-ordering?: string | null;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  wedding_id?: string | null;
+  expense_id?: string | null;
+  category_id?: string | null;
+  status?: string | null;
+  due_date_gte?: string | null;
+  due_date_lte?: string | null;
+  exclude_paid?: boolean;
+  overdue_only?: boolean;
+  search?: string | null;
+  ordering?: string | null;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

@@ -296,7 +296,7 @@ describe("useContractUploadForm", () => {
         } as any;
       }),
       getContractsCreateFullMockHandler(async ({ request }) => {
-        submittedPayload = (await request.json()) as Record<string, unknown>;
+        submittedPayload = (await request.json()) as unknown as Record<string, unknown>;
         return { uuid: "contract-new" } as any;
       }),
     );

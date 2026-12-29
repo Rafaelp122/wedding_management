@@ -76,9 +76,10 @@ export const dashboardSummary = (
 
 
 export const getDashboardSummaryQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/dashboard/summary/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dashboardSummary>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -97,13 +98,20 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardSummary>>, TError> }
 }
 
 export type DashboardSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardSummary>>>
 export type DashboardSummaryQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna os KPIs agregados de desempenho para a empresa autenticada.
+ *
+ * Gera um DashboardSummaryOut contendo parcelas pendentes (próximos 7 dias),
+ * tarefas urgentes, parcelas atrasadas, contratos pendentes e casamentos críticos.
+ * @summary Dashboard Summary
+ */
 export function useDashboardSummary<TData = Awaited<ReturnType<typeof dashboardSummary>>, TError = ErrorType<ErrorResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSummary>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -113,7 +121,14 @@ export function useDashboardSummary<TData = Awaited<ReturnType<typeof dashboardS
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardSummary>>, TError> }
+/**
+ * Retorna os KPIs agregados de desempenho para a empresa autenticada.
+ *
+ * Gera um DashboardSummaryOut contendo parcelas pendentes (próximos 7 dias),
+ * tarefas urgentes, parcelas atrasadas, contratos pendentes e casamentos críticos.
+ * @summary Dashboard Summary
+ */
 export function useDashboardSummary<TData = Awaited<ReturnType<typeof dashboardSummary>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSummary>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -123,23 +138,33 @@ export function useDashboardSummary<TData = Awaited<ReturnType<typeof dashboardS
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDashboardSummary<TData = Awaited<ReturnType<typeof dashboardSummary>>, TError = ErrorType<ErrorResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardSummary>>, TError> }
 /**
+ * Retorna os KPIs agregados de desempenho para a empresa autenticada.
+ *
+ * Gera um DashboardSummaryOut contendo parcelas pendentes (próximos 7 dias),
+ * tarefas urgentes, parcelas atrasadas, contratos pendentes e casamentos críticos.
  * @summary Dashboard Summary
  */
-
 export function useDashboardSummary<TData = Awaited<ReturnType<typeof dashboardSummary>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardSummary>>, TError> }
+/**
+ * Retorna os KPIs agregados de desempenho para a empresa autenticada.
+ *
+ * Gera um DashboardSummaryOut contendo parcelas pendentes (próximos 7 dias),
+ * tarefas urgentes, parcelas atrasadas, contratos pendentes e casamentos críticos.
+ * @summary Dashboard Summary
+ */
+export function useDashboardSummary<TData = Awaited<ReturnType<typeof dashboardSummary>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardSummary>>, TError> } {
 
   const queryOptions = getDashboardSummaryQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardSummary>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -173,9 +198,10 @@ export const dashboardWedding = (
 
 
 export const getDashboardWeddingQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/dashboard/wedding/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dashboardWedding>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -194,13 +220,21 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardWedding>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardWedding>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardWedding>>, TError> }
 }
 
 export type DashboardWeddingQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardWedding>>>
 export type DashboardWeddingQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna a visão detalhada de indicadores e métricas de um casamento.
+ *
+ * Gera um WeddingDashboardOut contendo contagem regressiva, percentual de
+ * uso do orçamento, estatísticas de tarefas e contratos, parcelas a vencer,
+ * tarefas urgentes e distribuição de despesas por categoria.
+ * @summary Wedding Dashboard
+ */
 export function useDashboardWedding<TData = Awaited<ReturnType<typeof dashboardWedding>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardWedding>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -210,7 +244,15 @@ export function useDashboardWedding<TData = Awaited<ReturnType<typeof dashboardW
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardWedding>>, TError> }
+/**
+ * Retorna a visão detalhada de indicadores e métricas de um casamento.
+ *
+ * Gera um WeddingDashboardOut contendo contagem regressiva, percentual de
+ * uso do orçamento, estatísticas de tarefas e contratos, parcelas a vencer,
+ * tarefas urgentes e distribuição de despesas por categoria.
+ * @summary Wedding Dashboard
+ */
 export function useDashboardWedding<TData = Awaited<ReturnType<typeof dashboardWedding>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardWedding>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -220,23 +262,35 @@ export function useDashboardWedding<TData = Awaited<ReturnType<typeof dashboardW
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDashboardWedding<TData = Awaited<ReturnType<typeof dashboardWedding>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardWedding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardWedding>>, TError> }
 /**
+ * Retorna a visão detalhada de indicadores e métricas de um casamento.
+ *
+ * Gera um WeddingDashboardOut contendo contagem regressiva, percentual de
+ * uso do orçamento, estatísticas de tarefas e contratos, parcelas a vencer,
+ * tarefas urgentes e distribuição de despesas por categoria.
  * @summary Wedding Dashboard
  */
-
 export function useDashboardWedding<TData = Awaited<ReturnType<typeof dashboardWedding>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardWedding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardWedding>>, TError> }
+/**
+ * Retorna a visão detalhada de indicadores e métricas de um casamento.
+ *
+ * Gera um WeddingDashboardOut contendo contagem regressiva, percentual de
+ * uso do orçamento, estatísticas de tarefas e contratos, parcelas a vencer,
+ * tarefas urgentes e distribuição de despesas por categoria.
+ * @summary Wedding Dashboard
+ */
+export function useDashboardWedding<TData = Awaited<ReturnType<typeof dashboardWedding>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardWedding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardWedding>>, TError> } {
 
   const queryOptions = getDashboardWeddingQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardWedding>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -269,9 +323,10 @@ export const dashboardChartCashFlow = (
 
 
 export const getDashboardChartCashFlowQueryKey = (params?: DashboardChartCashFlowParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/dashboard/chart/cash-flow/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dashboardChartCashFlow>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -290,13 +345,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError> }
 }
 
 export type DashboardChartCashFlowQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardChartCashFlow>>>
 export type DashboardChartCashFlowQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna o fluxo de caixa projetado mês a mês (parcelas pagas vs pendentes).
+ *
+ * Filtra as parcelas do tenant pelo ano especificado (padrão: ano corrente).
+ * @summary Dashboard Chart Cash Flow
+ */
 export function useDashboardChartCashFlow<TData = Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError = ErrorType<ErrorResponse>>(
  params: undefined |  DashboardChartCashFlowParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -306,7 +367,13 @@ export function useDashboardChartCashFlow<TData = Awaited<ReturnType<typeof dash
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError> }
+/**
+ * Retorna o fluxo de caixa projetado mês a mês (parcelas pagas vs pendentes).
+ *
+ * Filtra as parcelas do tenant pelo ano especificado (padrão: ano corrente).
+ * @summary Dashboard Chart Cash Flow
+ */
 export function useDashboardChartCashFlow<TData = Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError = ErrorType<ErrorResponse>>(
  params?: DashboardChartCashFlowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -316,23 +383,31 @@ export function useDashboardChartCashFlow<TData = Awaited<ReturnType<typeof dash
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDashboardChartCashFlow<TData = Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError = ErrorType<ErrorResponse>>(
- params?: DashboardChartCashFlowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError> }
 /**
+ * Retorna o fluxo de caixa projetado mês a mês (parcelas pagas vs pendentes).
+ *
+ * Filtra as parcelas do tenant pelo ano especificado (padrão: ano corrente).
  * @summary Dashboard Chart Cash Flow
  */
-
 export function useDashboardChartCashFlow<TData = Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError = ErrorType<ErrorResponse>>(
  params?: DashboardChartCashFlowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError> }
+/**
+ * Retorna o fluxo de caixa projetado mês a mês (parcelas pagas vs pendentes).
+ *
+ * Filtra as parcelas do tenant pelo ano especificado (padrão: ano corrente).
+ * @summary Dashboard Chart Cash Flow
+ */
+export function useDashboardChartCashFlow<TData = Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError = ErrorType<ErrorResponse>>(
+ params?: DashboardChartCashFlowParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError> } {
 
   const queryOptions = getDashboardChartCashFlowQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartCashFlow>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -365,9 +440,10 @@ export const dashboardChartTaskProgress = (
 
 
 export const getDashboardChartTaskProgressQueryKey = (params?: DashboardChartTaskProgressParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/dashboard/chart/task-progress/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dashboardChartTaskProgress>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -386,13 +462,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError> }
 }
 
 export type DashboardChartTaskProgressQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardChartTaskProgress>>>
 export type DashboardChartTaskProgressQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna o progresso percentual e contagem de tarefas dos casamentos.
+ *
+ * Ordenado pelo volume total de tarefas, com filtro opcional por ano do evento.
+ * @summary Dashboard Chart Task Progress
+ */
 export function useDashboardChartTaskProgress<TData = Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError = ErrorType<ErrorResponse>>(
  params: undefined |  DashboardChartTaskProgressParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -402,7 +484,13 @@ export function useDashboardChartTaskProgress<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError> }
+/**
+ * Retorna o progresso percentual e contagem de tarefas dos casamentos.
+ *
+ * Ordenado pelo volume total de tarefas, com filtro opcional por ano do evento.
+ * @summary Dashboard Chart Task Progress
+ */
 export function useDashboardChartTaskProgress<TData = Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError = ErrorType<ErrorResponse>>(
  params?: DashboardChartTaskProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -412,23 +500,31 @@ export function useDashboardChartTaskProgress<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDashboardChartTaskProgress<TData = Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError = ErrorType<ErrorResponse>>(
- params?: DashboardChartTaskProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError> }
 /**
+ * Retorna o progresso percentual e contagem de tarefas dos casamentos.
+ *
+ * Ordenado pelo volume total de tarefas, com filtro opcional por ano do evento.
  * @summary Dashboard Chart Task Progress
  */
-
 export function useDashboardChartTaskProgress<TData = Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError = ErrorType<ErrorResponse>>(
  params?: DashboardChartTaskProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError> }
+/**
+ * Retorna o progresso percentual e contagem de tarefas dos casamentos.
+ *
+ * Ordenado pelo volume total de tarefas, com filtro opcional por ano do evento.
+ * @summary Dashboard Chart Task Progress
+ */
+export function useDashboardChartTaskProgress<TData = Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError = ErrorType<ErrorResponse>>(
+ params?: DashboardChartTaskProgressParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError> } {
 
   const queryOptions = getDashboardChartTaskProgressQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardChartTaskProgress>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -459,9 +555,10 @@ export const dashboardOperationsList = (
 
 
 export const getDashboardOperationsListQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/dashboard/operations/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof dashboardOperationsList>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -480,13 +577,18 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardOperationsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof dashboardOperationsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardOperationsList>>, TError> }
 }
 
 export type DashboardOperationsListQueryResult = NonNullable<Awaited<ReturnType<typeof dashboardOperationsList>>>
 export type DashboardOperationsListQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna o painel operacional consolidado com os Top 5 casamentos futuros,
+ * Top 5 tarefas urgentes e Top 5 contratos pendentes do tenant.
+ * @summary Dashboard Operations
+ */
 export function useDashboardOperationsList<TData = Awaited<ReturnType<typeof dashboardOperationsList>>, TError = ErrorType<ErrorResponse>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardOperationsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -496,7 +598,12 @@ export function useDashboardOperationsList<TData = Awaited<ReturnType<typeof das
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardOperationsList>>, TError> }
+/**
+ * Retorna o painel operacional consolidado com os Top 5 casamentos futuros,
+ * Top 5 tarefas urgentes e Top 5 contratos pendentes do tenant.
+ * @summary Dashboard Operations
+ */
 export function useDashboardOperationsList<TData = Awaited<ReturnType<typeof dashboardOperationsList>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardOperationsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -506,23 +613,29 @@ export function useDashboardOperationsList<TData = Awaited<ReturnType<typeof das
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDashboardOperationsList<TData = Awaited<ReturnType<typeof dashboardOperationsList>>, TError = ErrorType<ErrorResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardOperationsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardOperationsList>>, TError> }
 /**
+ * Retorna o painel operacional consolidado com os Top 5 casamentos futuros,
+ * Top 5 tarefas urgentes e Top 5 contratos pendentes do tenant.
  * @summary Dashboard Operations
  */
-
 export function useDashboardOperationsList<TData = Awaited<ReturnType<typeof dashboardOperationsList>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardOperationsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardOperationsList>>, TError> }
+/**
+ * Retorna o painel operacional consolidado com os Top 5 casamentos futuros,
+ * Top 5 tarefas urgentes e Top 5 contratos pendentes do tenant.
+ * @summary Dashboard Operations
+ */
+export function useDashboardOperationsList<TData = Awaited<ReturnType<typeof dashboardOperationsList>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardOperationsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardOperationsList>>, TError> } {
 
   const queryOptions = getDashboardOperationsListQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof dashboardOperationsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -6,14 +6,10 @@
  */
 
 export type WeddingsListParams = {
-search?: string;
-status?: string;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  search?: string;
+  status?: string;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

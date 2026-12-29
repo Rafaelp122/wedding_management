@@ -6,14 +6,10 @@
  */
 
 export type SuppliersListParams = {
-search?: string;
-is_active?: boolean | null;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  search?: string;
+  is_active?: boolean | null;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

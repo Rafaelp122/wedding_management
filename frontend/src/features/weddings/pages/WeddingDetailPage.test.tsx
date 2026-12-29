@@ -6,6 +6,7 @@ import { useParams } from "react-router-dom";
 import { getWeddingsReadQueryKey } from "@/api/generated/v1/endpoints/weddings/weddings";
 import { http, HttpResponse } from "msw";
 import { QueryClient } from "@tanstack/react-query";
+import type { AxiosResponse } from "axios";
 import type { WeddingDashboardOut } from "@/api/generated/v1/models/weddingDashboardOut";
 
 // Mantido: mock de módulo NÃO-Orval (react-router-dom)
@@ -120,7 +121,7 @@ describe("WeddingDetailPage", () => {
     expect(
       await screen.findByText("Erro ao carregar casamento"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Network Error")).toBeInTheDocument();
+    expect(screen.getByText(/network error/i)).toBeInTheDocument();
   });
 
   it("shows 'casamento não encontrado' when data loads but wedding is null", async () => {
@@ -345,8 +346,12 @@ describe("WeddingDetailPage", () => {
       {
         data: {
           ...mockWedding,
-          total_budget: 145500,
-        }
+          total_budget: "145500",
+        },
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config: {} as unknown as AxiosResponse["config"],
       }
     );
 

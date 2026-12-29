@@ -78,9 +78,10 @@ export const suppliersList = (
 
 
 export const getSuppliersListQueryKey = (params?: SuppliersListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/suppliers/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof suppliersList>>, ErrorType<unknown>>;
     }
 
 
@@ -99,13 +100,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersList>>, TError> }
 }
 
 export type SuppliersListQueryResult = NonNullable<Awaited<ReturnType<typeof suppliersList>>>
 export type SuppliersListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista todos os fornecedores cadastrados pelo tenant autenticado.
+ *
+ * Aceita filtros de busca textual e status ativo.
+ * @summary List Suppliers
+ */
 export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<unknown>>(
  params: undefined |  SuppliersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -115,7 +122,13 @@ export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersList>>, TError> }
+/**
+ * Lista todos os fornecedores cadastrados pelo tenant autenticado.
+ *
+ * Aceita filtros de busca textual e status ativo.
+ * @summary List Suppliers
+ */
 export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<unknown>>(
  params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -125,23 +138,31 @@ export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<unknown>>(
- params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersList>>, TError> }
 /**
+ * Lista todos os fornecedores cadastrados pelo tenant autenticado.
+ *
+ * Aceita filtros de busca textual e status ativo.
  * @summary List Suppliers
  */
-
 export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<unknown>>(
  params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersList>>, TError> }
+/**
+ * Lista todos os fornecedores cadastrados pelo tenant autenticado.
+ *
+ * Aceita filtros de busca textual e status ativo.
+ * @summary List Suppliers
+ */
+export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<unknown>>(
+ params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersList>>, TError> } {
 
   const queryOptions = getSuppliersListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -172,11 +193,13 @@ export const suppliersCreate = (
 
 
 
-export const getSuppliersCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,{data: SupplierIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,{data: SupplierIn}, TContext> => {
+export const getSuppliersCreateMutationKey = () => ['suppliersCreate'] as const;
 
-const mutationKey = ['suppliersCreate'];
+export const getSuppliersCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,SuppliersCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,SuppliersCreateMutationVariables, TContext> => {
+
+const mutationKey = getSuppliersCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -186,7 +209,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersCreate>>, {data: SupplierIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersCreate>>, SuppliersCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  suppliersCreate(data,requestOptions)
@@ -202,16 +225,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SuppliersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof suppliersCreate>>>
     export type SuppliersCreateMutationBody = SupplierIn
     export type SuppliersCreateMutationError = ErrorType<ErrorResponse>
+    export type SuppliersCreateMutationVariables = {data: SupplierIn}
 
     /**
+ * Cadastra um novo fornecedor no sistema.
  * @summary Create Supplier
  */
 export const useSuppliersCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,{data: SupplierIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,SuppliersCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof suppliersCreate>>,
         TError,
-        {data: SupplierIn},
+        SuppliersCreateMutationVariables,
         TContext
       > => {
       return useMutation(getSuppliersCreateMutationOptions(options), queryClient);
@@ -236,9 +261,10 @@ export const suppliersRead = (
 
 
 export const getSuppliersReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/suppliers/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof suppliersRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -257,13 +283,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliersRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliersRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersRead>>, TError> }
 }
 
 export type SuppliersReadQueryResult = NonNullable<Awaited<ReturnType<typeof suppliersRead>>>
 export type SuppliersReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna os detalhes de um fornecedor específico.
+ * @summary Retrieve Supplier
+ */
 export function useSuppliersRead<TData = Awaited<ReturnType<typeof suppliersRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -273,7 +303,11 @@ export function useSuppliersRead<TData = Awaited<ReturnType<typeof suppliersRead
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersRead>>, TError> }
+/**
+ * Retorna os detalhes de um fornecedor específico.
+ * @summary Retrieve Supplier
+ */
 export function useSuppliersRead<TData = Awaited<ReturnType<typeof suppliersRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -283,23 +317,27 @@ export function useSuppliersRead<TData = Awaited<ReturnType<typeof suppliersRead
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSuppliersRead<TData = Awaited<ReturnType<typeof suppliersRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersRead>>, TError> }
 /**
+ * Retorna os detalhes de um fornecedor específico.
  * @summary Retrieve Supplier
  */
-
 export function useSuppliersRead<TData = Awaited<ReturnType<typeof suppliersRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersRead>>, TError> }
+/**
+ * Retorna os detalhes de um fornecedor específico.
+ * @summary Retrieve Supplier
+ */
+export function useSuppliersRead<TData = Awaited<ReturnType<typeof suppliersRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersRead>>, TError> } {
 
   const queryOptions = getSuppliersReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof suppliersRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -331,11 +369,13 @@ export const suppliersUpdate = (
 
 
 
-export const getSuppliersUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,{uuid: string;data: SupplierPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,{uuid: string;data: SupplierPatchIn}, TContext> => {
+export const getSuppliersUpdateMutationKey = () => ['suppliersUpdate'] as const;
 
-const mutationKey = ['suppliersUpdate'];
+export const getSuppliersUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,SuppliersUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,SuppliersUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSuppliersUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -345,7 +385,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersUpdate>>, {uuid: string;data: SupplierPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersUpdate>>, SuppliersUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  suppliersUpdate(uuid,data,requestOptions)
@@ -361,16 +401,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SuppliersUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof suppliersUpdate>>>
     export type SuppliersUpdateMutationBody = SupplierPatchIn
     export type SuppliersUpdateMutationError = ErrorType<ErrorResponse>
+    export type SuppliersUpdateMutationVariables = {uuid: string;data: SupplierPatchIn}
 
     /**
+ * Atualiza informações específicas de um fornecedor (nome, contato, endereço, status).
  * @summary Update Supplier
  */
 export const useSuppliersUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,{uuid: string;data: SupplierPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,SuppliersUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof suppliersUpdate>>,
         TError,
-        {uuid: string;data: SupplierPatchIn},
+        SuppliersUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getSuppliersUpdateMutationOptions(options), queryClient);
@@ -394,11 +436,13 @@ export const suppliersDelete = (
 
 
 
-export const getSuppliersDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof suppliersDelete>>, TError,{uuid: string}, TContext> => {
+export const getSuppliersDeleteMutationKey = () => ['suppliersDelete'] as const;
 
-const mutationKey = ['suppliersDelete'];
+export const getSuppliersDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersDelete>>, TError,SuppliersDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof suppliersDelete>>, TError,SuppliersDeleteMutationVariables, TContext> => {
+
+const mutationKey = getSuppliersDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -408,7 +452,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersDelete>>, SuppliersDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  suppliersDelete(uuid,requestOptions)
@@ -424,16 +468,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SuppliersDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof suppliersDelete>>>
 
     export type SuppliersDeleteMutationError = ErrorType<ErrorResponse>
+    export type SuppliersDeleteMutationVariables = {uuid: string}
 
     /**
+ * Remove o cadastro de um fornecedor do sistema.
  * @summary Delete Supplier
  */
 export const useSuppliersDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersDelete>>, TError,SuppliersDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof suppliersDelete>>,
         TError,
-        {uuid: string},
+        SuppliersDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getSuppliersDeleteMutationOptions(options), queryClient);

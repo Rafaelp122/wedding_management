@@ -15,6 +15,7 @@ import * as zod from 'zod';
  */
 export const suppliersListQuerySearchDefault = ``;
 export const suppliersListQueryLimitDefault = 100;
+export const suppliersListQueryLimitMin = 1;
 
 export const suppliersListQueryOffsetDefault = 0;
 export const suppliersListQueryOffsetMin = 0;
@@ -24,7 +25,7 @@ export const suppliersListQueryOffsetMin = 0;
 export const SuppliersListQueryParams = zod.object({
   "search": zod.string().default(suppliersListQuerySearchDefault),
   "is_active": zod.union([zod.boolean(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(suppliersListQueryLimitDefault),
+  "limit": zod.int().min(suppliersListQueryLimitMin).default(suppliersListQueryLimitDefault),
   "offset": zod.int().min(suppliersListQueryOffsetMin).default(suppliersListQueryOffsetDefault)
 })
 

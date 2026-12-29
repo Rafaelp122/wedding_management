@@ -63,9 +63,10 @@ export const coreHealthCheck = (
 
 
 export const getCoreHealthCheckQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/health`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof coreHealthCheck>>, ErrorType<unknown>>;
     }
 
 
@@ -84,13 +85,18 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof coreHealthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof coreHealthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coreHealthCheck>>, TError> }
 }
 
 export type CoreHealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof coreHealthCheck>>>
 export type CoreHealthCheckQueryError = ErrorType<unknown>
 
 
+/**
+ * Verifica a saúde do serviço e a conectividade com o banco de dados.
+ * Pode ser pingado por serviços externos de monitoramento.
+ * @summary Health Check
+ */
 export function useCoreHealthCheck<TData = Awaited<ReturnType<typeof coreHealthCheck>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof coreHealthCheck>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -100,7 +106,12 @@ export function useCoreHealthCheck<TData = Awaited<ReturnType<typeof coreHealthC
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coreHealthCheck>>, TError> }
+/**
+ * Verifica a saúde do serviço e a conectividade com o banco de dados.
+ * Pode ser pingado por serviços externos de monitoramento.
+ * @summary Health Check
+ */
 export function useCoreHealthCheck<TData = Awaited<ReturnType<typeof coreHealthCheck>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coreHealthCheck>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -110,23 +121,29 @@ export function useCoreHealthCheck<TData = Awaited<ReturnType<typeof coreHealthC
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCoreHealthCheck<TData = Awaited<ReturnType<typeof coreHealthCheck>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coreHealthCheck>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coreHealthCheck>>, TError> }
 /**
+ * Verifica a saúde do serviço e a conectividade com o banco de dados.
+ * Pode ser pingado por serviços externos de monitoramento.
  * @summary Health Check
  */
-
 export function useCoreHealthCheck<TData = Awaited<ReturnType<typeof coreHealthCheck>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coreHealthCheck>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coreHealthCheck>>, TError> }
+/**
+ * Verifica a saúde do serviço e a conectividade com o banco de dados.
+ * Pode ser pingado por serviços externos de monitoramento.
+ * @summary Health Check
+ */
+export function useCoreHealthCheck<TData = Awaited<ReturnType<typeof coreHealthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coreHealthCheck>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coreHealthCheck>>, TError> } {
 
   const queryOptions = getCoreHealthCheckQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coreHealthCheck>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -165,7 +165,7 @@ describe("ExpenseInstallmentRow", () => {
       await user.click(screen.getByRole("button", { name: "Salvar ajuste da parcela" }));
 
       expect(onAdjust).toHaveBeenCalledWith("inst-adj", {
-        amount: "750.5",
+        amount: "750.50",
         due_date: "2026-09-15",
       });
     });

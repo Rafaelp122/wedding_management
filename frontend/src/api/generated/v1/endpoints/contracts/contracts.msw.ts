@@ -9,15 +9,26 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  ContractAddendumIn,
   ContractAddendumOut,
+  ContractAddendumSignIn,
   ContractDetailAggregateOut,
   ContractDownloadUrlOut,
+  ContractFullCreateIn,
+  ContractIn,
   ContractOut,
+  ContractPatchIn,
+  ContractSignIn,
+  ContractStatusTransitionIn,
   ContractSummaryOut,
+  ContractUploadIn,
+  ContractUploadUrlIn,
   ContractUploadUrlOut,
   PagedContractAddendumOut,
   PagedContractOut
@@ -49,8 +60,8 @@ import {
 export { getContractsListResponseMock, getContractsCreateResponseMock, getContractsSummaryGetResponseMock, getContractsDetailsReadResponseMock, getContractsReadResponseMock, getContractsUpdateResponseMock, getContractsUploadUrlResponseMock, getContractsUploadFileResponseMock, getContractsCreateFullResponseMock, getContractsSignResponseMock, getContractsStatusTransitionResponseMock, getContractsSendToPendingResponseMock, getContractsCancelResponseMock, getContractsRevertToDraftResponseMock, getContractsDownloadUrlResponseMock, getContractsDetachFileResponseMock, getContractsAddendumsListResponseMock, getContractsAddendumsCreateResponseMock, getContractsAddendumsSignResponseMock, getContractsAddendumsCancelResponseMock } from './contracts.faker';
 
 
-export const getContractsListMockHandler = (overrideResponse?: PagedContractOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedContractOut> | PagedContractOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/contracts/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getContractsListMockHandler = (overrideResponse?: PagedContractOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedContractOut> | PagedContractOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/contracts/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -61,8 +72,8 @@ export const getContractsListMockHandler = (overrideResponse?: PagedContractOut 
   }, options)
 }
 
-export const getContractsCreateMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsCreateMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<PathParams, ContractIn>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ContractIn>('*/api/v1/contracts/', async (info: Parameters<HttpResponseResolver<PathParams, ContractIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -73,8 +84,8 @@ export const getContractsCreateMockHandler = (overrideResponse?: ContractOut | (
   }, options)
 }
 
-export const getContractsSummaryGetMockHandler = (overrideResponse?: ContractSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractSummaryOut> | ContractSummaryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/contracts/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getContractsSummaryGetMockHandler = (overrideResponse?: ContractSummaryOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ContractSummaryOut> | ContractSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/contracts/summary/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -85,8 +96,8 @@ export const getContractsSummaryGetMockHandler = (overrideResponse?: ContractSum
   }, options)
 }
 
-export const getContractsDetailsReadMockHandler = (overrideResponse?: ContractDetailAggregateOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractDetailAggregateOut> | ContractDetailAggregateOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/contracts/:uuid/details/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getContractsDetailsReadMockHandler = (overrideResponse?: ContractDetailAggregateOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ContractDetailAggregateOut> | ContractDetailAggregateOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/contracts/:uuid/details/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -97,8 +108,8 @@ export const getContractsDetailsReadMockHandler = (overrideResponse?: ContractDe
   }, options)
 }
 
-export const getContractsReadMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/contracts/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getContractsReadMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/contracts/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -109,8 +120,8 @@ export const getContractsReadMockHandler = (overrideResponse?: ContractOut | ((i
   }, options)
 }
 
-export const getContractsUpdateMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/contracts/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getContractsUpdateMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ContractPatchIn>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, ContractPatchIn>('*/api/v1/contracts/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ContractPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -121,8 +132,8 @@ export const getContractsUpdateMockHandler = (overrideResponse?: ContractOut | (
   }, options)
 }
 
-export const getContractsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/contracts/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getContractsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/contracts/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -131,8 +142,8 @@ export const getContractsDeleteMockHandler = (overrideResponse?: void | ((info: 
   }, options)
 }
 
-export const getContractsUploadUrlMockHandler = (overrideResponse?: ContractUploadUrlOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractUploadUrlOut> | ContractUploadUrlOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/upload-url/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsUploadUrlMockHandler = (overrideResponse?: ContractUploadUrlOut | ((info: Parameters<HttpResponseResolver<PathParams, ContractUploadUrlIn>>[0]) => Promise<ContractUploadUrlOut> | ContractUploadUrlOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ContractUploadUrlIn>('*/api/v1/contracts/upload-url/', async (info: Parameters<HttpResponseResolver<PathParams, ContractUploadUrlIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -143,8 +154,8 @@ export const getContractsUploadUrlMockHandler = (overrideResponse?: ContractUplo
   }, options)
 }
 
-export const getContractsUploadFileMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:uuid/upload/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsUploadFileMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ContractUploadIn>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ContractUploadIn>('*/api/v1/contracts/:uuid/upload/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ContractUploadIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -155,8 +166,8 @@ export const getContractsUploadFileMockHandler = (overrideResponse?: ContractOut
   }, options)
 }
 
-export const getContractsCreateFullMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/full/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsCreateFullMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<PathParams, ContractFullCreateIn>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ContractFullCreateIn>('*/api/v1/contracts/full/', async (info: Parameters<HttpResponseResolver<PathParams, ContractFullCreateIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -167,8 +178,8 @@ export const getContractsCreateFullMockHandler = (overrideResponse?: ContractOut
   }, options)
 }
 
-export const getContractsSignMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:uuid/sign/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsSignMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ContractSignIn | null>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ContractSignIn | null>('*/api/v1/contracts/:uuid/sign/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ContractSignIn | null>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -179,8 +190,8 @@ export const getContractsSignMockHandler = (overrideResponse?: ContractOut | ((i
   }, options)
 }
 
-export const getContractsStatusTransitionMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:uuid/transition/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsStatusTransitionMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ContractStatusTransitionIn>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ContractStatusTransitionIn>('*/api/v1/contracts/:uuid/transition/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ContractStatusTransitionIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -191,8 +202,8 @@ export const getContractsStatusTransitionMockHandler = (overrideResponse?: Contr
   }, options)
 }
 
-export const getContractsSendToPendingMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:uuid/send-to-pending/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsSendToPendingMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/contracts/:uuid/send-to-pending/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -203,8 +214,8 @@ export const getContractsSendToPendingMockHandler = (overrideResponse?: Contract
   }, options)
 }
 
-export const getContractsCancelMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:uuid/cancel/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsCancelMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/contracts/:uuid/cancel/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -215,8 +226,8 @@ export const getContractsCancelMockHandler = (overrideResponse?: ContractOut | (
   }, options)
 }
 
-export const getContractsRevertToDraftMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:uuid/revert-to-draft/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsRevertToDraftMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/contracts/:uuid/revert-to-draft/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -227,8 +238,8 @@ export const getContractsRevertToDraftMockHandler = (overrideResponse?: Contract
   }, options)
 }
 
-export const getContractsDownloadUrlMockHandler = (overrideResponse?: ContractDownloadUrlOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ContractDownloadUrlOut> | ContractDownloadUrlOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/contracts/:uuid/download-url/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getContractsDownloadUrlMockHandler = (overrideResponse?: ContractDownloadUrlOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ContractDownloadUrlOut> | ContractDownloadUrlOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/contracts/:uuid/download-url/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -239,8 +250,8 @@ export const getContractsDownloadUrlMockHandler = (overrideResponse?: ContractDo
   }, options)
 }
 
-export const getContractsDetachFileMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:uuid/detach-file/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsDetachFileMockHandler = (overrideResponse?: ContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ContractOut> | ContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/contracts/:uuid/detach-file/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -251,8 +262,8 @@ export const getContractsDetachFileMockHandler = (overrideResponse?: ContractOut
   }, options)
 }
 
-export const getContractsAddendumsListMockHandler = (overrideResponse?: PagedContractAddendumOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedContractAddendumOut> | PagedContractAddendumOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/contracts/:contractId/addendums/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getContractsAddendumsListMockHandler = (overrideResponse?: PagedContractAddendumOut | ((info: Parameters<HttpResponseResolver<{ contractId: string }>>[0]) => Promise<PagedContractAddendumOut> | PagedContractAddendumOut), options?: RequestHandlerOptions) => {
+  return http.get<{ contractId: string }>('*/api/v1/contracts/:contractId/addendums/', async (info: Parameters<HttpResponseResolver<{ contractId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -263,8 +274,8 @@ export const getContractsAddendumsListMockHandler = (overrideResponse?: PagedCon
   }, options)
 }
 
-export const getContractsAddendumsCreateMockHandler = (overrideResponse?: ContractAddendumOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractAddendumOut> | ContractAddendumOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:contractId/addendums/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsAddendumsCreateMockHandler = (overrideResponse?: ContractAddendumOut | ((info: Parameters<HttpResponseResolver<{ contractId: string }, ContractAddendumIn>>[0]) => Promise<ContractAddendumOut> | ContractAddendumOut), options?: RequestHandlerOptions) => {
+  return http.post<{ contractId: string }, ContractAddendumIn>('*/api/v1/contracts/:contractId/addendums/', async (info: Parameters<HttpResponseResolver<{ contractId: string }, ContractAddendumIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -275,8 +286,8 @@ export const getContractsAddendumsCreateMockHandler = (overrideResponse?: Contra
   }, options)
 }
 
-export const getContractsAddendumsSignMockHandler = (overrideResponse?: ContractAddendumOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractAddendumOut> | ContractAddendumOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:contractId/addendums/:addendumId/sign/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsAddendumsSignMockHandler = (overrideResponse?: ContractAddendumOut | ((info: Parameters<HttpResponseResolver<{ contractId: string; addendumId: string }, ContractAddendumSignIn | null>>[0]) => Promise<ContractAddendumOut> | ContractAddendumOut), options?: RequestHandlerOptions) => {
+  return http.post<{ contractId: string; addendumId: string }, ContractAddendumSignIn | null>('*/api/v1/contracts/:contractId/addendums/:addendumId/sign/', async (info: Parameters<HttpResponseResolver<{ contractId: string; addendumId: string }, ContractAddendumSignIn | null>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -287,8 +298,8 @@ export const getContractsAddendumsSignMockHandler = (overrideResponse?: Contract
   }, options)
 }
 
-export const getContractsAddendumsCancelMockHandler = (overrideResponse?: ContractAddendumOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ContractAddendumOut> | ContractAddendumOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/contracts/:contractId/addendums/:addendumId/cancel/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getContractsAddendumsCancelMockHandler = (overrideResponse?: ContractAddendumOut | ((info: Parameters<HttpResponseResolver<{ contractId: string; addendumId: string }>>[0]) => Promise<ContractAddendumOut> | ContractAddendumOut), options?: RequestHandlerOptions) => {
+  return http.post<{ contractId: string; addendumId: string }>('*/api/v1/contracts/:contractId/addendums/:addendumId/cancel/', async (info: Parameters<HttpResponseResolver<{ contractId: string; addendumId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -299,8 +310,8 @@ export const getContractsAddendumsCancelMockHandler = (overrideResponse?: Contra
   }, options)
 }
 
-export const getContractsAddendumsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/contracts/:contractId/addendums/:addendumId/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getContractsAddendumsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ contractId: string; addendumId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ contractId: string; addendumId: string }>('*/api/v1/contracts/:contractId/addendums/:addendumId/', async (info: Parameters<HttpResponseResolver<{ contractId: string; addendumId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,

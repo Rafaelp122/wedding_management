@@ -9,6 +9,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -23,8 +24,8 @@ import {
 export { getCoreCronDailyBatchResponseMock } from './internal-cron.faker';
 
 
-export const getCoreCronDailyBatchMockHandler = (overrideResponse?: DailyBatchResponse | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<DailyBatchResponse> | DailyBatchResponse), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/internal/cron/daily-batch/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCoreCronDailyBatchMockHandler = (overrideResponse?: DailyBatchResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DailyBatchResponse> | DailyBatchResponse), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/internal/cron/daily-batch/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

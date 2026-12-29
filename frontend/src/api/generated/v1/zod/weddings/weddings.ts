@@ -24,6 +24,7 @@ export const WeddingsLookupResponse = zod.array(WeddingsLookupResponseItem)
 export const weddingsListQuerySearchDefault = ``;
 export const weddingsListQueryStatusDefault = ``;
 export const weddingsListQueryLimitDefault = 100;
+export const weddingsListQueryLimitMin = 1;
 
 export const weddingsListQueryOffsetDefault = 0;
 export const weddingsListQueryOffsetMin = 0;
@@ -33,7 +34,7 @@ export const weddingsListQueryOffsetMin = 0;
 export const WeddingsListQueryParams = zod.object({
   "search": zod.string().default(weddingsListQuerySearchDefault),
   "status": zod.string().default(weddingsListQueryStatusDefault),
-  "limit": zod.int().min(1).default(weddingsListQueryLimitDefault),
+  "limit": zod.int().min(weddingsListQueryLimitMin).default(weddingsListQueryLimitDefault),
   "offset": zod.int().min(weddingsListQueryOffsetMin).default(weddingsListQueryOffsetDefault)
 })
 
@@ -114,12 +115,16 @@ export const WeddingsListResponse = zod.object({
 /**
  * @summary Create Wedding
  */
+export const weddingsCreateBodyGroomNameMin = 1;
 export const weddingsCreateBodyGroomNameMax = 100;
 
+export const weddingsCreateBodyBrideNameMin = 1;
 export const weddingsCreateBodyBrideNameMax = 100;
 
+export const weddingsCreateBodyLocationMin = 1;
 export const weddingsCreateBodyLocationMax = 255;
 
+export const weddingsCreateBodyExpectedGuestsOneMin = 1;
 
 export const weddingsCreateBodyTemplateOneMax = 50;
 
@@ -144,11 +149,11 @@ export const weddingsCreateBodyDaysBeforeInProgressMin = 0;
 
 
 export const WeddingsCreateBody = zod.object({
-  "groom_name": zod.string().min(1).max(weddingsCreateBodyGroomNameMax),
-  "bride_name": zod.string().min(1).max(weddingsCreateBodyBrideNameMax),
+  "groom_name": zod.string().min(weddingsCreateBodyGroomNameMin).max(weddingsCreateBodyGroomNameMax),
+  "bride_name": zod.string().min(weddingsCreateBodyBrideNameMin).max(weddingsCreateBodyBrideNameMax),
   "date": zod.iso.date(),
-  "location": zod.string().min(1).max(weddingsCreateBodyLocationMax),
-  "expected_guests": zod.union([zod.int().min(1),zod.null()]).optional(),
+  "location": zod.string().min(weddingsCreateBodyLocationMin).max(weddingsCreateBodyLocationMax),
+  "expected_guests": zod.union([zod.int().min(weddingsCreateBodyExpectedGuestsOneMin),zod.null()]).optional(),
   "template": zod.union([zod.string().max(weddingsCreateBodyTemplateOneMax),zod.null()]).optional(),
   "client_name": zod.string().max(weddingsCreateBodyClientNameMax).default(weddingsCreateBodyClientNameDefault),
   "client_cpf": zod.string().max(weddingsCreateBodyClientCpfMax).default(weddingsCreateBodyClientCpfDefault),
@@ -237,6 +242,7 @@ export const WeddingsByMonthQueryParams = zod.object({
   "year": zod.int()
 })
 
+export const weddingsByMonthResponseMonthMin = 1;
 export const weddingsByMonthResponseMonthMax = 12;
 
 export const weddingsByMonthResponseCountMin = 0;
@@ -244,7 +250,7 @@ export const weddingsByMonthResponseCountMin = 0;
 
 
 export const WeddingsByMonthResponseItem = zod.object({
-  "month": zod.int().min(1).max(weddingsByMonthResponseMonthMax),
+  "month": zod.int().min(weddingsByMonthResponseMonthMin).max(weddingsByMonthResponseMonthMax),
   "count": zod.int().min(weddingsByMonthResponseCountMin)
 })
 export const WeddingsByMonthResponse = zod.array(WeddingsByMonthResponseItem)
@@ -253,13 +259,16 @@ export const WeddingsByMonthResponse = zod.array(WeddingsByMonthResponseItem)
  * Cria uma proposta de casamento com status inicial PROPOSAL.
  * @summary Create Wedding Proposal
  */
+export const createWeddingProposalBodyGroomNameMin = 1;
 export const createWeddingProposalBodyGroomNameMax = 100;
 
+export const createWeddingProposalBodyBrideNameMin = 1;
 export const createWeddingProposalBodyBrideNameMax = 100;
 
 export const createWeddingProposalBodyLocationDefault = ``;
 export const createWeddingProposalBodyLocationMax = 255;
 
+export const createWeddingProposalBodyExpectedGuestsOneMin = 1;
 
 export const createWeddingProposalBodyTemplateOneMax = 50;
 
@@ -284,11 +293,11 @@ export const createWeddingProposalBodyDaysBeforeInProgressMin = 0;
 
 
 export const CreateWeddingProposalBody = zod.object({
-  "groom_name": zod.string().min(1).max(createWeddingProposalBodyGroomNameMax),
-  "bride_name": zod.string().min(1).max(createWeddingProposalBodyBrideNameMax),
+  "groom_name": zod.string().min(createWeddingProposalBodyGroomNameMin).max(createWeddingProposalBodyGroomNameMax),
+  "bride_name": zod.string().min(createWeddingProposalBodyBrideNameMin).max(createWeddingProposalBodyBrideNameMax),
   "date": zod.iso.date(),
   "location": zod.string().max(createWeddingProposalBodyLocationMax).default(createWeddingProposalBodyLocationDefault),
-  "expected_guests": zod.union([zod.int().min(1),zod.null()]).optional(),
+  "expected_guests": zod.union([zod.int().min(createWeddingProposalBodyExpectedGuestsOneMin),zod.null()]).optional(),
   "template": zod.union([zod.string().max(createWeddingProposalBodyTemplateOneMax),zod.null()]).optional(),
   "client_name": zod.string().max(createWeddingProposalBodyClientNameMax).default(createWeddingProposalBodyClientNameDefault),
   "client_cpf": zod.string().max(createWeddingProposalBodyClientCpfMax).default(createWeddingProposalBodyClientCpfDefault),
@@ -454,12 +463,16 @@ export const WeddingsUpdateParams = zod.object({
   "uuid": zod.string()
 })
 
+export const weddingsUpdateBodyGroomNameOneMin = 1;
 export const weddingsUpdateBodyGroomNameOneMax = 100;
 
+export const weddingsUpdateBodyBrideNameOneMin = 1;
 export const weddingsUpdateBodyBrideNameOneMax = 100;
 
+export const weddingsUpdateBodyLocationOneMin = 1;
 export const weddingsUpdateBodyLocationOneMax = 255;
 
+export const weddingsUpdateBodyExpectedGuestsOneMin = 1;
 
 export const weddingsUpdateBodyClientNameOneMax = 255;
 
@@ -476,11 +489,11 @@ export const weddingsUpdateBodyDaysBeforeInProgressOneMin = 0;
 
 
 export const WeddingsUpdateBody = zod.object({
-  "groom_name": zod.union([zod.string().min(1).max(weddingsUpdateBodyGroomNameOneMax),zod.null()]).optional(),
-  "bride_name": zod.union([zod.string().min(1).max(weddingsUpdateBodyBrideNameOneMax),zod.null()]).optional(),
+  "groom_name": zod.union([zod.string().min(weddingsUpdateBodyGroomNameOneMin).max(weddingsUpdateBodyGroomNameOneMax),zod.null()]).optional(),
+  "bride_name": zod.union([zod.string().min(weddingsUpdateBodyBrideNameOneMin).max(weddingsUpdateBodyBrideNameOneMax),zod.null()]).optional(),
   "date": zod.union([zod.iso.date(),zod.null()]).optional(),
-  "location": zod.union([zod.string().min(1).max(weddingsUpdateBodyLocationOneMax),zod.null()]).optional(),
-  "expected_guests": zod.union([zod.int().min(1),zod.null()]).optional(),
+  "location": zod.union([zod.string().min(weddingsUpdateBodyLocationOneMin).max(weddingsUpdateBodyLocationOneMax),zod.null()]).optional(),
+  "expected_guests": zod.union([zod.int().min(weddingsUpdateBodyExpectedGuestsOneMin),zod.null()]).optional(),
   "status": zod.union([zod.enum(['PROPOSAL', 'PLANNING', 'IN_PROGRESS', 'COMPLETED', 'CANCELED']),zod.null()]).optional(),
   "client_name": zod.union([zod.string().max(weddingsUpdateBodyClientNameOneMax),zod.null()]).optional(),
   "client_cpf": zod.union([zod.string().max(weddingsUpdateBodyClientCpfOneMax),zod.null()]).optional(),
@@ -820,13 +833,14 @@ export const savePlannerContractBodyEffectiveAmountOneMin = 0;
 
 export const savePlannerContractBodyEffectiveAmountTwoRegExp = new RegExp('^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$');
 export const savePlannerContractBodyInstallmentsCountDefault = 1;
+export const savePlannerContractBodyInstallmentsCountMin = 1;
 
 export const savePlannerContractBodyStatusDefault = `DRAFT`;
 
 export const SavePlannerContractBody = zod.object({
   "service_tier": zod.union([zod.enum(['COMPLETA', 'PARCIAL', 'FINAL']),zod.string()]).default(savePlannerContractBodyServiceTierDefault),
   "effective_amount": zod.union([zod.number().min(savePlannerContractBodyEffectiveAmountOneMin),zod.string().regex(savePlannerContractBodyEffectiveAmountTwoRegExp)]),
-  "installments_count": zod.int().min(1).default(savePlannerContractBodyInstallmentsCountDefault),
+  "installments_count": zod.int().min(savePlannerContractBodyInstallmentsCountMin).default(savePlannerContractBodyInstallmentsCountDefault),
   "signed_date": zod.union([zod.iso.date(),zod.null()]).optional(),
   "status": zod.union([zod.enum(['DRAFT', 'SIGNED', 'CANCELED']),zod.string()]).default(savePlannerContractBodyStatusDefault)
 })

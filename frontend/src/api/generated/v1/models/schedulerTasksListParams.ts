@@ -7,14 +7,10 @@
 import type { SchedulerTasksListStatus } from './schedulerTasksListStatus';
 
 export type SchedulerTasksListParams = {
-wedding_id?: string | null;
-status?: SchedulerTasksListStatus;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  wedding_id?: string | null;
+  status?: SchedulerTasksListStatus;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

@@ -19,7 +19,7 @@ import type {
 } from '../../models';
 
 
-export const getAuthRegisterUserResponseMock = (overrideResponse: Partial<Extract<UserOut, object>> = {}): UserOut => ({uuid: faker.string.alpha({length: {min: 10, max: 20}}), email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), last_name: faker.string.alpha({length: {min: 10, max: 20}}), company_slug: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,]), undefined]), is_email_verified: faker.datatype.boolean(), ...overrideResponse})
+export const getAuthRegisterUserResponseMock = (overrideResponse: Partial<Extract<UserOut, object>> = {}): UserOut => ({uuid: faker.string.alpha({length: {min: 10, max: 20}}), email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), last_name: faker.string.alpha({length: {min: 10, max: 20}}), company_slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}),null,]), is_email_verified: faker.datatype.boolean(), ...overrideResponse})
 
 export const getAuthObtainTokenResponseMock = (overrideResponse: Partial<Extract<TokenOut, object>> = {}): TokenOut => ({access: faker.string.alpha({length: {min: 10, max: 20}}), refresh: faker.string.alpha({length: {min: 10, max: 20}}), user: {id: faker.number.int(), uuid: faker.string.alpha({length: {min: 10, max: 20}}), email: faker.string.alpha({length: {min: 10, max: 20}}), first_name: faker.string.alpha({length: {min: 10, max: 20}}), last_name: faker.string.alpha({length: {min: 10, max: 20}}), is_email_verified: faker.datatype.boolean()}, ...overrideResponse})
 

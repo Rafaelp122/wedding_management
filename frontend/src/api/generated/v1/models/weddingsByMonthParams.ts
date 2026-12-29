@@ -6,5 +6,5 @@
  */
 
 export type WeddingsByMonthParams = {
-year: number;
+  year: number;
 };

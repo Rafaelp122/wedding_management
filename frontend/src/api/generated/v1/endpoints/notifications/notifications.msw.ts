@@ -9,10 +9,13 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  BulkNotificationIdsIn,
   BulkOperationOut,
   MarkAllReadOut,
   NotificationOut,
@@ -33,8 +36,8 @@ import {
 export { getNotificationsListResponseMock, getNotificationsUnreadCountResponseMock, getNotificationsMarkAllAsReadResponseMock, getNotificationsBulkMarkAsReadResponseMock, getNotificationsBulkDeleteResponseMock, getNotificationsClearAllResponseMock, getNotificationsMarkAsReadResponseMock } from './notifications.faker';
 
 
-export const getNotificationsListMockHandler = (overrideResponse?: PagedNotificationOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedNotificationOut> | PagedNotificationOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/notifications/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getNotificationsListMockHandler = (overrideResponse?: PagedNotificationOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedNotificationOut> | PagedNotificationOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/notifications/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -45,8 +48,8 @@ export const getNotificationsListMockHandler = (overrideResponse?: PagedNotifica
   }, options)
 }
 
-export const getNotificationsUnreadCountMockHandler = (overrideResponse?: UnreadCountOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UnreadCountOut> | UnreadCountOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/notifications/unread-count/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getNotificationsUnreadCountMockHandler = (overrideResponse?: UnreadCountOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<UnreadCountOut> | UnreadCountOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/notifications/unread-count/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -57,8 +60,8 @@ export const getNotificationsUnreadCountMockHandler = (overrideResponse?: Unread
   }, options)
 }
 
-export const getNotificationsMarkAllAsReadMockHandler = (overrideResponse?: MarkAllReadOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<MarkAllReadOut> | MarkAllReadOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/notifications/read-all/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getNotificationsMarkAllAsReadMockHandler = (overrideResponse?: MarkAllReadOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MarkAllReadOut> | MarkAllReadOut), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/notifications/read-all/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -69,8 +72,8 @@ export const getNotificationsMarkAllAsReadMockHandler = (overrideResponse?: Mark
   }, options)
 }
 
-export const getNotificationsBulkMarkAsReadMockHandler = (overrideResponse?: BulkOperationOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BulkOperationOut> | BulkOperationOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/notifications/bulk-read/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getNotificationsBulkMarkAsReadMockHandler = (overrideResponse?: BulkOperationOut | ((info: Parameters<HttpResponseResolver<PathParams, BulkNotificationIdsIn>>[0]) => Promise<BulkOperationOut> | BulkOperationOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkNotificationIdsIn>('*/api/v1/notifications/bulk-read/', async (info: Parameters<HttpResponseResolver<PathParams, BulkNotificationIdsIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -81,8 +84,8 @@ export const getNotificationsBulkMarkAsReadMockHandler = (overrideResponse?: Bul
   }, options)
 }
 
-export const getNotificationsBulkDeleteMockHandler = (overrideResponse?: BulkOperationOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BulkOperationOut> | BulkOperationOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/notifications/bulk-delete/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getNotificationsBulkDeleteMockHandler = (overrideResponse?: BulkOperationOut | ((info: Parameters<HttpResponseResolver<PathParams, BulkNotificationIdsIn>>[0]) => Promise<BulkOperationOut> | BulkOperationOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BulkNotificationIdsIn>('*/api/v1/notifications/bulk-delete/', async (info: Parameters<HttpResponseResolver<PathParams, BulkNotificationIdsIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -93,8 +96,8 @@ export const getNotificationsBulkDeleteMockHandler = (overrideResponse?: BulkOpe
   }, options)
 }
 
-export const getNotificationsClearAllMockHandler = (overrideResponse?: BulkOperationOut | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<BulkOperationOut> | BulkOperationOut), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/notifications/clear-all/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getNotificationsClearAllMockHandler = (overrideResponse?: BulkOperationOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BulkOperationOut> | BulkOperationOut), options?: RequestHandlerOptions) => {
+  return http.delete('*/api/v1/notifications/clear-all/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -105,8 +108,8 @@ export const getNotificationsClearAllMockHandler = (overrideResponse?: BulkOpera
   }, options)
 }
 
-export const getNotificationsMarkAsReadMockHandler = (overrideResponse?: NotificationOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<NotificationOut> | NotificationOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/notifications/:notificationId/read/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getNotificationsMarkAsReadMockHandler = (overrideResponse?: NotificationOut | ((info: Parameters<HttpResponseResolver<{ notificationId: string }>>[0]) => Promise<NotificationOut> | NotificationOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ notificationId: string }>('*/api/v1/notifications/:notificationId/read/', async (info: Parameters<HttpResponseResolver<{ notificationId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -117,8 +120,8 @@ export const getNotificationsMarkAsReadMockHandler = (overrideResponse?: Notific
   }, options)
 }
 
-export const getNotificationsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/notifications/:notificationId/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getNotificationsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ notificationId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ notificationId: string }>('*/api/v1/notifications/:notificationId/', async (info: Parameters<HttpResponseResolver<{ notificationId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
