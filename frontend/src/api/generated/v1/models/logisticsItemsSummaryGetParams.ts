@@ -6,5 +6,5 @@
  */
 
 export type LogisticsItemsSummaryGetParams = {
-wedding_id?: string | null;
+  wedding_id?: string | null;
 };

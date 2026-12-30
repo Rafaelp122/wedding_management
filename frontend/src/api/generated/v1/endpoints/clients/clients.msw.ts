@@ -9,11 +9,15 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  ClientIn,
   ClientOut,
+  ClientPatchIn,
   PagedClientOut
 } from '../../models';
 
@@ -27,8 +31,8 @@ import {
 export { getListClientsResponseMock, getCreateClientResponseMock, getGetClientResponseMock, getUpdateClientResponseMock } from './clients.faker';
 
 
-export const getListClientsMockHandler = (overrideResponse?: PagedClientOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedClientOut> | PagedClientOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/clients/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getListClientsMockHandler = (overrideResponse?: PagedClientOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedClientOut> | PagedClientOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/clients/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -39,8 +43,8 @@ export const getListClientsMockHandler = (overrideResponse?: PagedClientOut | ((
   }, options)
 }
 
-export const getCreateClientMockHandler = (overrideResponse?: ClientOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ClientOut> | ClientOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/clients/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateClientMockHandler = (overrideResponse?: ClientOut | ((info: Parameters<HttpResponseResolver<PathParams, ClientIn>>[0]) => Promise<ClientOut> | ClientOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ClientIn>('*/api/v1/clients/', async (info: Parameters<HttpResponseResolver<PathParams, ClientIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -51,8 +55,8 @@ export const getCreateClientMockHandler = (overrideResponse?: ClientOut | ((info
   }, options)
 }
 
-export const getGetClientMockHandler = (overrideResponse?: ClientOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ClientOut> | ClientOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/clients/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getGetClientMockHandler = (overrideResponse?: ClientOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ClientOut> | ClientOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/clients/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -63,8 +67,8 @@ export const getGetClientMockHandler = (overrideResponse?: ClientOut | ((info: P
   }, options)
 }
 
-export const getUpdateClientMockHandler = (overrideResponse?: ClientOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ClientOut> | ClientOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/clients/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getUpdateClientMockHandler = (overrideResponse?: ClientOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ClientPatchIn>>[0]) => Promise<ClientOut> | ClientOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, ClientPatchIn>('*/api/v1/clients/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ClientPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -75,8 +79,8 @@ export const getUpdateClientMockHandler = (overrideResponse?: ClientOut | ((info
   }, options)
 }
 
-export const getDeleteClientMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/clients/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getDeleteClientMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/clients/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,

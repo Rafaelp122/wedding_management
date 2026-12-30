@@ -12,6 +12,7 @@ import * as zod from 'zod';
  * @summary List Notifications
  */
 export const notificationsListQueryLimitDefault = 100;
+export const notificationsListQueryLimitMin = 1;
 
 export const notificationsListQueryOffsetDefault = 0;
 export const notificationsListQueryOffsetMin = 0;
@@ -20,7 +21,7 @@ export const notificationsListQueryOffsetMin = 0;
 
 export const NotificationsListQueryParams = zod.object({
   "is_read": zod.union([zod.boolean(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(notificationsListQueryLimitDefault),
+  "limit": zod.int().min(notificationsListQueryLimitMin).default(notificationsListQueryLimitDefault),
   "offset": zod.int().min(notificationsListQueryOffsetMin).default(notificationsListQueryOffsetDefault)
 })
 
@@ -64,11 +65,12 @@ export const NotificationsMarkAllAsReadResponse = zod.object({
  * Marca uma lista de notificações selecionadas como lidas.
  * @summary Bulk Mark As Read
  */
+export const notificationsBulkMarkAsReadBodyNotificationIdsMin = 1;
 
 
 
 export const NotificationsBulkMarkAsReadBody = zod.object({
-  "notification_ids": zod.array(zod.string()).min(1).describe('Lista de UUIDs de notificações')
+  "notification_ids": zod.array(zod.string()).min(notificationsBulkMarkAsReadBodyNotificationIdsMin).describe('Lista de UUIDs de notificações')
 }).describe('Schema de entrada para operações em massa com lista de IDs de notificações.')
 
 export const NotificationsBulkMarkAsReadResponse = zod.object({
@@ -79,11 +81,12 @@ export const NotificationsBulkMarkAsReadResponse = zod.object({
  * Exclui uma lista de notificações selecionadas.
  * @summary Bulk Delete
  */
+export const notificationsBulkDeleteBodyNotificationIdsMin = 1;
 
 
 
 export const NotificationsBulkDeleteBody = zod.object({
-  "notification_ids": zod.array(zod.string()).min(1).describe('Lista de UUIDs de notificações')
+  "notification_ids": zod.array(zod.string()).min(notificationsBulkDeleteBodyNotificationIdsMin).describe('Lista de UUIDs de notificações')
 }).describe('Schema de entrada para operações em massa com lista de IDs de notificações.')
 
 export const NotificationsBulkDeleteResponse = zod.object({

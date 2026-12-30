@@ -10,7 +10,13 @@ import {
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,
   environment: import.meta.env.MODE,
-  sendDefaultPii: false,
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: false,
+    httpBodies: [],
+    urlQueryParams: false,
+  },
 
   tracePropagationTargets: ["localhost", /^\//, /^https:\/\/[a-z0-9-]+\.run\.app/],
 

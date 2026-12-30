@@ -15,6 +15,7 @@ import * as zod from 'zod';
  */
 export const logisticsItemsListQueryUnlinkedOnlyDefault = false;
 export const logisticsItemsListQueryLimitDefault = 100;
+export const logisticsItemsListQueryLimitMin = 1;
 
 export const logisticsItemsListQueryOffsetDefault = 0;
 export const logisticsItemsListQueryOffsetMin = 0;
@@ -30,7 +31,7 @@ export const LogisticsItemsListQueryParams = zod.object({
   "scope_status": zod.union([zod.string(),zod.null()]).optional(),
   "delivery_status": zod.union([zod.string(),zod.null()]).optional(),
   "procurement_status": zod.union([zod.string(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(logisticsItemsListQueryLimitDefault),
+  "limit": zod.int().min(logisticsItemsListQueryLimitMin).default(logisticsItemsListQueryLimitDefault),
   "offset": zod.int().min(logisticsItemsListQueryOffsetMin).default(logisticsItemsListQueryOffsetDefault)
 })
 
@@ -67,6 +68,7 @@ export const LogisticsItemsListResponse = zod.object({
  * Parte do planejamento logístico de um evento.
  * @summary Create Item
  */
+export const logisticsItemsCreateBodyNameMin = 1;
 export const logisticsItemsCreateBodyNameMax = 255;
 
 export const logisticsItemsCreateBodyDescriptionDefault = ``;
@@ -82,7 +84,7 @@ export const logisticsItemsCreateBodyAcquisitionStatusDefault = `PENDING`;
 export const LogisticsItemsCreateBody = zod.object({
   "wedding": zod.union([zod.string(),zod.null()]).optional(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.string().min(1).max(logisticsItemsCreateBodyNameMax),
+  "name": zod.string().min(logisticsItemsCreateBodyNameMin).max(logisticsItemsCreateBodyNameMax),
   "description": zod.string().default(logisticsItemsCreateBodyDescriptionDefault),
   "quantity": zod.int().gt(logisticsItemsCreateBodyQuantityExclusiveMin).default(logisticsItemsCreateBodyQuantityDefault),
   "scope_status": zod.string().default(logisticsItemsCreateBodyScopeStatusDefault),
@@ -196,6 +198,7 @@ export const LogisticsItemsUpdateParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsUpdateBodyNameOneMin = 1;
 export const logisticsItemsUpdateBodyNameOneMax = 255;
 
 export const logisticsItemsUpdateBodyQuantityOneExclusiveMin = 0;
@@ -204,7 +207,7 @@ export const logisticsItemsUpdateBodyQuantityOneExclusiveMin = 0;
 
 export const LogisticsItemsUpdateBody = zod.object({
   "contract": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.union([zod.string().min(1).max(logisticsItemsUpdateBodyNameOneMax),zod.null()]).optional(),
+  "name": zod.union([zod.string().min(logisticsItemsUpdateBodyNameOneMin).max(logisticsItemsUpdateBodyNameOneMax),zod.null()]).optional(),
   "description": zod.union([zod.string(),zod.null()]).optional(),
   "quantity": zod.union([zod.int().gt(logisticsItemsUpdateBodyQuantityOneExclusiveMin),zod.null()]).optional(),
   "scope_status": zod.union([zod.string(),zod.null()]).optional(),
@@ -258,11 +261,12 @@ export const LogisticsItemsTransitionStatusParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsTransitionStatusBodyAcquisitionStatusMin = 1;
 
 
 
 export const LogisticsItemsTransitionStatusBody = zod.object({
-  "acquisition_status": zod.string().min(1)
+  "acquisition_status": zod.string().min(logisticsItemsTransitionStatusBodyAcquisitionStatusMin)
 }).describe('Schema de entrada para transição de status de aquisição do item.')
 
 export const logisticsItemsTransitionStatusResponseContractNameDefault = ``;
@@ -430,12 +434,13 @@ export const LogisticsItemsDiscardParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsDiscardBodyRejectionReasonMin = 1;
 export const logisticsItemsDiscardBodyRejectionReasonMax = 1000;
 
 
 
 export const LogisticsItemsDiscardBody = zod.object({
-  "rejection_reason": zod.string().min(1).max(logisticsItemsDiscardBodyRejectionReasonMax)
+  "rejection_reason": zod.string().min(logisticsItemsDiscardBodyRejectionReasonMin).max(logisticsItemsDiscardBodyRejectionReasonMax)
 }).describe('Schema de entrada para descarte justificado de item de suprimento (RF-15).')
 
 export const logisticsItemsDiscardResponseContractNameDefault = ``;
@@ -570,12 +575,13 @@ export const LogisticsItemsTransitionProcurementParams = zod.object({
   "uuid": zod.string()
 })
 
+export const logisticsItemsTransitionProcurementBodyProcurementStatusMin = 1;
 
 
 
 export const LogisticsItemsTransitionProcurementBody = zod.object({
-  "procurement_status": zod.string().min(1)
-}).describe('Schema de entrada para transição de status de cotação\/contratação do item.')
+  "procurement_status": zod.string().min(logisticsItemsTransitionProcurementBodyProcurementStatusMin)
+}).describe('Schema de entrada para transição de status de cotação/contratação do item.')
 
 export const logisticsItemsTransitionProcurementResponseContractNameDefault = ``;
 export const logisticsItemsTransitionProcurementResponseSupplierNameDefault = ``;

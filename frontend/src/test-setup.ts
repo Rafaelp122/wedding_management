@@ -304,7 +304,7 @@ import { server } from "@/mocks/server";
 import { useAuthStore } from "@/stores/authStore";
 
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: "warn" });
+  server.listen({ onUnhandledFrame: "warn" });
 
   if (!globalAny.__HAPPY_DOM_SUBMIT_BUG_FIXED__) {
     globalAny.__HAPPY_DOM_SUBMIT_BUG_FIXED__ = true;

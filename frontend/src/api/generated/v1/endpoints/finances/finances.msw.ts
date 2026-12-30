@@ -9,15 +9,25 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  BudgetCategoryIn,
   BudgetCategoryOut,
+  BudgetCategoryPatchIn,
+  BudgetIn,
   BudgetOut,
+  BudgetPatchIn,
   ExpenseFromDocumentOut,
+  ExpenseIn,
   ExpenseOut,
+  ExpensePatchIn,
+  ExpenseRenegotiateIn,
   FinancesSummaryOut,
+  InstallmentAdjustIn,
   InstallmentOut,
   PagedBudgetCategoryOut,
   PagedBudgetOut,
@@ -54,8 +64,8 @@ import {
 export { getFinancesSummaryReadResponseMock, getFinancesBudgetsListResponseMock, getFinancesBudgetsCreateResponseMock, getFinancesBudgetsReadResponseMock, getFinancesBudgetsUpdateResponseMock, getFinancesBudgetsForWeddingResponseMock, getFinancesCategoriesListResponseMock, getFinancesCategoriesCreateResponseMock, getFinancesCategoriesReadResponseMock, getFinancesCategoriesUpdateResponseMock, getFinancesExpensesListResponseMock, getFinancesExpensesCreateResponseMock, getFinancesExpensesContractsLookupResponseMock, getFinancesExpensesReadResponseMock, getFinancesExpensesUpdateResponseMock, getFinancesExpensesFromDocumentResponseMock, getFinancesExpensesRenegotiateResponseMock, getFinancesInstallmentsListResponseMock, getFinancesInstallmentsReadResponseMock, getFinancesInstallmentsMarkAsPaidResponseMock, getFinancesInstallmentsUnmarkAsPaidResponseMock, getFinancesInstallmentsAdjustResponseMock } from './finances.faker';
 
 
-export const getFinancesSummaryReadMockHandler = (overrideResponse?: FinancesSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<FinancesSummaryOut> | FinancesSummaryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesSummaryReadMockHandler = (overrideResponse?: FinancesSummaryOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<FinancesSummaryOut> | FinancesSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/finances/summary/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -66,8 +76,8 @@ export const getFinancesSummaryReadMockHandler = (overrideResponse?: FinancesSum
   }, options)
 }
 
-export const getFinancesBudgetsListMockHandler = (overrideResponse?: PagedBudgetOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedBudgetOut> | PagedBudgetOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/budgets/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesBudgetsListMockHandler = (overrideResponse?: PagedBudgetOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedBudgetOut> | PagedBudgetOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/finances/budgets/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -78,8 +88,8 @@ export const getFinancesBudgetsListMockHandler = (overrideResponse?: PagedBudget
   }, options)
 }
 
-export const getFinancesBudgetsCreateMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/finances/budgets/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getFinancesBudgetsCreateMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<HttpResponseResolver<PathParams, BudgetIn>>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BudgetIn>('*/api/v1/finances/budgets/', async (info: Parameters<HttpResponseResolver<PathParams, BudgetIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -90,8 +100,8 @@ export const getFinancesBudgetsCreateMockHandler = (overrideResponse?: BudgetOut
   }, options)
 }
 
-export const getFinancesBudgetsReadMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/budgets/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesBudgetsReadMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/finances/budgets/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -102,8 +112,8 @@ export const getFinancesBudgetsReadMockHandler = (overrideResponse?: BudgetOut |
   }, options)
 }
 
-export const getFinancesBudgetsUpdateMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/finances/budgets/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getFinancesBudgetsUpdateMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, BudgetPatchIn>>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, BudgetPatchIn>('*/api/v1/finances/budgets/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, BudgetPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -114,8 +124,8 @@ export const getFinancesBudgetsUpdateMockHandler = (overrideResponse?: BudgetOut
   }, options)
 }
 
-export const getFinancesBudgetsForWeddingMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/budgets/for-wedding/:weddingUuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesBudgetsForWeddingMockHandler = (overrideResponse?: BudgetOut | ((info: Parameters<HttpResponseResolver<{ weddingUuid: string }>>[0]) => Promise<BudgetOut> | BudgetOut), options?: RequestHandlerOptions) => {
+  return http.get<{ weddingUuid: string }>('*/api/v1/finances/budgets/for-wedding/:weddingUuid/', async (info: Parameters<HttpResponseResolver<{ weddingUuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -126,8 +136,8 @@ export const getFinancesBudgetsForWeddingMockHandler = (overrideResponse?: Budge
   }, options)
 }
 
-export const getFinancesCategoriesListMockHandler = (overrideResponse?: PagedBudgetCategoryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedBudgetCategoryOut> | PagedBudgetCategoryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/categories/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesCategoriesListMockHandler = (overrideResponse?: PagedBudgetCategoryOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedBudgetCategoryOut> | PagedBudgetCategoryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/finances/categories/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -138,8 +148,8 @@ export const getFinancesCategoriesListMockHandler = (overrideResponse?: PagedBud
   }, options)
 }
 
-export const getFinancesCategoriesCreateMockHandler = (overrideResponse?: BudgetCategoryOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BudgetCategoryOut> | BudgetCategoryOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/finances/categories/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getFinancesCategoriesCreateMockHandler = (overrideResponse?: BudgetCategoryOut | ((info: Parameters<HttpResponseResolver<PathParams, BudgetCategoryIn>>[0]) => Promise<BudgetCategoryOut> | BudgetCategoryOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, BudgetCategoryIn>('*/api/v1/finances/categories/', async (info: Parameters<HttpResponseResolver<PathParams, BudgetCategoryIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -150,8 +160,8 @@ export const getFinancesCategoriesCreateMockHandler = (overrideResponse?: Budget
   }, options)
 }
 
-export const getFinancesCategoriesReadMockHandler = (overrideResponse?: BudgetCategoryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<BudgetCategoryOut> | BudgetCategoryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/categories/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesCategoriesReadMockHandler = (overrideResponse?: BudgetCategoryOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<BudgetCategoryOut> | BudgetCategoryOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/finances/categories/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -162,8 +172,8 @@ export const getFinancesCategoriesReadMockHandler = (overrideResponse?: BudgetCa
   }, options)
 }
 
-export const getFinancesCategoriesUpdateMockHandler = (overrideResponse?: BudgetCategoryOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<BudgetCategoryOut> | BudgetCategoryOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/finances/categories/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getFinancesCategoriesUpdateMockHandler = (overrideResponse?: BudgetCategoryOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, BudgetCategoryPatchIn>>[0]) => Promise<BudgetCategoryOut> | BudgetCategoryOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, BudgetCategoryPatchIn>('*/api/v1/finances/categories/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, BudgetCategoryPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -174,8 +184,8 @@ export const getFinancesCategoriesUpdateMockHandler = (overrideResponse?: Budget
   }, options)
 }
 
-export const getFinancesCategoriesDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/finances/categories/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getFinancesCategoriesDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/finances/categories/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -184,8 +194,8 @@ export const getFinancesCategoriesDeleteMockHandler = (overrideResponse?: void |
   }, options)
 }
 
-export const getFinancesExpensesListMockHandler = (overrideResponse?: PagedExpenseOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedExpenseOut> | PagedExpenseOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/expenses/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesExpensesListMockHandler = (overrideResponse?: PagedExpenseOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedExpenseOut> | PagedExpenseOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/finances/expenses/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -196,8 +206,8 @@ export const getFinancesExpensesListMockHandler = (overrideResponse?: PagedExpen
   }, options)
 }
 
-export const getFinancesExpensesCreateMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/finances/expenses/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getFinancesExpensesCreateMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<HttpResponseResolver<PathParams, ExpenseIn>>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ExpenseIn>('*/api/v1/finances/expenses/', async (info: Parameters<HttpResponseResolver<PathParams, ExpenseIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -208,8 +218,8 @@ export const getFinancesExpensesCreateMockHandler = (overrideResponse?: ExpenseO
   }, options)
 }
 
-export const getFinancesExpensesContractsLookupMockHandler = (overrideResponse?: PagedContractLookupOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedContractLookupOut> | PagedContractLookupOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/expenses/contracts-lookup/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesExpensesContractsLookupMockHandler = (overrideResponse?: PagedContractLookupOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedContractLookupOut> | PagedContractLookupOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/finances/expenses/contracts-lookup/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -220,8 +230,8 @@ export const getFinancesExpensesContractsLookupMockHandler = (overrideResponse?:
   }, options)
 }
 
-export const getFinancesExpensesReadMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/expenses/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesExpensesReadMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/finances/expenses/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -232,8 +242,8 @@ export const getFinancesExpensesReadMockHandler = (overrideResponse?: ExpenseOut
   }, options)
 }
 
-export const getFinancesExpensesUpdateMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/finances/expenses/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getFinancesExpensesUpdateMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ExpensePatchIn>>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, ExpensePatchIn>('*/api/v1/finances/expenses/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ExpensePatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -244,8 +254,8 @@ export const getFinancesExpensesUpdateMockHandler = (overrideResponse?: ExpenseO
   }, options)
 }
 
-export const getFinancesExpensesDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/finances/expenses/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getFinancesExpensesDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/finances/expenses/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -254,8 +264,8 @@ export const getFinancesExpensesDeleteMockHandler = (overrideResponse?: void | (
   }, options)
 }
 
-export const getFinancesExpensesFromDocumentMockHandler = (overrideResponse?: ExpenseFromDocumentOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ExpenseFromDocumentOut> | ExpenseFromDocumentOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/finances/expenses/from-document/:uuid/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getFinancesExpensesFromDocumentMockHandler = (overrideResponse?: ExpenseFromDocumentOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<ExpenseFromDocumentOut> | ExpenseFromDocumentOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/finances/expenses/from-document/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -266,8 +276,8 @@ export const getFinancesExpensesFromDocumentMockHandler = (overrideResponse?: Ex
   }, options)
 }
 
-export const getFinancesExpensesRenegotiateMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/finances/expenses/:uuid/renegotiate/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getFinancesExpensesRenegotiateMockHandler = (overrideResponse?: ExpenseOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ExpenseRenegotiateIn>>[0]) => Promise<ExpenseOut> | ExpenseOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ExpenseRenegotiateIn>('*/api/v1/finances/expenses/:uuid/renegotiate/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ExpenseRenegotiateIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -278,8 +288,8 @@ export const getFinancesExpensesRenegotiateMockHandler = (overrideResponse?: Exp
   }, options)
 }
 
-export const getFinancesInstallmentsListMockHandler = (overrideResponse?: PagedInstallmentOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedInstallmentOut> | PagedInstallmentOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/installments/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesInstallmentsListMockHandler = (overrideResponse?: PagedInstallmentOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedInstallmentOut> | PagedInstallmentOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/finances/installments/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -290,8 +300,8 @@ export const getFinancesInstallmentsListMockHandler = (overrideResponse?: PagedI
   }, options)
 }
 
-export const getFinancesInstallmentsReadMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/finances/installments/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getFinancesInstallmentsReadMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/finances/installments/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -302,8 +312,8 @@ export const getFinancesInstallmentsReadMockHandler = (overrideResponse?: Instal
   }, options)
 }
 
-export const getFinancesInstallmentsMarkAsPaidMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/finances/installments/:uuid/mark-as-paid/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getFinancesInstallmentsMarkAsPaidMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/finances/installments/:uuid/mark-as-paid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -314,8 +324,8 @@ export const getFinancesInstallmentsMarkAsPaidMockHandler = (overrideResponse?: 
   }, options)
 }
 
-export const getFinancesInstallmentsUnmarkAsPaidMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/finances/installments/:uuid/unmark-as-paid/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getFinancesInstallmentsUnmarkAsPaidMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/finances/installments/:uuid/unmark-as-paid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -326,8 +336,8 @@ export const getFinancesInstallmentsUnmarkAsPaidMockHandler = (overrideResponse?
   }, options)
 }
 
-export const getFinancesInstallmentsAdjustMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/finances/installments/:uuid/adjust/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getFinancesInstallmentsAdjustMockHandler = (overrideResponse?: InstallmentOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, InstallmentAdjustIn>>[0]) => Promise<InstallmentOut> | InstallmentOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, InstallmentAdjustIn>('*/api/v1/finances/installments/:uuid/adjust/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, InstallmentAdjustIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

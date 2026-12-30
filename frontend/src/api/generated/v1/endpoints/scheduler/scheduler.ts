@@ -86,9 +86,10 @@ export const schedulerTimelineCompressionGet = (
 
 
 export const getSchedulerTimelineCompressionGetQueryKey = (params?: SchedulerTimelineCompressionGetParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/scheduler/timeline-compression/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -107,13 +108,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError> }
 }
 
 export type SchedulerTimelineCompressionGetQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>>
 export type SchedulerTimelineCompressionGetQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna o diagnóstico de compressão temporal da linha do tempo para o casamento (RFC-001).
+ * @summary Get Timeline Compression
+ */
 export function useSchedulerTimelineCompressionGet<TData = Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError = ErrorType<ErrorResponse>>(
  params: SchedulerTimelineCompressionGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -123,7 +128,11 @@ export function useSchedulerTimelineCompressionGet<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError> }
+/**
+ * Retorna o diagnóstico de compressão temporal da linha do tempo para o casamento (RFC-001).
+ * @summary Get Timeline Compression
+ */
 export function useSchedulerTimelineCompressionGet<TData = Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError = ErrorType<ErrorResponse>>(
  params: SchedulerTimelineCompressionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -133,23 +142,27 @@ export function useSchedulerTimelineCompressionGet<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSchedulerTimelineCompressionGet<TData = Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError = ErrorType<ErrorResponse>>(
- params: SchedulerTimelineCompressionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError> }
 /**
+ * Retorna o diagnóstico de compressão temporal da linha do tempo para o casamento (RFC-001).
  * @summary Get Timeline Compression
  */
-
 export function useSchedulerTimelineCompressionGet<TData = Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError = ErrorType<ErrorResponse>>(
  params: SchedulerTimelineCompressionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError> }
+/**
+ * Retorna o diagnóstico de compressão temporal da linha do tempo para o casamento (RFC-001).
+ * @summary Get Timeline Compression
+ */
+export function useSchedulerTimelineCompressionGet<TData = Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError = ErrorType<ErrorResponse>>(
+ params: SchedulerTimelineCompressionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError> } {
 
   const queryOptions = getSchedulerTimelineCompressionGetQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTimelineCompressionGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -180,9 +193,10 @@ export const schedulerPlanningSummaryGet = (
 
 
 export const getSchedulerPlanningSummaryGetQueryKey = (params?: SchedulerPlanningSummaryGetParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/scheduler/planning-summary/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -201,13 +215,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError> }
 }
 
 export type SchedulerPlanningSummaryGetQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>>
 export type SchedulerPlanningSummaryGetQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.
+ * @summary Get Planning Summary
+ */
 export function useSchedulerPlanningSummaryGet<TData = Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params: SchedulerPlanningSummaryGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -217,7 +235,11 @@ export function useSchedulerPlanningSummaryGet<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError> }
+/**
+ * Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.
+ * @summary Get Planning Summary
+ */
 export function useSchedulerPlanningSummaryGet<TData = Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params: SchedulerPlanningSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -227,23 +249,27 @@ export function useSchedulerPlanningSummaryGet<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSchedulerPlanningSummaryGet<TData = Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError = ErrorType<ErrorResponse>>(
- params: SchedulerPlanningSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError> }
 /**
+ * Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.
  * @summary Get Planning Summary
  */
-
 export function useSchedulerPlanningSummaryGet<TData = Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params: SchedulerPlanningSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError> }
+/**
+ * Retorna contagens agregadas de tarefas e eventos do casamento para a aba Planejamento.
+ * @summary Get Planning Summary
+ */
+export function useSchedulerPlanningSummaryGet<TData = Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params: SchedulerPlanningSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError> } {
 
   const queryOptions = getSchedulerPlanningSummaryGetQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerPlanningSummaryGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -277,9 +303,10 @@ export const schedulerEventsList = (
 
 
 export const getSchedulerEventsListQueryKey = (params?: SchedulerEventsListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/scheduler/events/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerEventsList>>, ErrorType<unknown>>;
     }
 
 
@@ -298,13 +325,20 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsList>>, TError> }
 }
 
 export type SchedulerEventsListQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerEventsList>>>
 export type SchedulerEventsListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista todos os eventos do cronograma do Planner logado.
+ *
+ * Retorna tanto tarefas isoladas quanto eventos atrelados aos diferentes casamentos.
+ * Garante que o usuário veja apenas os eventos de sua propriedade.
+ * @summary List Events
+ */
 export function useSchedulerEventsList<TData = Awaited<ReturnType<typeof schedulerEventsList>>, TError = ErrorType<unknown>>(
  params: undefined |  SchedulerEventsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -314,7 +348,14 @@ export function useSchedulerEventsList<TData = Awaited<ReturnType<typeof schedul
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsList>>, TError> }
+/**
+ * Lista todos os eventos do cronograma do Planner logado.
+ *
+ * Retorna tanto tarefas isoladas quanto eventos atrelados aos diferentes casamentos.
+ * Garante que o usuário veja apenas os eventos de sua propriedade.
+ * @summary List Events
+ */
 export function useSchedulerEventsList<TData = Awaited<ReturnType<typeof schedulerEventsList>>, TError = ErrorType<unknown>>(
  params?: SchedulerEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -324,23 +365,33 @@ export function useSchedulerEventsList<TData = Awaited<ReturnType<typeof schedul
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSchedulerEventsList<TData = Awaited<ReturnType<typeof schedulerEventsList>>, TError = ErrorType<unknown>>(
- params?: SchedulerEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsList>>, TError> }
 /**
+ * Lista todos os eventos do cronograma do Planner logado.
+ *
+ * Retorna tanto tarefas isoladas quanto eventos atrelados aos diferentes casamentos.
+ * Garante que o usuário veja apenas os eventos de sua propriedade.
  * @summary List Events
  */
-
 export function useSchedulerEventsList<TData = Awaited<ReturnType<typeof schedulerEventsList>>, TError = ErrorType<unknown>>(
  params?: SchedulerEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsList>>, TError> }
+/**
+ * Lista todos os eventos do cronograma do Planner logado.
+ *
+ * Retorna tanto tarefas isoladas quanto eventos atrelados aos diferentes casamentos.
+ * Garante que o usuário veja apenas os eventos de sua propriedade.
+ * @summary List Events
+ */
+export function useSchedulerEventsList<TData = Awaited<ReturnType<typeof schedulerEventsList>>, TError = ErrorType<unknown>>(
+ params?: SchedulerEventsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsList>>, TError> } {
 
   const queryOptions = getSchedulerEventsListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -380,11 +431,13 @@ export const schedulerEventsCreate = (
 
 
 
-export const getSchedulerEventsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsCreate>>, TError,{data: EventIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsCreate>>, TError,{data: EventIn}, TContext> => {
+export const getSchedulerEventsCreateMutationKey = () => ['schedulerEventsCreate'] as const;
 
-const mutationKey = ['schedulerEventsCreate'];
+export const getSchedulerEventsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsCreate>>, TError,SchedulerEventsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsCreate>>, TError,SchedulerEventsCreateMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerEventsCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -394,7 +447,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerEventsCreate>>, {data: EventIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerEventsCreate>>, SchedulerEventsCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  schedulerEventsCreate(data,requestOptions)
@@ -410,16 +463,27 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerEventsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerEventsCreate>>>
     export type SchedulerEventsCreateMutationBody = EventIn
     export type SchedulerEventsCreateMutationError = ErrorType<ErrorResponse>
+    export type SchedulerEventsCreateMutationVariables = {data: EventIn}
 
     /**
+ * Adiciona um novo evento ao cronograma.
+ *
+ * Quando ``recurrence_rule`` é recorrente e ``recurrence_count > 1``,
+ * materializa as ocorrências subsequentes atomicamente e retorna o evento
+ * base criado (HTTP 201).
+ *
+ * O Service realiza validações como:
+ * - Garantir que a data de término não seja anterior à data de início.
+ * - Bloquear criação manual de eventos de pagamento (BR-S01).
+ * - Bloquear conflito de horário sem ``force_overlap=True`` (BR-S03).
  * @summary Create Event
  */
 export const useSchedulerEventsCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsCreate>>, TError,{data: EventIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsCreate>>, TError,SchedulerEventsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerEventsCreate>>,
         TError,
-        {data: EventIn},
+        SchedulerEventsCreateMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerEventsCreateMutationOptions(options), queryClient);
@@ -444,9 +508,10 @@ export const schedulerSummaryGet = (
 
 
 export const getSchedulerSummaryGetQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/scheduler/events/summary/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerSummaryGet>>, ErrorType<unknown>>;
     }
 
 
@@ -465,13 +530,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerSummaryGet>>, TError> }
 }
 
 export type SchedulerSummaryGetQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerSummaryGet>>>
 export type SchedulerSummaryGetQueryError = ErrorType<unknown>
 
 
+/**
+ * Retorna o resumo estatístico consolidado dos eventos do cronograma.
+ * @summary Get Scheduler Summary
+ */
 export function useSchedulerSummaryGet<TData = Awaited<ReturnType<typeof schedulerSummaryGet>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerSummaryGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -481,7 +550,11 @@ export function useSchedulerSummaryGet<TData = Awaited<ReturnType<typeof schedul
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerSummaryGet>>, TError> }
+/**
+ * Retorna o resumo estatístico consolidado dos eventos do cronograma.
+ * @summary Get Scheduler Summary
+ */
 export function useSchedulerSummaryGet<TData = Awaited<ReturnType<typeof schedulerSummaryGet>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerSummaryGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -491,23 +564,27 @@ export function useSchedulerSummaryGet<TData = Awaited<ReturnType<typeof schedul
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSchedulerSummaryGet<TData = Awaited<ReturnType<typeof schedulerSummaryGet>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerSummaryGet>>, TError> }
 /**
+ * Retorna o resumo estatístico consolidado dos eventos do cronograma.
  * @summary Get Scheduler Summary
  */
-
 export function useSchedulerSummaryGet<TData = Awaited<ReturnType<typeof schedulerSummaryGet>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerSummaryGet>>, TError> }
+/**
+ * Retorna o resumo estatístico consolidado dos eventos do cronograma.
+ * @summary Get Scheduler Summary
+ */
+export function useSchedulerSummaryGet<TData = Awaited<ReturnType<typeof schedulerSummaryGet>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerSummaryGet>>, TError> } {
 
   const queryOptions = getSchedulerSummaryGetQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerSummaryGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -539,9 +616,10 @@ export const schedulerEventsRead = (
 
 
 export const getSchedulerEventsReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/scheduler/events/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerEventsRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -560,13 +638,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsRead>>, TError> }
 }
 
 export type SchedulerEventsReadQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerEventsRead>>>
 export type SchedulerEventsReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna os detalhes completos de um evento específico no cronograma.
+ *
+ * Realiza a busca pelo UUID garantindo que o evento pertence ao Planner logado.
+ * @summary Get Event
+ */
 export function useSchedulerEventsRead<TData = Awaited<ReturnType<typeof schedulerEventsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -576,7 +660,13 @@ export function useSchedulerEventsRead<TData = Awaited<ReturnType<typeof schedul
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsRead>>, TError> }
+/**
+ * Retorna os detalhes completos de um evento específico no cronograma.
+ *
+ * Realiza a busca pelo UUID garantindo que o evento pertence ao Planner logado.
+ * @summary Get Event
+ */
 export function useSchedulerEventsRead<TData = Awaited<ReturnType<typeof schedulerEventsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -586,23 +676,31 @@ export function useSchedulerEventsRead<TData = Awaited<ReturnType<typeof schedul
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSchedulerEventsRead<TData = Awaited<ReturnType<typeof schedulerEventsRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsRead>>, TError> }
 /**
+ * Retorna os detalhes completos de um evento específico no cronograma.
+ *
+ * Realiza a busca pelo UUID garantindo que o evento pertence ao Planner logado.
  * @summary Get Event
  */
-
 export function useSchedulerEventsRead<TData = Awaited<ReturnType<typeof schedulerEventsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsRead>>, TError> }
+/**
+ * Retorna os detalhes completos de um evento específico no cronograma.
+ *
+ * Realiza a busca pelo UUID garantindo que o evento pertence ao Planner logado.
+ * @summary Get Event
+ */
+export function useSchedulerEventsRead<TData = Awaited<ReturnType<typeof schedulerEventsRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerEventsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsRead>>, TError> } {
 
   const queryOptions = getSchedulerEventsReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerEventsRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -636,11 +734,13 @@ export const schedulerEventsUpdate = (
 
 
 
-export const getSchedulerEventsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsUpdate>>, TError,{uuid: string;data: EventPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsUpdate>>, TError,{uuid: string;data: EventPatchIn}, TContext> => {
+export const getSchedulerEventsUpdateMutationKey = () => ['schedulerEventsUpdate'] as const;
 
-const mutationKey = ['schedulerEventsUpdate'];
+export const getSchedulerEventsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsUpdate>>, TError,SchedulerEventsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsUpdate>>, TError,SchedulerEventsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerEventsUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -650,7 +750,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerEventsUpdate>>, {uuid: string;data: EventPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerEventsUpdate>>, SchedulerEventsUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  schedulerEventsUpdate(uuid,data,requestOptions)
@@ -666,16 +766,20 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerEventsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerEventsUpdate>>>
     export type SchedulerEventsUpdateMutationBody = EventPatchIn
     export type SchedulerEventsUpdateMutationError = ErrorType<ErrorResponse>
+    export type SchedulerEventsUpdateMutationVariables = {uuid: string;data: EventPatchIn}
 
     /**
+ * Atualiza informações específicas de um evento do cronograma.
+ *
+ * Permite adiar prazos, trocar descrições ou gerenciar lembretes para um evento.
  * @summary Update Event
  */
 export const useSchedulerEventsUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsUpdate>>, TError,{uuid: string;data: EventPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsUpdate>>, TError,SchedulerEventsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerEventsUpdate>>,
         TError,
-        {uuid: string;data: EventPatchIn},
+        SchedulerEventsUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerEventsUpdateMutationOptions(options), queryClient);
@@ -702,11 +806,13 @@ export const schedulerEventsDelete = (
 
 
 
-export const getSchedulerEventsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsDelete>>, TError,{uuid: string}, TContext> => {
+export const getSchedulerEventsDeleteMutationKey = () => ['schedulerEventsDelete'] as const;
 
-const mutationKey = ['schedulerEventsDelete'];
+export const getSchedulerEventsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsDelete>>, TError,SchedulerEventsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsDelete>>, TError,SchedulerEventsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerEventsDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -716,7 +822,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerEventsDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerEventsDelete>>, SchedulerEventsDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  schedulerEventsDelete(uuid,requestOptions)
@@ -732,16 +838,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerEventsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerEventsDelete>>>
 
     export type SchedulerEventsDeleteMutationError = ErrorType<ErrorResponse>
+    export type SchedulerEventsDeleteMutationVariables = {uuid: string}
 
     /**
+ * Remove um compromisso ou evento do cronograma.
+ *
+ * Deleta a tarefa permanentemente.
+ * Desativa também os alertas e lembretes associados a ela.
  * @summary Delete Event
  */
 export const useSchedulerEventsDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerEventsDelete>>, TError,SchedulerEventsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerEventsDelete>>,
         TError,
-        {uuid: string},
+        SchedulerEventsDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerEventsDeleteMutationOptions(options), queryClient);
@@ -767,9 +878,10 @@ export const schedulerTasksList = (
 
 
 export const getSchedulerTasksListQueryKey = (params?: SchedulerTasksListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/scheduler/tasks/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerTasksList>>, ErrorType<unknown>>;
     }
 
 
@@ -788,13 +900,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksList>>, TError> }
 }
 
 export type SchedulerTasksListQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerTasksList>>>
 export type SchedulerTasksListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista tarefas e checklist com suporte a paginação e filtro por status.
+ * @summary List Tasks
+ */
 export function useSchedulerTasksList<TData = Awaited<ReturnType<typeof schedulerTasksList>>, TError = ErrorType<unknown>>(
  params: undefined |  SchedulerTasksListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -804,7 +920,11 @@ export function useSchedulerTasksList<TData = Awaited<ReturnType<typeof schedule
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksList>>, TError> }
+/**
+ * Lista tarefas e checklist com suporte a paginação e filtro por status.
+ * @summary List Tasks
+ */
 export function useSchedulerTasksList<TData = Awaited<ReturnType<typeof schedulerTasksList>>, TError = ErrorType<unknown>>(
  params?: SchedulerTasksListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -814,23 +934,27 @@ export function useSchedulerTasksList<TData = Awaited<ReturnType<typeof schedule
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSchedulerTasksList<TData = Awaited<ReturnType<typeof schedulerTasksList>>, TError = ErrorType<unknown>>(
- params?: SchedulerTasksListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksList>>, TError> }
 /**
+ * Lista tarefas e checklist com suporte a paginação e filtro por status.
  * @summary List Tasks
  */
-
 export function useSchedulerTasksList<TData = Awaited<ReturnType<typeof schedulerTasksList>>, TError = ErrorType<unknown>>(
  params?: SchedulerTasksListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksList>>, TError> }
+/**
+ * Lista tarefas e checklist com suporte a paginação e filtro por status.
+ * @summary List Tasks
+ */
+export function useSchedulerTasksList<TData = Awaited<ReturnType<typeof schedulerTasksList>>, TError = ErrorType<unknown>>(
+ params?: SchedulerTasksListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksList>>, TError> } {
 
   const queryOptions = getSchedulerTasksListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -861,11 +985,13 @@ export const schedulerTasksCreate = (
 
 
 
-export const getSchedulerTasksCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksCreate>>, TError,{data: TaskIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksCreate>>, TError,{data: TaskIn}, TContext> => {
+export const getSchedulerTasksCreateMutationKey = () => ['schedulerTasksCreate'] as const;
 
-const mutationKey = ['schedulerTasksCreate'];
+export const getSchedulerTasksCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksCreate>>, TError,SchedulerTasksCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksCreate>>, TError,SchedulerTasksCreateMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerTasksCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -875,7 +1001,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksCreate>>, {data: TaskIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksCreate>>, SchedulerTasksCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  schedulerTasksCreate(data,requestOptions)
@@ -891,16 +1017,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerTasksCreateMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerTasksCreate>>>
     export type SchedulerTasksCreateMutationBody = TaskIn
     export type SchedulerTasksCreateMutationError = ErrorType<ErrorResponse>
+    export type SchedulerTasksCreateMutationVariables = {data: TaskIn}
 
     /**
+ * Cria uma nova tarefa no checklist.
  * @summary Create Task
  */
 export const useSchedulerTasksCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksCreate>>, TError,{data: TaskIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksCreate>>, TError,SchedulerTasksCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerTasksCreate>>,
         TError,
-        {data: TaskIn},
+        SchedulerTasksCreateMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerTasksCreateMutationOptions(options), queryClient);
@@ -925,9 +1053,10 @@ export const schedulerTasksRead = (
 
 
 export const getSchedulerTasksReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/scheduler/tasks/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof schedulerTasksRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -946,13 +1075,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksRead>>, TError> }
 }
 
 export type SchedulerTasksReadQueryResult = NonNullable<Awaited<ReturnType<typeof schedulerTasksRead>>>
 export type SchedulerTasksReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna os detalhes de uma tarefa específica do checklist pelo UUID.
+ * @summary Get Task
+ */
 export function useSchedulerTasksRead<TData = Awaited<ReturnType<typeof schedulerTasksRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -962,7 +1095,11 @@ export function useSchedulerTasksRead<TData = Awaited<ReturnType<typeof schedule
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksRead>>, TError> }
+/**
+ * Retorna os detalhes de uma tarefa específica do checklist pelo UUID.
+ * @summary Get Task
+ */
 export function useSchedulerTasksRead<TData = Awaited<ReturnType<typeof schedulerTasksRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -972,23 +1109,27 @@ export function useSchedulerTasksRead<TData = Awaited<ReturnType<typeof schedule
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSchedulerTasksRead<TData = Awaited<ReturnType<typeof schedulerTasksRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksRead>>, TError> }
 /**
+ * Retorna os detalhes de uma tarefa específica do checklist pelo UUID.
  * @summary Get Task
  */
-
 export function useSchedulerTasksRead<TData = Awaited<ReturnType<typeof schedulerTasksRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksRead>>, TError> }
+/**
+ * Retorna os detalhes de uma tarefa específica do checklist pelo UUID.
+ * @summary Get Task
+ */
+export function useSchedulerTasksRead<TData = Awaited<ReturnType<typeof schedulerTasksRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof schedulerTasksRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksRead>>, TError> } {
 
   const queryOptions = getSchedulerTasksReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof schedulerTasksRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1020,11 +1161,13 @@ export const schedulerTasksUpdate = (
 
 
 
-export const getSchedulerTasksUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksUpdate>>, TError,{uuid: string;data: TaskPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksUpdate>>, TError,{uuid: string;data: TaskPatchIn}, TContext> => {
+export const getSchedulerTasksUpdateMutationKey = () => ['schedulerTasksUpdate'] as const;
 
-const mutationKey = ['schedulerTasksUpdate'];
+export const getSchedulerTasksUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksUpdate>>, TError,SchedulerTasksUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksUpdate>>, TError,SchedulerTasksUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerTasksUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1034,7 +1177,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksUpdate>>, {uuid: string;data: TaskPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksUpdate>>, SchedulerTasksUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  schedulerTasksUpdate(uuid,data,requestOptions)
@@ -1050,16 +1193,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerTasksUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerTasksUpdate>>>
     export type SchedulerTasksUpdateMutationBody = TaskPatchIn
     export type SchedulerTasksUpdateMutationError = ErrorType<ErrorResponse>
+    export type SchedulerTasksUpdateMutationVariables = {uuid: string;data: TaskPatchIn}
 
     /**
+ * Atualiza uma tarefa (incluindo marcação de conclusão se `is_completed` for passado).
  * @summary Update Task
  */
 export const useSchedulerTasksUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksUpdate>>, TError,{uuid: string;data: TaskPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksUpdate>>, TError,SchedulerTasksUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerTasksUpdate>>,
         TError,
-        {uuid: string;data: TaskPatchIn},
+        SchedulerTasksUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerTasksUpdateMutationOptions(options), queryClient);
@@ -1083,11 +1228,13 @@ export const schedulerTasksDelete = (
 
 
 
-export const getSchedulerTasksDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksDelete>>, TError,{uuid: string}, TContext> => {
+export const getSchedulerTasksDeleteMutationKey = () => ['schedulerTasksDelete'] as const;
 
-const mutationKey = ['schedulerTasksDelete'];
+export const getSchedulerTasksDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksDelete>>, TError,SchedulerTasksDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksDelete>>, TError,SchedulerTasksDeleteMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerTasksDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1097,7 +1244,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksDelete>>, SchedulerTasksDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  schedulerTasksDelete(uuid,requestOptions)
@@ -1113,16 +1260,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerTasksDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerTasksDelete>>>
 
     export type SchedulerTasksDeleteMutationError = ErrorType<ErrorResponse>
+    export type SchedulerTasksDeleteMutationVariables = {uuid: string}
 
     /**
+ * Remove uma tarefa permanentemente.
  * @summary Delete Task
  */
 export const useSchedulerTasksDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksDelete>>, TError,SchedulerTasksDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerTasksDelete>>,
         TError,
-        {uuid: string},
+        SchedulerTasksDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerTasksDeleteMutationOptions(options), queryClient);
@@ -1146,11 +1295,13 @@ export const schedulerTasksComplete = (
 
 
 
-export const getSchedulerTasksCompleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksComplete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksComplete>>, TError,{uuid: string}, TContext> => {
+export const getSchedulerTasksCompleteMutationKey = () => ['schedulerTasksComplete'] as const;
 
-const mutationKey = ['schedulerTasksComplete'];
+export const getSchedulerTasksCompleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksComplete>>, TError,SchedulerTasksCompleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksComplete>>, TError,SchedulerTasksCompleteMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerTasksCompleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1160,7 +1311,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksComplete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksComplete>>, SchedulerTasksCompleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  schedulerTasksComplete(uuid,requestOptions)
@@ -1176,16 +1327,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerTasksCompleteMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerTasksComplete>>>
 
     export type SchedulerTasksCompleteMutationError = ErrorType<ErrorResponse>
+    export type SchedulerTasksCompleteMutationVariables = {uuid: string}
 
     /**
+ * Marca uma tarefa do checklist como concluída.
  * @summary Complete Task
  */
 export const useSchedulerTasksComplete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksComplete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksComplete>>, TError,SchedulerTasksCompleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerTasksComplete>>,
         TError,
-        {uuid: string},
+        SchedulerTasksCompleteMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerTasksCompleteMutationOptions(options), queryClient);
@@ -1209,11 +1362,13 @@ export const schedulerTasksReopen = (
 
 
 
-export const getSchedulerTasksReopenMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksReopen>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksReopen>>, TError,{uuid: string}, TContext> => {
+export const getSchedulerTasksReopenMutationKey = () => ['schedulerTasksReopen'] as const;
 
-const mutationKey = ['schedulerTasksReopen'];
+export const getSchedulerTasksReopenMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksReopen>>, TError,SchedulerTasksReopenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksReopen>>, TError,SchedulerTasksReopenMutationVariables, TContext> => {
+
+const mutationKey = getSchedulerTasksReopenMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1223,7 +1378,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksReopen>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof schedulerTasksReopen>>, SchedulerTasksReopenMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  schedulerTasksReopen(uuid,requestOptions)
@@ -1239,16 +1394,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SchedulerTasksReopenMutationResult = NonNullable<Awaited<ReturnType<typeof schedulerTasksReopen>>>
 
     export type SchedulerTasksReopenMutationError = ErrorType<ErrorResponse>
+    export type SchedulerTasksReopenMutationVariables = {uuid: string}
 
     /**
+ * Reabre uma tarefa concluída do checklist.
  * @summary Reopen Task
  */
 export const useSchedulerTasksReopen = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksReopen>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof schedulerTasksReopen>>, TError,SchedulerTasksReopenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof schedulerTasksReopen>>,
         TError,
-        {uuid: string},
+        SchedulerTasksReopenMutationVariables,
         TContext
       > => {
       return useMutation(getSchedulerTasksReopenMutationOptions(options), queryClient);

@@ -76,9 +76,10 @@ export const listClients = (
 
 
 export const getListClientsQueryKey = (params?: ListClientsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/clients/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listClients>>, ErrorType<unknown>>;
     }
 
 
@@ -97,13 +98,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClients>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClients>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClients>>, TError> }
 }
 
 export type ListClientsQueryResult = NonNullable<Awaited<ReturnType<typeof listClients>>>
 export type ListClientsQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista todos os clientes cadastrados pela assessoria com paginação e busca textual.
+ * @summary List Clients
+ */
 export function useListClients<TData = Awaited<ReturnType<typeof listClients>>, TError = ErrorType<unknown>>(
  params: undefined |  ListClientsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClients>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -113,7 +118,11 @@ export function useListClients<TData = Awaited<ReturnType<typeof listClients>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClients>>, TError> }
+/**
+ * Lista todos os clientes cadastrados pela assessoria com paginação e busca textual.
+ * @summary List Clients
+ */
 export function useListClients<TData = Awaited<ReturnType<typeof listClients>>, TError = ErrorType<unknown>>(
  params?: ListClientsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClients>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -123,23 +132,27 @@ export function useListClients<TData = Awaited<ReturnType<typeof listClients>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListClients<TData = Awaited<ReturnType<typeof listClients>>, TError = ErrorType<unknown>>(
- params?: ListClientsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClients>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClients>>, TError> }
 /**
+ * Lista todos os clientes cadastrados pela assessoria com paginação e busca textual.
  * @summary List Clients
  */
-
 export function useListClients<TData = Awaited<ReturnType<typeof listClients>>, TError = ErrorType<unknown>>(
  params?: ListClientsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClients>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClients>>, TError> }
+/**
+ * Lista todos os clientes cadastrados pela assessoria com paginação e busca textual.
+ * @summary List Clients
+ */
+export function useListClients<TData = Awaited<ReturnType<typeof listClients>>, TError = ErrorType<unknown>>(
+ params?: ListClientsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClients>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClients>>, TError> } {
 
   const queryOptions = getListClientsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listClients>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -170,11 +183,13 @@ export const createClient = (
 
 
 
-export const getCreateClientMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClient>>, TError,{data: ClientIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof createClient>>, TError,{data: ClientIn}, TContext> => {
+export const getCreateClientMutationKey = () => ['createClient'] as const;
 
-const mutationKey = ['createClient'];
+export const getCreateClientMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClient>>, TError,CreateClientMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClient>>, TError,CreateClientMutationVariables, TContext> => {
+
+const mutationKey = getCreateClientMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -184,7 +199,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClient>>, {data: ClientIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClient>>, CreateClientMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  createClient(data,requestOptions)
@@ -200,16 +215,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateClientMutationResult = NonNullable<Awaited<ReturnType<typeof createClient>>>
     export type CreateClientMutationBody = ClientIn
     export type CreateClientMutationError = ErrorType<ErrorResponse>
+    export type CreateClientMutationVariables = {data: ClientIn}
 
     /**
+ * Cadastra um novo cliente/contato no tenant autenticado.
  * @summary Create Client
  */
 export const useCreateClient = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClient>>, TError,{data: ClientIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClient>>, TError,CreateClientMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createClient>>,
         TError,
-        {data: ClientIn},
+        CreateClientMutationVariables,
         TContext
       > => {
       return useMutation(getCreateClientMutationOptions(options), queryClient);
@@ -234,9 +251,10 @@ export const getClient = (
 
 
 export const getGetClientQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/clients/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getClient>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -255,13 +273,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClient>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClient>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getClient>>, TError> }
 }
 
 export type GetClientQueryResult = NonNullable<Awaited<ReturnType<typeof getClient>>>
 export type GetClientQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Recupera os detalhes de um cliente específico pelo UUID.
+ * @summary Get Client
+ */
 export function useGetClient<TData = Awaited<ReturnType<typeof getClient>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClient>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -271,7 +293,11 @@ export function useGetClient<TData = Awaited<ReturnType<typeof getClient>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getClient>>, TError> }
+/**
+ * Recupera os detalhes de um cliente específico pelo UUID.
+ * @summary Get Client
+ */
 export function useGetClient<TData = Awaited<ReturnType<typeof getClient>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClient>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -281,23 +307,27 @@ export function useGetClient<TData = Awaited<ReturnType<typeof getClient>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetClient<TData = Awaited<ReturnType<typeof getClient>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClient>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getClient>>, TError> }
 /**
+ * Recupera os detalhes de um cliente específico pelo UUID.
  * @summary Get Client
  */
-
 export function useGetClient<TData = Awaited<ReturnType<typeof getClient>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClient>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getClient>>, TError> }
+/**
+ * Recupera os detalhes de um cliente específico pelo UUID.
+ * @summary Get Client
+ */
+export function useGetClient<TData = Awaited<ReturnType<typeof getClient>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getClient>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getClient>>, TError> } {
 
   const queryOptions = getGetClientQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getClient>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -329,11 +359,13 @@ export const updateClient = (
 
 
 
-export const getUpdateClientMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClient>>, TError,{uuid: string;data: ClientPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateClient>>, TError,{uuid: string;data: ClientPatchIn}, TContext> => {
+export const getUpdateClientMutationKey = () => ['updateClient'] as const;
 
-const mutationKey = ['updateClient'];
+export const getUpdateClientMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClient>>, TError,UpdateClientMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateClient>>, TError,UpdateClientMutationVariables, TContext> => {
+
+const mutationKey = getUpdateClientMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -343,7 +375,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateClient>>, {uuid: string;data: ClientPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateClient>>, UpdateClientMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  updateClient(uuid,data,requestOptions)
@@ -359,16 +391,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateClientMutationResult = NonNullable<Awaited<ReturnType<typeof updateClient>>>
     export type UpdateClientMutationBody = ClientPatchIn
     export type UpdateClientMutationError = ErrorType<ErrorResponse>
+    export type UpdateClientMutationVariables = {uuid: string;data: ClientPatchIn}
 
     /**
+ * Atualiza parcialmente os dados de um cliente existente.
  * @summary Update Client
  */
 export const useUpdateClient = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClient>>, TError,{uuid: string;data: ClientPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClient>>, TError,UpdateClientMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof updateClient>>,
         TError,
-        {uuid: string;data: ClientPatchIn},
+        UpdateClientMutationVariables,
         TContext
       > => {
       return useMutation(getUpdateClientMutationOptions(options), queryClient);
@@ -392,11 +426,13 @@ export const deleteClient = (
 
 
 
-export const getDeleteClientMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClient>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteClient>>, TError,{uuid: string}, TContext> => {
+export const getDeleteClientMutationKey = () => ['deleteClient'] as const;
 
-const mutationKey = ['deleteClient'];
+export const getDeleteClientMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClient>>, TError,DeleteClientMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteClient>>, TError,DeleteClientMutationVariables, TContext> => {
+
+const mutationKey = getDeleteClientMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -406,7 +442,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteClient>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteClient>>, DeleteClientMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  deleteClient(uuid,requestOptions)
@@ -422,16 +458,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteClientMutationResult = NonNullable<Awaited<ReturnType<typeof deleteClient>>>
 
     export type DeleteClientMutationError = ErrorType<ErrorResponse>
+    export type DeleteClientMutationVariables = {uuid: string}
 
     /**
+ * Remove um cliente garantindo que não esteja vinculado a casamentos.
  * @summary Delete Client
  */
 export const useDeleteClient = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClient>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClient>>, TError,DeleteClientMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteClient>>,
         TError,
-        {uuid: string},
+        DeleteClientMutationVariables,
         TContext
       > => {
       return useMutation(getDeleteClientMutationOptions(options), queryClient);

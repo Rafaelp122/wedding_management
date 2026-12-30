@@ -6,18 +6,14 @@
  */
 
 export type ContractsListParams = {
-wedding_id?: string | null;
-status?: string | null;
-contract_type?: string | null;
-supplier_id?: string | null;
-client_id?: string | null;
-search?: string | null;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  wedding_id?: string | null;
+  status?: string | null;
+  contract_type?: string | null;
+  supplier_id?: string | null;
+  client_id?: string | null;
+  search?: string | null;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

@@ -91,9 +91,10 @@ export const contractsList = (
 
 
 export const getContractsListQueryKey = (params?: ContractsListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/contracts/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contractsList>>, ErrorType<unknown>>;
     }
 
 
@@ -112,13 +113,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsList>>, TError> }
 }
 
 export type ContractsListQueryResult = NonNullable<Awaited<ReturnType<typeof contractsList>>>
 export type ContractsListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista contratos associados aos casamentos do usuário autenticado.
+ * @summary List Contracts
+ */
 export function useContractsList<TData = Awaited<ReturnType<typeof contractsList>>, TError = ErrorType<unknown>>(
  params: undefined |  ContractsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -128,7 +133,11 @@ export function useContractsList<TData = Awaited<ReturnType<typeof contractsList
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsList>>, TError> }
+/**
+ * Lista contratos associados aos casamentos do usuário autenticado.
+ * @summary List Contracts
+ */
 export function useContractsList<TData = Awaited<ReturnType<typeof contractsList>>, TError = ErrorType<unknown>>(
  params?: ContractsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -138,23 +147,27 @@ export function useContractsList<TData = Awaited<ReturnType<typeof contractsList
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useContractsList<TData = Awaited<ReturnType<typeof contractsList>>, TError = ErrorType<unknown>>(
- params?: ContractsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsList>>, TError> }
 /**
+ * Lista contratos associados aos casamentos do usuário autenticado.
  * @summary List Contracts
  */
-
 export function useContractsList<TData = Awaited<ReturnType<typeof contractsList>>, TError = ErrorType<unknown>>(
  params?: ContractsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsList>>, TError> }
+/**
+ * Lista contratos associados aos casamentos do usuário autenticado.
+ * @summary List Contracts
+ */
+export function useContractsList<TData = Awaited<ReturnType<typeof contractsList>>, TError = ErrorType<unknown>>(
+ params?: ContractsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsList>>, TError> } {
 
   const queryOptions = getContractsListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -185,11 +198,13 @@ export const contractsCreate = (
 
 
 
-export const getContractsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreate>>, TError,{data: ContractIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsCreate>>, TError,{data: ContractIn}, TContext> => {
+export const getContractsCreateMutationKey = () => ['contractsCreate'] as const;
 
-const mutationKey = ['contractsCreate'];
+export const getContractsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreate>>, TError,ContractsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsCreate>>, TError,ContractsCreateMutationVariables, TContext> => {
+
+const mutationKey = getContractsCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -199,7 +214,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsCreate>>, {data: ContractIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsCreate>>, ContractsCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  contractsCreate(data,requestOptions)
@@ -215,16 +230,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof contractsCreate>>>
     export type ContractsCreateMutationBody = ContractIn
     export type ContractsCreateMutationError = ErrorType<ErrorResponse>
+    export type ContractsCreateMutationVariables = {data: ContractIn}
 
     /**
+ * Cria um novo contrato básico para o casamento.
  * @summary Create Contract
  */
 export const useContractsCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreate>>, TError,{data: ContractIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreate>>, TError,ContractsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsCreate>>,
         TError,
-        {data: ContractIn},
+        ContractsCreateMutationVariables,
         TContext
       > => {
       return useMutation(getContractsCreateMutationOptions(options), queryClient);
@@ -250,9 +267,10 @@ export const contractsSummaryGet = (
 
 
 export const getContractsSummaryGetQueryKey = (params?: ContractsSummaryGetParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/contracts/summary/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contractsSummaryGet>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -271,13 +289,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsSummaryGet>>, TError> }
 }
 
 export type ContractsSummaryGetQueryResult = NonNullable<Awaited<ReturnType<typeof contractsSummaryGet>>>
 export type ContractsSummaryGetQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Retorna métricas e contadores agregados de contratos do tenant ativo.
+ * @summary Get Contracts Summary
+ */
 export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params: undefined |  ContractsSummaryGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -287,7 +309,11 @@ export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contrac
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsSummaryGet>>, TError> }
+/**
+ * Retorna métricas e contadores agregados de contratos do tenant ativo.
+ * @summary Get Contracts Summary
+ */
 export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -297,23 +323,27 @@ export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contrac
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
- params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsSummaryGet>>, TError> }
 /**
+ * Retorna métricas e contadores agregados de contratos do tenant ativo.
  * @summary Get Contracts Summary
  */
-
 export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
  params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsSummaryGet>>, TError> }
+/**
+ * Retorna métricas e contadores agregados de contratos do tenant ativo.
+ * @summary Get Contracts Summary
+ */
+export function useContractsSummaryGet<TData = Awaited<ReturnType<typeof contractsSummaryGet>>, TError = ErrorType<ErrorResponse>>(
+ params?: ContractsSummaryGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsSummaryGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsSummaryGet>>, TError> } {
 
   const queryOptions = getContractsSummaryGetQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsSummaryGet>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -343,9 +373,10 @@ export const contractsDetailsRead = (
 
 
 export const getContractsDetailsReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/contracts/${uuid}/details/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contractsDetailsRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -364,13 +395,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsDetailsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsDetailsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDetailsRead>>, TError> }
 }
 
 export type ContractsDetailsReadQueryResult = NonNullable<Awaited<ReturnType<typeof contractsDetailsRead>>>
 export type ContractsDetailsReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Exibe cláusulas, itens e termos aditivos agregados de um contrato.
+ * @summary Retrieve Contract Details
+ */
 export function useContractsDetailsRead<TData = Awaited<ReturnType<typeof contractsDetailsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDetailsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -380,7 +415,11 @@ export function useContractsDetailsRead<TData = Awaited<ReturnType<typeof contra
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDetailsRead>>, TError> }
+/**
+ * Exibe cláusulas, itens e termos aditivos agregados de um contrato.
+ * @summary Retrieve Contract Details
+ */
 export function useContractsDetailsRead<TData = Awaited<ReturnType<typeof contractsDetailsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDetailsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -390,23 +429,27 @@ export function useContractsDetailsRead<TData = Awaited<ReturnType<typeof contra
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useContractsDetailsRead<TData = Awaited<ReturnType<typeof contractsDetailsRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDetailsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDetailsRead>>, TError> }
 /**
+ * Exibe cláusulas, itens e termos aditivos agregados de um contrato.
  * @summary Retrieve Contract Details
  */
-
 export function useContractsDetailsRead<TData = Awaited<ReturnType<typeof contractsDetailsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDetailsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDetailsRead>>, TError> }
+/**
+ * Exibe cláusulas, itens e termos aditivos agregados de um contrato.
+ * @summary Retrieve Contract Details
+ */
+export function useContractsDetailsRead<TData = Awaited<ReturnType<typeof contractsDetailsRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDetailsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDetailsRead>>, TError> } {
 
   const queryOptions = getContractsDetailsReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDetailsRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -436,9 +479,10 @@ export const contractsRead = (
 
 
 export const getContractsReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/contracts/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contractsRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -457,13 +501,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsRead>>, TError> }
 }
 
 export type ContractsReadQueryResult = NonNullable<Awaited<ReturnType<typeof contractsRead>>>
 export type ContractsReadQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Exibe cláusulas e dados cadastrais completos de um contrato.
+ * @summary Retrieve Contract
+ */
 export function useContractsRead<TData = Awaited<ReturnType<typeof contractsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -473,7 +521,11 @@ export function useContractsRead<TData = Awaited<ReturnType<typeof contractsRead
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsRead>>, TError> }
+/**
+ * Exibe cláusulas e dados cadastrais completos de um contrato.
+ * @summary Retrieve Contract
+ */
 export function useContractsRead<TData = Awaited<ReturnType<typeof contractsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -483,23 +535,27 @@ export function useContractsRead<TData = Awaited<ReturnType<typeof contractsRead
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useContractsRead<TData = Awaited<ReturnType<typeof contractsRead>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsRead>>, TError> }
 /**
+ * Exibe cláusulas e dados cadastrais completos de um contrato.
  * @summary Retrieve Contract
  */
-
 export function useContractsRead<TData = Awaited<ReturnType<typeof contractsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsRead>>, TError> }
+/**
+ * Exibe cláusulas e dados cadastrais completos de um contrato.
+ * @summary Retrieve Contract
+ */
+export function useContractsRead<TData = Awaited<ReturnType<typeof contractsRead>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsRead>>, TError> } {
 
   const queryOptions = getContractsReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -531,11 +587,13 @@ export const contractsUpdate = (
 
 
 
-export const getContractsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUpdate>>, TError,{uuid: string;data: ContractPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsUpdate>>, TError,{uuid: string;data: ContractPatchIn}, TContext> => {
+export const getContractsUpdateMutationKey = () => ['contractsUpdate'] as const;
 
-const mutationKey = ['contractsUpdate'];
+export const getContractsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUpdate>>, TError,ContractsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsUpdate>>, TError,ContractsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getContractsUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -545,7 +603,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsUpdate>>, {uuid: string;data: ContractPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsUpdate>>, ContractsUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  contractsUpdate(uuid,data,requestOptions)
@@ -561,16 +619,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof contractsUpdate>>>
     export type ContractsUpdateMutationBody = ContractPatchIn
     export type ContractsUpdateMutationError = ErrorType<ErrorResponse>
+    export type ContractsUpdateMutationVariables = {uuid: string;data: ContractPatchIn}
 
     /**
+ * Atualiza parcialmente os campos de um contrato existente.
  * @summary Update Contract
  */
 export const useContractsUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUpdate>>, TError,{uuid: string;data: ContractPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUpdate>>, TError,ContractsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsUpdate>>,
         TError,
-        {uuid: string;data: ContractPatchIn},
+        ContractsUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getContractsUpdateMutationOptions(options), queryClient);
@@ -594,11 +654,13 @@ export const contractsDelete = (
 
 
 
-export const getContractsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsDelete>>, TError,{uuid: string}, TContext> => {
+export const getContractsDeleteMutationKey = () => ['contractsDelete'] as const;
 
-const mutationKey = ['contractsDelete'];
+export const getContractsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDelete>>, TError,ContractsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsDelete>>, TError,ContractsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getContractsDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -608,7 +670,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsDelete>>, ContractsDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  contractsDelete(uuid,requestOptions)
@@ -624,16 +686,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof contractsDelete>>>
 
     export type ContractsDeleteMutationError = ErrorType<ErrorResponse>
+    export type ContractsDeleteMutationVariables = {uuid: string}
 
     /**
+ * Exclui um contrato do sistema garantindo validações de integridade.
  * @summary Delete Contract
  */
 export const useContractsDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDelete>>, TError,ContractsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsDelete>>,
         TError,
-        {uuid: string},
+        ContractsDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getContractsDeleteMutationOptions(options), queryClient);
@@ -659,11 +723,13 @@ export const contractsUploadUrl = (
 
 
 
-export const getContractsUploadUrlMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadUrl>>, TError,{data: ContractUploadUrlIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsUploadUrl>>, TError,{data: ContractUploadUrlIn}, TContext> => {
+export const getContractsUploadUrlMutationKey = () => ['contractsUploadUrl'] as const;
 
-const mutationKey = ['contractsUploadUrl'];
+export const getContractsUploadUrlMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadUrl>>, TError,ContractsUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsUploadUrl>>, TError,ContractsUploadUrlMutationVariables, TContext> => {
+
+const mutationKey = getContractsUploadUrlMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -673,7 +739,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsUploadUrl>>, {data: ContractUploadUrlIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsUploadUrl>>, ContractsUploadUrlMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  contractsUploadUrl(data,requestOptions)
@@ -689,16 +755,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof contractsUploadUrl>>>
     export type ContractsUploadUrlMutationBody = ContractUploadUrlIn
     export type ContractsUploadUrlMutationError = ErrorType<ErrorResponse>
+    export type ContractsUploadUrlMutationVariables = {data: ContractUploadUrlIn}
 
     /**
+ * Gera URL pré-assinada para upload direto de arquivo no Storage.
  * @summary Generate Upload Url
  */
 export const useContractsUploadUrl = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadUrl>>, TError,{data: ContractUploadUrlIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadUrl>>, TError,ContractsUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsUploadUrl>>,
         TError,
-        {data: ContractUploadUrlIn},
+        ContractsUploadUrlMutationVariables,
         TContext
       > => {
       return useMutation(getContractsUploadUrlMutationOptions(options), queryClient);
@@ -725,11 +793,13 @@ export const contractsUploadFile = (
 
 
 
-export const getContractsUploadFileMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadFile>>, TError,{uuid: string;data: ContractUploadIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsUploadFile>>, TError,{uuid: string;data: ContractUploadIn}, TContext> => {
+export const getContractsUploadFileMutationKey = () => ['contractsUploadFile'] as const;
 
-const mutationKey = ['contractsUploadFile'];
+export const getContractsUploadFileMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadFile>>, TError,ContractsUploadFileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsUploadFile>>, TError,ContractsUploadFileMutationVariables, TContext> => {
+
+const mutationKey = getContractsUploadFileMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -739,7 +809,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsUploadFile>>, {uuid: string;data: ContractUploadIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsUploadFile>>, ContractsUploadFileMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  contractsUploadFile(uuid,data,requestOptions)
@@ -755,16 +825,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsUploadFileMutationResult = NonNullable<Awaited<ReturnType<typeof contractsUploadFile>>>
     export type ContractsUploadFileMutationBody = ContractUploadIn
     export type ContractsUploadFileMutationError = ErrorType<ErrorResponse>
+    export type ContractsUploadFileMutationVariables = {uuid: string;data: ContractUploadIn}
 
     /**
+ * Associa a chave de um arquivo enviado no storage ao contrato.
  * @summary Upload Contract File
  */
 export const useContractsUploadFile = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadFile>>, TError,{uuid: string;data: ContractUploadIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsUploadFile>>, TError,ContractsUploadFileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsUploadFile>>,
         TError,
-        {uuid: string;data: ContractUploadIn},
+        ContractsUploadFileMutationVariables,
         TContext
       > => {
       return useMutation(getContractsUploadFileMutationOptions(options), queryClient);
@@ -790,11 +862,13 @@ export const contractsCreateFull = (
 
 
 
-export const getContractsCreateFullMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreateFull>>, TError,{data: ContractFullCreateIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsCreateFull>>, TError,{data: ContractFullCreateIn}, TContext> => {
+export const getContractsCreateFullMutationKey = () => ['contractsCreateFull'] as const;
 
-const mutationKey = ['contractsCreateFull'];
+export const getContractsCreateFullMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreateFull>>, TError,ContractsCreateFullMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsCreateFull>>, TError,ContractsCreateFullMutationVariables, TContext> => {
+
+const mutationKey = getContractsCreateFullMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -804,7 +878,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsCreateFull>>, {data: ContractFullCreateIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsCreateFull>>, ContractsCreateFullMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  contractsCreateFull(data,requestOptions)
@@ -820,16 +894,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsCreateFullMutationResult = NonNullable<Awaited<ReturnType<typeof contractsCreateFull>>>
     export type ContractsCreateFullMutationBody = ContractFullCreateIn
     export type ContractsCreateFullMutationError = ErrorType<ErrorResponse>
+    export type ContractsCreateFullMutationVariables = {data: ContractFullCreateIn}
 
     /**
+ * Cria contrato completo, itens e despesa opcional em transação atômica.
  * @summary Create Full Contract
  */
 export const useContractsCreateFull = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreateFull>>, TError,{data: ContractFullCreateIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCreateFull>>, TError,ContractsCreateFullMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsCreateFull>>,
         TError,
-        {data: ContractFullCreateIn},
+        ContractsCreateFullMutationVariables,
         TContext
       > => {
       return useMutation(getContractsCreateFullMutationOptions(options), queryClient);
@@ -856,11 +932,13 @@ export const contractsSign = (
 
 
 
-export const getContractsSignMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSign>>, TError,{uuid: string;data?: ContractSignIn | null}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsSign>>, TError,{uuid: string;data?: ContractSignIn | null}, TContext> => {
+export const getContractsSignMutationKey = () => ['contractsSign'] as const;
 
-const mutationKey = ['contractsSign'];
+export const getContractsSignMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSign>>, TError,ContractsSignMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsSign>>, TError,ContractsSignMutationVariables, TContext> => {
+
+const mutationKey = getContractsSignMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -870,7 +948,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsSign>>, {uuid: string;data?: ContractSignIn | null}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsSign>>, ContractsSignMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  contractsSign(uuid,data,requestOptions)
@@ -886,16 +964,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsSignMutationResult = NonNullable<Awaited<ReturnType<typeof contractsSign>>>
     export type ContractsSignMutationBody = ContractSignIn | null | undefined
     export type ContractsSignMutationError = ErrorType<ErrorResponse>
+    export type ContractsSignMutationVariables = {uuid: string;data?: ContractSignIn | null}
 
     /**
+ * Formaliza a assinatura do contrato.
  * @summary Sign Contract
  */
 export const useContractsSign = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSign>>, TError,{uuid: string;data?: ContractSignIn | null}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSign>>, TError,ContractsSignMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsSign>>,
         TError,
-        {uuid: string;data?: ContractSignIn | null},
+        ContractsSignMutationVariables,
         TContext
       > => {
       return useMutation(getContractsSignMutationOptions(options), queryClient);
@@ -922,11 +1002,13 @@ export const contractsStatusTransition = (
 
 
 
-export const getContractsStatusTransitionMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsStatusTransition>>, TError,{uuid: string;data: ContractStatusTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsStatusTransition>>, TError,{uuid: string;data: ContractStatusTransitionIn}, TContext> => {
+export const getContractsStatusTransitionMutationKey = () => ['contractsStatusTransition'] as const;
 
-const mutationKey = ['contractsStatusTransition'];
+export const getContractsStatusTransitionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsStatusTransition>>, TError,ContractsStatusTransitionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsStatusTransition>>, TError,ContractsStatusTransitionMutationVariables, TContext> => {
+
+const mutationKey = getContractsStatusTransitionMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -936,7 +1018,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsStatusTransition>>, {uuid: string;data: ContractStatusTransitionIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsStatusTransition>>, ContractsStatusTransitionMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  contractsStatusTransition(uuid,data,requestOptions)
@@ -952,16 +1034,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsStatusTransitionMutationResult = NonNullable<Awaited<ReturnType<typeof contractsStatusTransition>>>
     export type ContractsStatusTransitionMutationBody = ContractStatusTransitionIn
     export type ContractsStatusTransitionMutationError = ErrorType<ErrorResponse>
+    export type ContractsStatusTransitionMutationVariables = {uuid: string;data: ContractStatusTransitionIn}
 
     /**
+ * Executa a transição de status do contrato.
  * @summary Transition Contract Status
  */
 export const useContractsStatusTransition = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsStatusTransition>>, TError,{uuid: string;data: ContractStatusTransitionIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsStatusTransition>>, TError,ContractsStatusTransitionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsStatusTransition>>,
         TError,
-        {uuid: string;data: ContractStatusTransitionIn},
+        ContractsStatusTransitionMutationVariables,
         TContext
       > => {
       return useMutation(getContractsStatusTransitionMutationOptions(options), queryClient);
@@ -985,11 +1069,13 @@ export const contractsSendToPending = (
 
 
 
-export const getContractsSendToPendingMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSendToPending>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsSendToPending>>, TError,{uuid: string}, TContext> => {
+export const getContractsSendToPendingMutationKey = () => ['contractsSendToPending'] as const;
 
-const mutationKey = ['contractsSendToPending'];
+export const getContractsSendToPendingMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSendToPending>>, TError,ContractsSendToPendingMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsSendToPending>>, TError,ContractsSendToPendingMutationVariables, TContext> => {
+
+const mutationKey = getContractsSendToPendingMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -999,7 +1085,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsSendToPending>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsSendToPending>>, ContractsSendToPendingMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  contractsSendToPending(uuid,requestOptions)
@@ -1015,16 +1101,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsSendToPendingMutationResult = NonNullable<Awaited<ReturnType<typeof contractsSendToPending>>>
 
     export type ContractsSendToPendingMutationError = ErrorType<ErrorResponse>
+    export type ContractsSendToPendingMutationVariables = {uuid: string}
 
     /**
+ * Envia o contrato para assinatura externa.
  * @summary Send Contract To Pending
  */
 export const useContractsSendToPending = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSendToPending>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsSendToPending>>, TError,ContractsSendToPendingMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsSendToPending>>,
         TError,
-        {uuid: string},
+        ContractsSendToPendingMutationVariables,
         TContext
       > => {
       return useMutation(getContractsSendToPendingMutationOptions(options), queryClient);
@@ -1048,11 +1136,13 @@ export const contractsCancel = (
 
 
 
-export const getContractsCancelMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCancel>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsCancel>>, TError,{uuid: string}, TContext> => {
+export const getContractsCancelMutationKey = () => ['contractsCancel'] as const;
 
-const mutationKey = ['contractsCancel'];
+export const getContractsCancelMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCancel>>, TError,ContractsCancelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsCancel>>, TError,ContractsCancelMutationVariables, TContext> => {
+
+const mutationKey = getContractsCancelMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1062,7 +1152,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsCancel>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsCancel>>, ContractsCancelMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  contractsCancel(uuid,requestOptions)
@@ -1078,16 +1168,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsCancelMutationResult = NonNullable<Awaited<ReturnType<typeof contractsCancel>>>
 
     export type ContractsCancelMutationError = ErrorType<ErrorResponse>
+    export type ContractsCancelMutationVariables = {uuid: string}
 
     /**
+ * Cancela formalmente o contrato.
  * @summary Cancel Contract
  */
 export const useContractsCancel = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCancel>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsCancel>>, TError,ContractsCancelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsCancel>>,
         TError,
-        {uuid: string},
+        ContractsCancelMutationVariables,
         TContext
       > => {
       return useMutation(getContractsCancelMutationOptions(options), queryClient);
@@ -1111,11 +1203,13 @@ export const contractsRevertToDraft = (
 
 
 
-export const getContractsRevertToDraftMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsRevertToDraft>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsRevertToDraft>>, TError,{uuid: string}, TContext> => {
+export const getContractsRevertToDraftMutationKey = () => ['contractsRevertToDraft'] as const;
 
-const mutationKey = ['contractsRevertToDraft'];
+export const getContractsRevertToDraftMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsRevertToDraft>>, TError,ContractsRevertToDraftMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsRevertToDraft>>, TError,ContractsRevertToDraftMutationVariables, TContext> => {
+
+const mutationKey = getContractsRevertToDraftMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1125,7 +1219,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsRevertToDraft>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsRevertToDraft>>, ContractsRevertToDraftMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  contractsRevertToDraft(uuid,requestOptions)
@@ -1141,16 +1235,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsRevertToDraftMutationResult = NonNullable<Awaited<ReturnType<typeof contractsRevertToDraft>>>
 
     export type ContractsRevertToDraftMutationError = ErrorType<ErrorResponse>
+    export type ContractsRevertToDraftMutationVariables = {uuid: string}
 
     /**
+ * Reverte o contrato para rascunho de trabalho.
  * @summary Revert Contract To Draft
  */
 export const useContractsRevertToDraft = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsRevertToDraft>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsRevertToDraft>>, TError,ContractsRevertToDraftMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsRevertToDraft>>,
         TError,
-        {uuid: string},
+        ContractsRevertToDraftMutationVariables,
         TContext
       > => {
       return useMutation(getContractsRevertToDraftMutationOptions(options), queryClient);
@@ -1175,9 +1271,10 @@ export const contractsDownloadUrl = (
 
 
 export const getContractsDownloadUrlQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/contracts/${uuid}/download-url/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contractsDownloadUrl>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -1196,13 +1293,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDownloadUrl>>, TError> }
 }
 
 export type ContractsDownloadUrlQueryResult = NonNullable<Awaited<ReturnType<typeof contractsDownloadUrl>>>
 export type ContractsDownloadUrlQueryError = ErrorType<ErrorResponse>
 
 
+/**
+ * Gera URL pré-assinada (GET) para leitura segura do documento anexado.
+ * @summary Get Contract Download Url
+ */
 export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1212,7 +1313,11 @@ export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contra
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDownloadUrl>>, TError> }
+/**
+ * Gera URL pré-assinada (GET) para leitura segura do documento anexado.
+ * @summary Get Contract Download Url
+ */
 export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1222,23 +1327,27 @@ export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contra
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
- uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDownloadUrl>>, TError> }
 /**
+ * Gera URL pré-assinada (GET) para leitura segura do documento anexado.
  * @summary Get Contract Download Url
  */
-
 export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDownloadUrl>>, TError> }
+/**
+ * Gera URL pré-assinada (GET) para leitura segura do documento anexado.
+ * @summary Get Contract Download Url
+ */
+export function useContractsDownloadUrl<TData = Awaited<ReturnType<typeof contractsDownloadUrl>>, TError = ErrorType<ErrorResponse>>(
+ uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsDownloadUrl>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDownloadUrl>>, TError> } {
 
   const queryOptions = getContractsDownloadUrlQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsDownloadUrl>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1267,11 +1376,13 @@ export const contractsDetachFile = (
 
 
 
-export const getContractsDetachFileMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDetachFile>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsDetachFile>>, TError,{uuid: string}, TContext> => {
+export const getContractsDetachFileMutationKey = () => ['contractsDetachFile'] as const;
 
-const mutationKey = ['contractsDetachFile'];
+export const getContractsDetachFileMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDetachFile>>, TError,ContractsDetachFileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsDetachFile>>, TError,ContractsDetachFileMutationVariables, TContext> => {
+
+const mutationKey = getContractsDetachFileMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1281,7 +1392,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsDetachFile>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsDetachFile>>, ContractsDetachFileMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  contractsDetachFile(uuid,requestOptions)
@@ -1297,16 +1408,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsDetachFileMutationResult = NonNullable<Awaited<ReturnType<typeof contractsDetachFile>>>
 
     export type ContractsDetachFileMutationError = ErrorType<ErrorResponse>
+    export type ContractsDetachFileMutationVariables = {uuid: string}
 
     /**
+ * Remove o anexo PDF de um contrato não assinado.
  * @summary Detach Contract File
  */
 export const useContractsDetachFile = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDetachFile>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsDetachFile>>, TError,ContractsDetachFileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsDetachFile>>,
         TError,
-        {uuid: string},
+        ContractsDetachFileMutationVariables,
         TContext
       > => {
       return useMutation(getContractsDetachFileMutationOptions(options), queryClient);
@@ -1334,9 +1447,10 @@ export const contractsAddendumsList = (
 
 export const getContractsAddendumsListQueryKey = (contractId: string,
     params?: ContractsAddendumsListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/contracts/${contractId}/addendums/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof contractsAddendumsList>>, ErrorType<unknown>>;
     }
 
 
@@ -1356,13 +1470,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: contractId !== null && contractId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: contractId !== null && contractId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsAddendumsList>>, TError> }
 }
 
 export type ContractsAddendumsListQueryResult = NonNullable<Awaited<ReturnType<typeof contractsAddendumsList>>>
 export type ContractsAddendumsListQueryError = ErrorType<unknown>
 
 
+/**
+ * Lista todos os termos aditivos pertencentes ao contrato.
+ * @summary List Contract Addendums
+ */
 export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
  contractId: string,
     params: undefined |  ContractsAddendumsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>> & Pick<
@@ -1373,7 +1491,11 @@ export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof cont
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsAddendumsList>>, TError> }
+/**
+ * Lista todos os termos aditivos pertencentes ao contrato.
+ * @summary List Contract Addendums
+ */
 export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
  contractId: string,
     params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>> & Pick<
@@ -1384,25 +1506,29 @@ export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof cont
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
- contractId: string,
-    params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsAddendumsList>>, TError> }
 /**
+ * Lista todos os termos aditivos pertencentes ao contrato.
  * @summary List Contract Addendums
  */
-
 export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
  contractId: string,
     params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsAddendumsList>>, TError> }
+/**
+ * Lista todos os termos aditivos pertencentes ao contrato.
+ * @summary List Contract Addendums
+ */
+export function useContractsAddendumsList<TData = Awaited<ReturnType<typeof contractsAddendumsList>>, TError = ErrorType<unknown>>(
+ contractId: string,
+    params?: ContractsAddendumsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof contractsAddendumsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsAddendumsList>>, TError> } {
 
   const queryOptions = getContractsAddendumsListQueryOptions(contractId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof contractsAddendumsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1434,11 +1560,13 @@ export const contractsAddendumsCreate = (
 
 
 
-export const getContractsAddendumsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCreate>>, TError,{contractId: string;data: ContractAddendumIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCreate>>, TError,{contractId: string;data: ContractAddendumIn}, TContext> => {
+export const getContractsAddendumsCreateMutationKey = () => ['contractsAddendumsCreate'] as const;
 
-const mutationKey = ['contractsAddendumsCreate'];
+export const getContractsAddendumsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCreate>>, TError,ContractsAddendumsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCreate>>, TError,ContractsAddendumsCreateMutationVariables, TContext> => {
+
+const mutationKey = getContractsAddendumsCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1448,7 +1576,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsCreate>>, {contractId: string;data: ContractAddendumIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsCreate>>, ContractsAddendumsCreateMutationVariables> = (props) => {
           const {contractId,data} = props ?? {};
 
           return  contractsAddendumsCreate(contractId,data,requestOptions)
@@ -1464,16 +1592,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsAddendumsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof contractsAddendumsCreate>>>
     export type ContractsAddendumsCreateMutationBody = ContractAddendumIn
     export type ContractsAddendumsCreateMutationError = ErrorType<ErrorResponse>
+    export type ContractsAddendumsCreateMutationVariables = {contractId: string;data: ContractAddendumIn}
 
     /**
+ * Cria um novo termo aditivo formalizado vinculado ao contrato.
  * @summary Create Contract Addendum
  */
 export const useContractsAddendumsCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCreate>>, TError,{contractId: string;data: ContractAddendumIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCreate>>, TError,ContractsAddendumsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsAddendumsCreate>>,
         TError,
-        {contractId: string;data: ContractAddendumIn},
+        ContractsAddendumsCreateMutationVariables,
         TContext
       > => {
       return useMutation(getContractsAddendumsCreateMutationOptions(options), queryClient);
@@ -1501,11 +1631,13 @@ export const contractsAddendumsSign = (
 
 
 
-export const getContractsAddendumsSignMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsSign>>, TError,{contractId: string;addendumId: string;data?: ContractAddendumSignIn | null}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsSign>>, TError,{contractId: string;addendumId: string;data?: ContractAddendumSignIn | null}, TContext> => {
+export const getContractsAddendumsSignMutationKey = () => ['contractsAddendumsSign'] as const;
 
-const mutationKey = ['contractsAddendumsSign'];
+export const getContractsAddendumsSignMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsSign>>, TError,ContractsAddendumsSignMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsSign>>, TError,ContractsAddendumsSignMutationVariables, TContext> => {
+
+const mutationKey = getContractsAddendumsSignMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1515,7 +1647,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsSign>>, {contractId: string;addendumId: string;data?: ContractAddendumSignIn | null}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsSign>>, ContractsAddendumsSignMutationVariables> = (props) => {
           const {contractId,addendumId,data} = props ?? {};
 
           return  contractsAddendumsSign(contractId,addendumId,data,requestOptions)
@@ -1531,16 +1663,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsAddendumsSignMutationResult = NonNullable<Awaited<ReturnType<typeof contractsAddendumsSign>>>
     export type ContractsAddendumsSignMutationBody = ContractAddendumSignIn | null | undefined
     export type ContractsAddendumsSignMutationError = ErrorType<ErrorResponse>
+    export type ContractsAddendumsSignMutationVariables = {contractId: string;addendumId: string;data?: ContractAddendumSignIn | null}
 
     /**
+ * Formaliza a assinatura de um termo aditivo e atualiza despesa vinculada.
  * @summary Sign Contract Addendum
  */
 export const useContractsAddendumsSign = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsSign>>, TError,{contractId: string;addendumId: string;data?: ContractAddendumSignIn | null}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsSign>>, TError,ContractsAddendumsSignMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsAddendumsSign>>,
         TError,
-        {contractId: string;addendumId: string;data?: ContractAddendumSignIn | null},
+        ContractsAddendumsSignMutationVariables,
         TContext
       > => {
       return useMutation(getContractsAddendumsSignMutationOptions(options), queryClient);
@@ -1565,11 +1699,13 @@ export const contractsAddendumsCancel = (
 
 
 
-export const getContractsAddendumsCancelMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCancel>>, TError,{contractId: string;addendumId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCancel>>, TError,{contractId: string;addendumId: string}, TContext> => {
+export const getContractsAddendumsCancelMutationKey = () => ['contractsAddendumsCancel'] as const;
 
-const mutationKey = ['contractsAddendumsCancel'];
+export const getContractsAddendumsCancelMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCancel>>, TError,ContractsAddendumsCancelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCancel>>, TError,ContractsAddendumsCancelMutationVariables, TContext> => {
+
+const mutationKey = getContractsAddendumsCancelMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1579,7 +1715,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsCancel>>, {contractId: string;addendumId: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsCancel>>, ContractsAddendumsCancelMutationVariables> = (props) => {
           const {contractId,addendumId} = props ?? {};
 
           return  contractsAddendumsCancel(contractId,addendumId,requestOptions)
@@ -1595,16 +1731,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsAddendumsCancelMutationResult = NonNullable<Awaited<ReturnType<typeof contractsAddendumsCancel>>>
 
     export type ContractsAddendumsCancelMutationError = ErrorType<ErrorResponse>
+    export type ContractsAddendumsCancelMutationVariables = {contractId: string;addendumId: string}
 
     /**
+ * Cancela um termo aditivo formalmente.
  * @summary Cancel Contract Addendum
  */
 export const useContractsAddendumsCancel = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCancel>>, TError,{contractId: string;addendumId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsCancel>>, TError,ContractsAddendumsCancelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsAddendumsCancel>>,
         TError,
-        {contractId: string;addendumId: string},
+        ContractsAddendumsCancelMutationVariables,
         TContext
       > => {
       return useMutation(getContractsAddendumsCancelMutationOptions(options), queryClient);
@@ -1629,11 +1767,13 @@ export const contractsAddendumsDelete = (
 
 
 
-export const getContractsAddendumsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsDelete>>, TError,{contractId: string;addendumId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsDelete>>, TError,{contractId: string;addendumId: string}, TContext> => {
+export const getContractsAddendumsDeleteMutationKey = () => ['contractsAddendumsDelete'] as const;
 
-const mutationKey = ['contractsAddendumsDelete'];
+export const getContractsAddendumsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsDelete>>, TError,ContractsAddendumsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsDelete>>, TError,ContractsAddendumsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getContractsAddendumsDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1643,7 +1783,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsDelete>>, {contractId: string;addendumId: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof contractsAddendumsDelete>>, ContractsAddendumsDeleteMutationVariables> = (props) => {
           const {contractId,addendumId} = props ?? {};
 
           return  contractsAddendumsDelete(contractId,addendumId,requestOptions)
@@ -1659,16 +1799,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ContractsAddendumsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof contractsAddendumsDelete>>>
 
     export type ContractsAddendumsDeleteMutationError = ErrorType<ErrorResponse>
+    export type ContractsAddendumsDeleteMutationVariables = {contractId: string;addendumId: string}
 
     /**
+ * Exclui um termo aditivo em estado pendente.
  * @summary Delete Contract Addendum
  */
 export const useContractsAddendumsDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsDelete>>, TError,{contractId: string;addendumId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof contractsAddendumsDelete>>, TError,ContractsAddendumsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof contractsAddendumsDelete>>,
         TError,
-        {contractId: string;addendumId: string},
+        ContractsAddendumsDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getContractsAddendumsDeleteMutationOptions(options), queryClient);

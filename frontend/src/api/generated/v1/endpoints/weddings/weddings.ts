@@ -84,9 +84,10 @@ export const weddingsLookup = (
 
 
 export const getWeddingsLookupQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/weddings/lookup/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof weddingsLookup>>, ErrorType<unknown>>;
     }
 
 
@@ -105,13 +106,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsLookup>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsLookup>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsLookup>>, TError> }
 }
 
 export type WeddingsLookupQueryResult = NonNullable<Awaited<ReturnType<typeof weddingsLookup>>>
 export type WeddingsLookupQueryError = ErrorType<unknown>
 
 
+/**
+ * Retorna lista simplificada de casamentos para comboboxes.
+ * @summary List Weddings Lookup
+ */
 export function useWeddingsLookup<TData = Awaited<ReturnType<typeof weddingsLookup>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsLookup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -121,7 +126,11 @@ export function useWeddingsLookup<TData = Awaited<ReturnType<typeof weddingsLook
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsLookup>>, TError> }
+/**
+ * Retorna lista simplificada de casamentos para comboboxes.
+ * @summary List Weddings Lookup
+ */
 export function useWeddingsLookup<TData = Awaited<ReturnType<typeof weddingsLookup>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsLookup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -131,23 +140,27 @@ export function useWeddingsLookup<TData = Awaited<ReturnType<typeof weddingsLook
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useWeddingsLookup<TData = Awaited<ReturnType<typeof weddingsLookup>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsLookup>>, TError> }
 /**
+ * Retorna lista simplificada de casamentos para comboboxes.
  * @summary List Weddings Lookup
  */
-
 export function useWeddingsLookup<TData = Awaited<ReturnType<typeof weddingsLookup>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsLookup>>, TError> }
+/**
+ * Retorna lista simplificada de casamentos para comboboxes.
+ * @summary List Weddings Lookup
+ */
+export function useWeddingsLookup<TData = Awaited<ReturnType<typeof weddingsLookup>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsLookup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsLookup>>, TError> } {
 
   const queryOptions = getWeddingsLookupQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsLookup>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -177,9 +190,10 @@ export const weddingsList = (
 
 
 export const getWeddingsListQueryKey = (params?: WeddingsListParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/weddings/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof weddingsList>>, ErrorType<unknown>>;
     }
 
 
@@ -198,13 +212,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsList>>, TError> }
 }
 
 export type WeddingsListQueryResult = NonNullable<Awaited<ReturnType<typeof weddingsList>>>
 export type WeddingsListQueryError = ErrorType<unknown>
 
 
+/** @summary List Weddings */
 export function useWeddingsList<TData = Awaited<ReturnType<typeof weddingsList>>, TError = ErrorType<unknown>>(
  params: undefined |  WeddingsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -214,7 +229,8 @@ export function useWeddingsList<TData = Awaited<ReturnType<typeof weddingsList>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsList>>, TError> }
+/** @summary List Weddings */
 export function useWeddingsList<TData = Awaited<ReturnType<typeof weddingsList>>, TError = ErrorType<unknown>>(
  params?: WeddingsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -224,23 +240,21 @@ export function useWeddingsList<TData = Awaited<ReturnType<typeof weddingsList>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsList>>, TError> }
+/** @summary List Weddings */
 export function useWeddingsList<TData = Awaited<ReturnType<typeof weddingsList>>, TError = ErrorType<unknown>>(
  params?: WeddingsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List Weddings
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsList>>, TError> }
+/** @summary List Weddings */
 export function useWeddingsList<TData = Awaited<ReturnType<typeof weddingsList>>, TError = ErrorType<unknown>>(
  params?: WeddingsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsList>>, TError> } {
 
   const queryOptions = getWeddingsListQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -270,11 +284,13 @@ export const weddingsCreate = (
 
 
 
-export const getWeddingsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCreate>>, TError,{data: WeddingIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof weddingsCreate>>, TError,{data: WeddingIn}, TContext> => {
+export const getWeddingsCreateMutationKey = () => ['weddingsCreate'] as const;
 
-const mutationKey = ['weddingsCreate'];
+export const getWeddingsCreateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCreate>>, TError,WeddingsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof weddingsCreate>>, TError,WeddingsCreateMutationVariables, TContext> => {
+
+const mutationKey = getWeddingsCreateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -284,7 +300,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsCreate>>, {data: WeddingIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsCreate>>, WeddingsCreateMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  weddingsCreate(data,requestOptions)
@@ -300,16 +316,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WeddingsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof weddingsCreate>>>
     export type WeddingsCreateMutationBody = WeddingIn
     export type WeddingsCreateMutationError = ErrorType<ErrorResponse>
+    export type WeddingsCreateMutationVariables = {data: WeddingIn}
 
-    /**
- * @summary Create Wedding
- */
+    /** @summary Create Wedding */
 export const useWeddingsCreate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCreate>>, TError,{data: WeddingIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCreate>>, TError,WeddingsCreateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof weddingsCreate>>,
         TError,
-        {data: WeddingIn},
+        WeddingsCreateMutationVariables,
         TContext
       > => {
       return useMutation(getWeddingsCreateMutationOptions(options), queryClient);
@@ -335,9 +350,10 @@ export const weddingsByMonth = (
 
 
 export const getWeddingsByMonthQueryKey = (params?: WeddingsByMonthParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/weddings/by-month/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof weddingsByMonth>>, ErrorType<unknown>>;
     }
 
 
@@ -356,13 +372,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsByMonth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsByMonth>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsByMonth>>, TError> }
 }
 
 export type WeddingsByMonthQueryResult = NonNullable<Awaited<ReturnType<typeof weddingsByMonth>>>
 export type WeddingsByMonthQueryError = ErrorType<unknown>
 
 
+/**
+ * Retorna a quantidade de casamentos por mês no ano informado.
+ * @summary List Weddings By Month
+ */
 export function useWeddingsByMonth<TData = Awaited<ReturnType<typeof weddingsByMonth>>, TError = ErrorType<unknown>>(
  params: WeddingsByMonthParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsByMonth>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -372,7 +392,11 @@ export function useWeddingsByMonth<TData = Awaited<ReturnType<typeof weddingsByM
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsByMonth>>, TError> }
+/**
+ * Retorna a quantidade de casamentos por mês no ano informado.
+ * @summary List Weddings By Month
+ */
 export function useWeddingsByMonth<TData = Awaited<ReturnType<typeof weddingsByMonth>>, TError = ErrorType<unknown>>(
  params: WeddingsByMonthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsByMonth>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -382,23 +406,27 @@ export function useWeddingsByMonth<TData = Awaited<ReturnType<typeof weddingsByM
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useWeddingsByMonth<TData = Awaited<ReturnType<typeof weddingsByMonth>>, TError = ErrorType<unknown>>(
- params: WeddingsByMonthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsByMonth>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsByMonth>>, TError> }
 /**
+ * Retorna a quantidade de casamentos por mês no ano informado.
  * @summary List Weddings By Month
  */
-
 export function useWeddingsByMonth<TData = Awaited<ReturnType<typeof weddingsByMonth>>, TError = ErrorType<unknown>>(
  params: WeddingsByMonthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsByMonth>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsByMonth>>, TError> }
+/**
+ * Retorna a quantidade de casamentos por mês no ano informado.
+ * @summary List Weddings By Month
+ */
+export function useWeddingsByMonth<TData = Awaited<ReturnType<typeof weddingsByMonth>>, TError = ErrorType<unknown>>(
+ params: WeddingsByMonthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsByMonth>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsByMonth>>, TError> } {
 
   const queryOptions = getWeddingsByMonthQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsByMonth>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -429,11 +457,13 @@ export const createWeddingProposal = (
 
 
 
-export const getCreateWeddingProposalMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWeddingProposal>>, TError,{data: WeddingProposalIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof createWeddingProposal>>, TError,{data: WeddingProposalIn}, TContext> => {
+export const getCreateWeddingProposalMutationKey = () => ['createWeddingProposal'] as const;
 
-const mutationKey = ['createWeddingProposal'];
+export const getCreateWeddingProposalMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWeddingProposal>>, TError,CreateWeddingProposalMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWeddingProposal>>, TError,CreateWeddingProposalMutationVariables, TContext> => {
+
+const mutationKey = getCreateWeddingProposalMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -443,7 +473,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWeddingProposal>>, {data: WeddingProposalIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWeddingProposal>>, CreateWeddingProposalMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  createWeddingProposal(data,requestOptions)
@@ -459,16 +489,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateWeddingProposalMutationResult = NonNullable<Awaited<ReturnType<typeof createWeddingProposal>>>
     export type CreateWeddingProposalMutationBody = WeddingProposalIn
     export type CreateWeddingProposalMutationError = ErrorType<ErrorResponse>
+    export type CreateWeddingProposalMutationVariables = {data: WeddingProposalIn}
 
     /**
+ * Cria uma proposta de casamento com status inicial PROPOSAL.
  * @summary Create Wedding Proposal
  */
 export const useCreateWeddingProposal = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWeddingProposal>>, TError,{data: WeddingProposalIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWeddingProposal>>, TError,CreateWeddingProposalMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createWeddingProposal>>,
         TError,
-        {data: WeddingProposalIn},
+        CreateWeddingProposalMutationVariables,
         TContext
       > => {
       return useMutation(getCreateWeddingProposalMutationOptions(options), queryClient);
@@ -492,9 +524,10 @@ export const weddingsRead = (
 
 
 export const getWeddingsReadQueryKey = (uuid: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/weddings/${uuid}/`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof weddingsRead>>, ErrorType<ErrorResponse>>;
     }
 
 
@@ -513,13 +546,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof weddingsRead>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsRead>>, TError> }
 }
 
 export type WeddingsReadQueryResult = NonNullable<Awaited<ReturnType<typeof weddingsRead>>>
 export type WeddingsReadQueryError = ErrorType<ErrorResponse>
 
 
+/** @summary Retrieve Wedding */
 export function useWeddingsRead<TData = Awaited<ReturnType<typeof weddingsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -529,7 +563,8 @@ export function useWeddingsRead<TData = Awaited<ReturnType<typeof weddingsRead>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsRead>>, TError> }
+/** @summary Retrieve Wedding */
 export function useWeddingsRead<TData = Awaited<ReturnType<typeof weddingsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -539,23 +574,21 @@ export function useWeddingsRead<TData = Awaited<ReturnType<typeof weddingsRead>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsRead>>, TError> }
+/** @summary Retrieve Wedding */
 export function useWeddingsRead<TData = Awaited<ReturnType<typeof weddingsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Retrieve Wedding
- */
-
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsRead>>, TError> }
+/** @summary Retrieve Wedding */
 export function useWeddingsRead<TData = Awaited<ReturnType<typeof weddingsRead>>, TError = ErrorType<ErrorResponse>>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof weddingsRead>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsRead>>, TError> } {
 
   const queryOptions = getWeddingsReadQueryOptions(uuid,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof weddingsRead>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -586,11 +619,13 @@ export const weddingsUpdate = (
 
 
 
-export const getWeddingsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsUpdate>>, TError,{uuid: string;data: WeddingPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof weddingsUpdate>>, TError,{uuid: string;data: WeddingPatchIn}, TContext> => {
+export const getWeddingsUpdateMutationKey = () => ['weddingsUpdate'] as const;
 
-const mutationKey = ['weddingsUpdate'];
+export const getWeddingsUpdateMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsUpdate>>, TError,WeddingsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof weddingsUpdate>>, TError,WeddingsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getWeddingsUpdateMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -600,7 +635,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsUpdate>>, {uuid: string;data: WeddingPatchIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsUpdate>>, WeddingsUpdateMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  weddingsUpdate(uuid,data,requestOptions)
@@ -616,16 +651,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WeddingsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof weddingsUpdate>>>
     export type WeddingsUpdateMutationBody = WeddingPatchIn
     export type WeddingsUpdateMutationError = ErrorType<ErrorResponse>
+    export type WeddingsUpdateMutationVariables = {uuid: string;data: WeddingPatchIn}
 
-    /**
- * @summary Update Wedding
- */
+    /** @summary Update Wedding */
 export const useWeddingsUpdate = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsUpdate>>, TError,{uuid: string;data: WeddingPatchIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsUpdate>>, TError,WeddingsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof weddingsUpdate>>,
         TError,
-        {uuid: string;data: WeddingPatchIn},
+        WeddingsUpdateMutationVariables,
         TContext
       > => {
       return useMutation(getWeddingsUpdateMutationOptions(options), queryClient);
@@ -648,11 +682,13 @@ export const weddingsDelete = (
 
 
 
-export const getWeddingsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof weddingsDelete>>, TError,{uuid: string}, TContext> => {
+export const getWeddingsDeleteMutationKey = () => ['weddingsDelete'] as const;
 
-const mutationKey = ['weddingsDelete'];
+export const getWeddingsDeleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsDelete>>, TError,WeddingsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof weddingsDelete>>, TError,WeddingsDeleteMutationVariables, TContext> => {
+
+const mutationKey = getWeddingsDeleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -662,7 +698,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsDelete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsDelete>>, WeddingsDeleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  weddingsDelete(uuid,requestOptions)
@@ -678,16 +714,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WeddingsDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof weddingsDelete>>>
 
     export type WeddingsDeleteMutationError = ErrorType<ErrorResponse>
+    export type WeddingsDeleteMutationVariables = {uuid: string}
 
-    /**
- * @summary Delete Wedding
- */
+    /** @summary Delete Wedding */
 export const useWeddingsDelete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsDelete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsDelete>>, TError,WeddingsDeleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof weddingsDelete>>,
         TError,
-        {uuid: string},
+        WeddingsDeleteMutationVariables,
         TContext
       > => {
       return useMutation(getWeddingsDeleteMutationOptions(options), queryClient);
@@ -711,11 +746,13 @@ export const weddingsComplete = (
 
 
 
-export const getWeddingsCompleteMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsComplete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof weddingsComplete>>, TError,{uuid: string}, TContext> => {
+export const getWeddingsCompleteMutationKey = () => ['weddingsComplete'] as const;
 
-const mutationKey = ['weddingsComplete'];
+export const getWeddingsCompleteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsComplete>>, TError,WeddingsCompleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof weddingsComplete>>, TError,WeddingsCompleteMutationVariables, TContext> => {
+
+const mutationKey = getWeddingsCompleteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -725,7 +762,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsComplete>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsComplete>>, WeddingsCompleteMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  weddingsComplete(uuid,requestOptions)
@@ -741,16 +778,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WeddingsCompleteMutationResult = NonNullable<Awaited<ReturnType<typeof weddingsComplete>>>
 
     export type WeddingsCompleteMutationError = ErrorType<ErrorResponse>
+    export type WeddingsCompleteMutationVariables = {uuid: string}
 
     /**
+ * Caso de uso: Conclui um casamento existente garantindo data válida.
  * @summary Complete Wedding
  */
 export const useWeddingsComplete = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsComplete>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsComplete>>, TError,WeddingsCompleteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof weddingsComplete>>,
         TError,
-        {uuid: string},
+        WeddingsCompleteMutationVariables,
         TContext
       > => {
       return useMutation(getWeddingsCompleteMutationOptions(options), queryClient);
@@ -774,11 +813,13 @@ export const weddingsCancel = (
 
 
 
-export const getWeddingsCancelMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCancel>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof weddingsCancel>>, TError,{uuid: string}, TContext> => {
+export const getWeddingsCancelMutationKey = () => ['weddingsCancel'] as const;
 
-const mutationKey = ['weddingsCancel'];
+export const getWeddingsCancelMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCancel>>, TError,WeddingsCancelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof weddingsCancel>>, TError,WeddingsCancelMutationVariables, TContext> => {
+
+const mutationKey = getWeddingsCancelMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -788,7 +829,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsCancel>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsCancel>>, WeddingsCancelMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  weddingsCancel(uuid,requestOptions)
@@ -804,16 +845,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WeddingsCancelMutationResult = NonNullable<Awaited<ReturnType<typeof weddingsCancel>>>
 
     export type WeddingsCancelMutationError = ErrorType<ErrorResponse>
+    export type WeddingsCancelMutationVariables = {uuid: string}
 
     /**
+ * Caso de uso: Cancela um casamento em andamento.
  * @summary Cancel Wedding
  */
 export const useWeddingsCancel = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCancel>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsCancel>>, TError,WeddingsCancelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof weddingsCancel>>,
         TError,
-        {uuid: string},
+        WeddingsCancelMutationVariables,
         TContext
       > => {
       return useMutation(getWeddingsCancelMutationOptions(options), queryClient);
@@ -837,11 +880,13 @@ export const weddingsReopen = (
 
 
 
-export const getWeddingsReopenMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsReopen>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof weddingsReopen>>, TError,{uuid: string}, TContext> => {
+export const getWeddingsReopenMutationKey = () => ['weddingsReopen'] as const;
 
-const mutationKey = ['weddingsReopen'];
+export const getWeddingsReopenMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsReopen>>, TError,WeddingsReopenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof weddingsReopen>>, TError,WeddingsReopenMutationVariables, TContext> => {
+
+const mutationKey = getWeddingsReopenMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -851,7 +896,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsReopen>>, {uuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof weddingsReopen>>, WeddingsReopenMutationVariables> = (props) => {
           const {uuid} = props ?? {};
 
           return  weddingsReopen(uuid,requestOptions)
@@ -867,16 +912,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WeddingsReopenMutationResult = NonNullable<Awaited<ReturnType<typeof weddingsReopen>>>
 
     export type WeddingsReopenMutationError = ErrorType<ErrorResponse>
+    export type WeddingsReopenMutationVariables = {uuid: string}
 
     /**
+ * Caso de uso: Reabre um casamento cancelado voltando para em andamento.
  * @summary Reopen Wedding
  */
 export const useWeddingsReopen = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsReopen>>, TError,{uuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof weddingsReopen>>, TError,WeddingsReopenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof weddingsReopen>>,
         TError,
-        {uuid: string},
+        WeddingsReopenMutationVariables,
         TContext
       > => {
       return useMutation(getWeddingsReopenMutationOptions(options), queryClient);
@@ -903,11 +950,13 @@ export const savePlannerContract = (
 
 
 
-export const getSavePlannerContractMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePlannerContract>>, TError,{uuid: string;data: PlannerContractIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof savePlannerContract>>, TError,{uuid: string;data: PlannerContractIn}, TContext> => {
+export const getSavePlannerContractMutationKey = () => ['savePlannerContract'] as const;
 
-const mutationKey = ['savePlannerContract'];
+export const getSavePlannerContractMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePlannerContract>>, TError,SavePlannerContractMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof savePlannerContract>>, TError,SavePlannerContractMutationVariables, TContext> => {
+
+const mutationKey = getSavePlannerContractMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -917,7 +966,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePlannerContract>>, {uuid: string;data: PlannerContractIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePlannerContract>>, SavePlannerContractMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  savePlannerContract(uuid,data,requestOptions)
@@ -933,16 +982,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SavePlannerContractMutationResult = NonNullable<Awaited<ReturnType<typeof savePlannerContract>>>
     export type SavePlannerContractMutationBody = PlannerContractIn
     export type SavePlannerContractMutationError = ErrorType<ErrorResponse>
+    export type SavePlannerContractMutationVariables = {uuid: string;data: PlannerContractIn}
 
     /**
+ * Cria ou atualiza o contrato de honorários da assessoria para o casamento.
  * @summary Save Planner Contract Endpoint
  */
 export const useSavePlannerContract = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePlannerContract>>, TError,{uuid: string;data: PlannerContractIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePlannerContract>>, TError,SavePlannerContractMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof savePlannerContract>>,
         TError,
-        {uuid: string;data: PlannerContractIn},
+        SavePlannerContractMutationVariables,
         TContext
       > => {
       return useMutation(getSavePlannerContractMutationOptions(options), queryClient);
@@ -969,11 +1020,13 @@ export const convertWeddingToPlanning = (
 
 
 
-export const getConvertWeddingToPlanningMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof convertWeddingToPlanning>>, TError,{uuid: string;data?: ConvertToPlanningIn | null}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof convertWeddingToPlanning>>, TError,{uuid: string;data?: ConvertToPlanningIn | null}, TContext> => {
+export const getConvertWeddingToPlanningMutationKey = () => ['convertWeddingToPlanning'] as const;
 
-const mutationKey = ['convertWeddingToPlanning'];
+export const getConvertWeddingToPlanningMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof convertWeddingToPlanning>>, TError,ConvertWeddingToPlanningMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof convertWeddingToPlanning>>, TError,ConvertWeddingToPlanningMutationVariables, TContext> => {
+
+const mutationKey = getConvertWeddingToPlanningMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -983,7 +1036,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof convertWeddingToPlanning>>, {uuid: string;data?: ConvertToPlanningIn | null}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof convertWeddingToPlanning>>, ConvertWeddingToPlanningMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  convertWeddingToPlanning(uuid,data,requestOptions)
@@ -999,16 +1052,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConvertWeddingToPlanningMutationResult = NonNullable<Awaited<ReturnType<typeof convertWeddingToPlanning>>>
     export type ConvertWeddingToPlanningMutationBody = ConvertToPlanningIn | null | undefined
     export type ConvertWeddingToPlanningMutationError = ErrorType<ErrorResponse>
+    export type ConvertWeddingToPlanningMutationVariables = {uuid: string;data?: ConvertToPlanningIn | null}
 
     /**
+ * Converte uma proposta em planejamento ativo gerando as despesas de honorários.
  * @summary Convert To Planning Endpoint
  */
 export const useConvertWeddingToPlanning = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof convertWeddingToPlanning>>, TError,{uuid: string;data?: ConvertToPlanningIn | null}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof convertWeddingToPlanning>>, TError,ConvertWeddingToPlanningMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof convertWeddingToPlanning>>,
         TError,
-        {uuid: string;data?: ConvertToPlanningIn | null},
+        ConvertWeddingToPlanningMutationVariables,
         TContext
       > => {
       return useMutation(getConvertWeddingToPlanningMutationOptions(options), queryClient);
@@ -1035,11 +1090,13 @@ export const addWeddingParticipant = (
 
 
 
-export const getAddWeddingParticipantMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addWeddingParticipant>>, TError,{uuid: string;data: WeddingParticipantIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof addWeddingParticipant>>, TError,{uuid: string;data: WeddingParticipantIn}, TContext> => {
+export const getAddWeddingParticipantMutationKey = () => ['addWeddingParticipant'] as const;
 
-const mutationKey = ['addWeddingParticipant'];
+export const getAddWeddingParticipantMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addWeddingParticipant>>, TError,AddWeddingParticipantMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof addWeddingParticipant>>, TError,AddWeddingParticipantMutationVariables, TContext> => {
+
+const mutationKey = getAddWeddingParticipantMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1049,7 +1106,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addWeddingParticipant>>, {uuid: string;data: WeddingParticipantIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addWeddingParticipant>>, AddWeddingParticipantMutationVariables> = (props) => {
           const {uuid,data} = props ?? {};
 
           return  addWeddingParticipant(uuid,data,requestOptions)
@@ -1065,16 +1122,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AddWeddingParticipantMutationResult = NonNullable<Awaited<ReturnType<typeof addWeddingParticipant>>>
     export type AddWeddingParticipantMutationBody = WeddingParticipantIn
     export type AddWeddingParticipantMutationError = ErrorType<ErrorResponse>
+    export type AddWeddingParticipantMutationVariables = {uuid: string;data: WeddingParticipantIn}
 
     /**
+ * Adiciona um cliente como participante vinculado a um casamento.
  * @summary Add Wedding Participant Endpoint
  */
 export const useAddWeddingParticipant = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addWeddingParticipant>>, TError,{uuid: string;data: WeddingParticipantIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addWeddingParticipant>>, TError,AddWeddingParticipantMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof addWeddingParticipant>>,
         TError,
-        {uuid: string;data: WeddingParticipantIn},
+        AddWeddingParticipantMutationVariables,
         TContext
       > => {
       return useMutation(getAddWeddingParticipantMutationOptions(options), queryClient);
@@ -1099,11 +1158,13 @@ export const removeWeddingParticipant = (
 
 
 
-export const getRemoveWeddingParticipantMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWeddingParticipant>>, TError,{uuid: string;participantUuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof removeWeddingParticipant>>, TError,{uuid: string;participantUuid: string}, TContext> => {
+export const getRemoveWeddingParticipantMutationKey = () => ['removeWeddingParticipant'] as const;
 
-const mutationKey = ['removeWeddingParticipant'];
+export const getRemoveWeddingParticipantMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWeddingParticipant>>, TError,RemoveWeddingParticipantMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeWeddingParticipant>>, TError,RemoveWeddingParticipantMutationVariables, TContext> => {
+
+const mutationKey = getRemoveWeddingParticipantMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1113,7 +1174,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeWeddingParticipant>>, {uuid: string;participantUuid: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeWeddingParticipant>>, RemoveWeddingParticipantMutationVariables> = (props) => {
           const {uuid,participantUuid} = props ?? {};
 
           return  removeWeddingParticipant(uuid,participantUuid,requestOptions)
@@ -1129,16 +1190,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveWeddingParticipantMutationResult = NonNullable<Awaited<ReturnType<typeof removeWeddingParticipant>>>
 
     export type RemoveWeddingParticipantMutationError = ErrorType<ErrorResponse>
+    export type RemoveWeddingParticipantMutationVariables = {uuid: string;participantUuid: string}
 
     /**
+ * Remove um participante vinculado a um casamento.
  * @summary Remove Wedding Participant Endpoint
  */
 export const useRemoveWeddingParticipant = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWeddingParticipant>>, TError,{uuid: string;participantUuid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWeddingParticipant>>, TError,RemoveWeddingParticipantMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof removeWeddingParticipant>>,
         TError,
-        {uuid: string;participantUuid: string},
+        RemoveWeddingParticipantMutationVariables,
         TContext
       > => {
       return useMutation(getRemoveWeddingParticipantMutationOptions(options), queryClient);

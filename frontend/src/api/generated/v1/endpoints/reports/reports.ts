@@ -71,9 +71,10 @@ export const reportsWeddingExport = (
 
 export const getReportsWeddingExportQueryKey = (uuid: string,
     params?: ReportsWeddingExportParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/reports/weddings/${uuid}/`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof reportsWeddingExport>>, ErrorType<unknown>>;
     }
 
 
@@ -93,13 +94,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportsWeddingExport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportsWeddingExport>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reportsWeddingExport>>, TError> }
 }
 
 export type ReportsWeddingExportQueryResult = NonNullable<Awaited<ReturnType<typeof reportsWeddingExport>>>
 export type ReportsWeddingExportQueryError = ErrorType<unknown>
 
 
+/**
+ * Gera e exporta em fluxo binário o relatório consolidado do casamento.
+ *
+ * Retorna o arquivo binário com Content-Disposition correspondente ao formato.
+ * @summary Export Wedding Report
+ */
 export function useReportsWeddingExport<TData = Awaited<ReturnType<typeof reportsWeddingExport>>, TError = ErrorType<unknown>>(
  uuid: string,
     params: undefined |  ReportsWeddingExportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsWeddingExport>>, TError, TData>> & Pick<
@@ -110,7 +117,13 @@ export function useReportsWeddingExport<TData = Awaited<ReturnType<typeof report
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reportsWeddingExport>>, TError> }
+/**
+ * Gera e exporta em fluxo binário o relatório consolidado do casamento.
+ *
+ * Retorna o arquivo binário com Content-Disposition correspondente ao formato.
+ * @summary Export Wedding Report
+ */
 export function useReportsWeddingExport<TData = Awaited<ReturnType<typeof reportsWeddingExport>>, TError = ErrorType<unknown>>(
  uuid: string,
     params?: ReportsWeddingExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsWeddingExport>>, TError, TData>> & Pick<
@@ -121,25 +134,33 @@ export function useReportsWeddingExport<TData = Awaited<ReturnType<typeof report
         > , 'initialData'
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useReportsWeddingExport<TData = Awaited<ReturnType<typeof reportsWeddingExport>>, TError = ErrorType<unknown>>(
- uuid: string,
-    params?: ReportsWeddingExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsWeddingExport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reportsWeddingExport>>, TError> }
 /**
+ * Gera e exporta em fluxo binário o relatório consolidado do casamento.
+ *
+ * Retorna o arquivo binário com Content-Disposition correspondente ao formato.
  * @summary Export Wedding Report
  */
-
 export function useReportsWeddingExport<TData = Awaited<ReturnType<typeof reportsWeddingExport>>, TError = ErrorType<unknown>>(
  uuid: string,
     params?: ReportsWeddingExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsWeddingExport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reportsWeddingExport>>, TError> }
+/**
+ * Gera e exporta em fluxo binário o relatório consolidado do casamento.
+ *
+ * Retorna o arquivo binário com Content-Disposition correspondente ao formato.
+ * @summary Export Wedding Report
+ */
+export function useReportsWeddingExport<TData = Awaited<ReturnType<typeof reportsWeddingExport>>, TError = ErrorType<unknown>>(
+ uuid: string,
+    params?: ReportsWeddingExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsWeddingExport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reportsWeddingExport>>, TError> } {
 
   const queryOptions = getReportsWeddingExportQueryOptions(uuid,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof reportsWeddingExport>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

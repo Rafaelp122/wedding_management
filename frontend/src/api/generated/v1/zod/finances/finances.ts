@@ -56,6 +56,7 @@ export const FinancesSummaryReadResponse = zod.object({
  * @summary List Budgets
  */
 export const financesBudgetsListQueryLimitDefault = 100;
+export const financesBudgetsListQueryLimitMin = 1;
 
 export const financesBudgetsListQueryOffsetDefault = 0;
 export const financesBudgetsListQueryOffsetMin = 0;
@@ -64,7 +65,7 @@ export const financesBudgetsListQueryOffsetMin = 0;
 
 export const FinancesBudgetsListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(financesBudgetsListQueryLimitDefault),
+  "limit": zod.int().min(financesBudgetsListQueryLimitMin).default(financesBudgetsListQueryLimitDefault),
   "offset": zod.int().min(financesBudgetsListQueryOffsetMin).default(financesBudgetsListQueryOffsetDefault)
 })
 
@@ -242,6 +243,7 @@ export const FinancesBudgetsForWeddingResponse = zod.object({
  * @summary List Categories
  */
 export const financesCategoriesListQueryLimitDefault = 100;
+export const financesCategoriesListQueryLimitMin = 1;
 
 export const financesCategoriesListQueryOffsetDefault = 0;
 export const financesCategoriesListQueryOffsetMin = 0;
@@ -251,7 +253,7 @@ export const financesCategoriesListQueryOffsetMin = 0;
 export const FinancesCategoriesListQueryParams = zod.object({
   "wedding_id": zod.union([zod.string(),zod.null()]).optional(),
   "budget_id": zod.union([zod.string(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(financesCategoriesListQueryLimitDefault),
+  "limit": zod.int().min(financesCategoriesListQueryLimitMin).default(financesCategoriesListQueryLimitDefault),
   "offset": zod.int().min(financesCategoriesListQueryOffsetMin).default(financesCategoriesListQueryOffsetDefault)
 })
 
@@ -281,6 +283,7 @@ export const FinancesCategoriesListResponse = zod.object({
  * Associa devidamente ao orçamento atrelado em tela.
  * @summary Create Category
  */
+export const financesCategoriesCreateBodyNameMin = 1;
 export const financesCategoriesCreateBodyNameMax = 100;
 
 export const financesCategoriesCreateBodyDescriptionDefault = ``;
@@ -293,7 +296,7 @@ export const financesCategoriesCreateBodyAllocatedBudgetTwoRegExp = new RegExp('
 
 export const FinancesCategoriesCreateBody = zod.object({
   "budget": zod.string(),
-  "name": zod.string().min(1).max(financesCategoriesCreateBodyNameMax),
+  "name": zod.string().min(financesCategoriesCreateBodyNameMin).max(financesCategoriesCreateBodyNameMax),
   "description": zod.string().max(financesCategoriesCreateBodyDescriptionMax).default(financesCategoriesCreateBodyDescriptionDefault),
   "allocated_budget": zod.union([zod.number().min(financesCategoriesCreateBodyAllocatedBudgetOneMin),zod.string().regex(financesCategoriesCreateBodyAllocatedBudgetTwoRegExp)])
 }).describe('Schema de entrada para criação de categoria de orçamento.')
@@ -352,6 +355,7 @@ export const FinancesCategoriesUpdateParams = zod.object({
   "uuid": zod.string()
 })
 
+export const financesCategoriesUpdateBodyNameOneMin = 1;
 export const financesCategoriesUpdateBodyNameOneMax = 100;
 
 export const financesCategoriesUpdateBodyDescriptionDefault = ``;
@@ -363,7 +367,7 @@ export const financesCategoriesUpdateBodyAllocatedBudgetTwoRegExp = new RegExp('
 
 
 export const FinancesCategoriesUpdateBody = zod.object({
-  "name": zod.union([zod.string().min(1).max(financesCategoriesUpdateBodyNameOneMax),zod.null()]).optional(),
+  "name": zod.union([zod.string().min(financesCategoriesUpdateBodyNameOneMin).max(financesCategoriesUpdateBodyNameOneMax),zod.null()]).optional(),
   "description": zod.string().max(financesCategoriesUpdateBodyDescriptionMax).default(financesCategoriesUpdateBodyDescriptionDefault),
   "allocated_budget": zod.union([zod.number().min(financesCategoriesUpdateBodyAllocatedBudgetOneMin),zod.string().regex(financesCategoriesUpdateBodyAllocatedBudgetTwoRegExp),zod.null()]).optional()
 }).describe('Schema de entrada para atualização parcial de categoria de orçamento.')
@@ -402,6 +406,7 @@ export const FinancesCategoriesDeleteResponse = zod.void()
  * @summary List Expenses
  */
 export const financesExpensesListQueryLimitDefault = 100;
+export const financesExpensesListQueryLimitMin = 1;
 
 export const financesExpensesListQueryOffsetDefault = 0;
 export const financesExpensesListQueryOffsetMin = 0;
@@ -415,7 +420,7 @@ export const FinancesExpensesListQueryParams = zod.object({
   "search": zod.union([zod.string(),zod.null()]).optional(),
   "has_contract": zod.union([zod.boolean(),zod.null()]).optional(),
   "ordering": zod.union([zod.string(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(financesExpensesListQueryLimitDefault),
+  "limit": zod.int().min(financesExpensesListQueryLimitMin).default(financesExpensesListQueryLimitDefault),
   "offset": zod.int().min(financesExpensesListQueryOffsetMin).default(financesExpensesListQueryOffsetDefault)
 })
 
@@ -464,6 +469,7 @@ export const FinancesExpensesListResponse = zod.object({
  * Consome o limite orçamentário previsto inicial geral da categoria.
  * @summary Create Expense
  */
+export const financesExpensesCreateBodyNameMin = 1;
 export const financesExpensesCreateBodyNameMax = 255;
 
 export const financesExpensesCreateBodyDescriptionDefault = ``;
@@ -483,7 +489,7 @@ export const financesExpensesCreateBodyNumInstallmentsOneMax = 24;
 export const FinancesExpensesCreateBody = zod.object({
   "category": zod.string(),
   "contract": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.string().min(1).max(financesExpensesCreateBodyNameMax),
+  "name": zod.string().min(financesExpensesCreateBodyNameMin).max(financesExpensesCreateBodyNameMax),
   "description": zod.string().max(financesExpensesCreateBodyDescriptionMax).default(financesExpensesCreateBodyDescriptionDefault),
   "estimated_amount": zod.union([zod.number().min(financesExpensesCreateBodyEstimatedAmountOneMin),zod.string().regex(financesExpensesCreateBodyEstimatedAmountTwoRegExp)]),
   "actual_amount": zod.union([zod.number().min(financesExpensesCreateBodyActualAmountOneMin),zod.string().regex(financesExpensesCreateBodyActualAmountTwoRegExp)]),
@@ -533,6 +539,7 @@ export const FinancesExpensesCreateResponse = zod.object({
  * @summary List Contracts Lookup
  */
 export const financesExpensesContractsLookupQueryLimitDefault = 100;
+export const financesExpensesContractsLookupQueryLimitMin = 1;
 
 export const financesExpensesContractsLookupQueryOffsetDefault = 0;
 export const financesExpensesContractsLookupQueryOffsetMin = 0;
@@ -541,7 +548,7 @@ export const financesExpensesContractsLookupQueryOffsetMin = 0;
 
 export const FinancesExpensesContractsLookupQueryParams = zod.object({
   "wedding_id": zod.string(),
-  "limit": zod.int().min(1).default(financesExpensesContractsLookupQueryLimitDefault),
+  "limit": zod.int().min(financesExpensesContractsLookupQueryLimitMin).default(financesExpensesContractsLookupQueryLimitDefault),
   "offset": zod.int().min(financesExpensesContractsLookupQueryOffsetMin).default(financesExpensesContractsLookupQueryOffsetDefault)
 })
 
@@ -554,7 +561,7 @@ export const FinancesExpensesContractsLookupResponse = zod.object({
   "name": zod.string(),
   "status": zod.string(),
   "total_amount": zod.string().regex(financesExpensesContractsLookupResponseItemsItemTotalAmountRegExp)
-}).describe('Schema de saída para listagem simplificada de contratos em dropdowns\/lookups.')),
+}).describe('Schema de saída para listagem simplificada de contratos em dropdowns/lookups.')),
   "count": zod.int()
 })
 
@@ -611,6 +618,7 @@ export const FinancesExpensesUpdateParams = zod.object({
   "uuid": zod.string()
 })
 
+export const financesExpensesUpdateBodyNameOneMin = 1;
 export const financesExpensesUpdateBodyNameOneMax = 255;
 
 export const financesExpensesUpdateBodyDescriptionOneMax = 1000;
@@ -625,7 +633,7 @@ export const financesExpensesUpdateBodyActualAmountTwoRegExp = new RegExp('^(?!^
 
 export const FinancesExpensesUpdateBody = zod.object({
   "contract": zod.union([zod.string(),zod.null()]).optional(),
-  "name": zod.union([zod.string().min(1).max(financesExpensesUpdateBodyNameOneMax),zod.null()]).optional(),
+  "name": zod.union([zod.string().min(financesExpensesUpdateBodyNameOneMin).max(financesExpensesUpdateBodyNameOneMax),zod.null()]).optional(),
   "description": zod.union([zod.string().max(financesExpensesUpdateBodyDescriptionOneMax),zod.null()]).optional(),
   "estimated_amount": zod.union([zod.number().min(financesExpensesUpdateBodyEstimatedAmountOneMin),zod.string().regex(financesExpensesUpdateBodyEstimatedAmountTwoRegExp),zod.null()]).optional(),
   "actual_amount": zod.union([zod.number().min(financesExpensesUpdateBodyActualAmountOneMin),zod.string().regex(financesExpensesUpdateBodyActualAmountTwoRegExp),zod.null()]).optional()
@@ -699,7 +707,7 @@ export const FinancesExpensesFromDocumentResponse = zod.object({
   "category_uuid": zod.union([zod.string(),zod.null()]).optional(),
   "num_installments": zod.union([zod.int(),zod.null()]).optional(),
   "first_due_date": zod.union([zod.iso.date(),zod.null()]).optional()
-}).describe('Schema de saída com dados extraídos de documento\/contrato.')
+}).describe('Schema de saída com dados extraídos de documento/contrato.')
 
 /**
  * Renegocia e redistribui as parcelas de uma despesa.
@@ -765,6 +773,7 @@ export const FinancesExpensesRenegotiateResponse = zod.object({
 export const financesInstallmentsListQueryExcludePaidDefault = false;
 export const financesInstallmentsListQueryOverdueOnlyDefault = false;
 export const financesInstallmentsListQueryLimitDefault = 100;
+export const financesInstallmentsListQueryLimitMin = 1;
 
 export const financesInstallmentsListQueryOffsetDefault = 0;
 export const financesInstallmentsListQueryOffsetMin = 0;
@@ -782,7 +791,7 @@ export const FinancesInstallmentsListQueryParams = zod.object({
   "overdue_only": zod.boolean().default(financesInstallmentsListQueryOverdueOnlyDefault),
   "search": zod.union([zod.string(),zod.null()]).optional(),
   "ordering": zod.union([zod.string(),zod.null()]).optional(),
-  "limit": zod.int().min(1).default(financesInstallmentsListQueryLimitDefault),
+  "limit": zod.int().min(financesInstallmentsListQueryLimitMin).default(financesInstallmentsListQueryLimitDefault),
   "offset": zod.int().min(financesInstallmentsListQueryOffsetMin).default(financesInstallmentsListQueryOffsetDefault)
 })
 

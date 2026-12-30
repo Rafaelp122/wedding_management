@@ -6,5 +6,5 @@
  */
 
 export type SchedulerPlanningSummaryGetParams = {
-wedding_id: string;
+  wedding_id: string;
 };

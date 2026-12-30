@@ -99,4 +99,3 @@ check-ci: check-docs check-backend check-frontend check-landing
 | **`cd-deploy.yml`** | Docker Build, Neon Migrations, Cloud Run, Vercel | Invocado após CI em `main` ou manual | [cd-deploy-spec](../../reference/ci-cd/cd-deploy-spec.md) |
 | **`terraform-ci.yml`** | Validação estática, `terraform test` e plan/apply em `main` | Alterações em `terraform/**` | [terraform-pipelines-spec](../../reference/ci-cd/terraform-pipelines-spec.md) |
 | **`e2e-tests.yml`** | Testes ponta-a-ponta distribuídos em 2 shards | Invocado por `ci-pr-validation.yml` | [e2e-testing-spec](../../reference/testing/e2e-testing-spec.md) |
-| **`ai-code-review.yml`** | Auditoria automática de conformidade arquitetural | Pull Requests para `main` | [ai-code-review-spec](../../reference/ci-cd/ai-code-review-spec.md) |

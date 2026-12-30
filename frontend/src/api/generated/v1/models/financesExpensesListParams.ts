@@ -6,18 +6,14 @@
  */
 
 export type FinancesExpensesListParams = {
-wedding_id?: string | null;
-category_id?: string | null;
-status?: string | null;
-search?: string | null;
-has_contract?: boolean | null;
-ordering?: string | null;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  wedding_id?: string | null;
+  category_id?: string | null;
+  status?: string | null;
+  search?: string | null;
+  has_contract?: boolean | null;
+  ordering?: string | null;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

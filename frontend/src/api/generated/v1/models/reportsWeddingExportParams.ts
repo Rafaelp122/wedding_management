@@ -7,5 +7,5 @@
 import type { ReportsWeddingExportFormat } from './reportsWeddingExportFormat';
 
 export type ReportsWeddingExportParams = {
-format?: ReportsWeddingExportFormat;
+  format?: ReportsWeddingExportFormat;
 };

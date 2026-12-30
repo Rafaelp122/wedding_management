@@ -6,13 +6,9 @@
  */
 
 export type FinancesExpensesContractsLookupParams = {
-wedding_id: string;
-/**
- * @minimum 1
- */
-limit?: number;
-/**
- * @minimum 0
- */
-offset?: number;
+  wedding_id: string;
+  /** @minimum 1 */
+  limit?: number;
+  /** @minimum 0 */
+  offset?: number;
 };

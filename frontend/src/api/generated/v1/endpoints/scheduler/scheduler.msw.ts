@@ -9,16 +9,22 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  EventIn,
   EventOut,
+  EventPatchIn,
   PagedEventOut,
   PagedTaskOut,
   PlanningSummaryOut,
   SchedulerSummaryOut,
+  TaskIn,
   TaskOut,
+  TaskPatchIn,
   TimelineCompressionOut
 } from '../../models';
 
@@ -41,8 +47,8 @@ import {
 export { getSchedulerTimelineCompressionGetResponseMock, getSchedulerPlanningSummaryGetResponseMock, getSchedulerEventsListResponseMock, getSchedulerEventsCreateResponseMock, getSchedulerSummaryGetResponseMock, getSchedulerEventsReadResponseMock, getSchedulerEventsUpdateResponseMock, getSchedulerTasksListResponseMock, getSchedulerTasksCreateResponseMock, getSchedulerTasksReadResponseMock, getSchedulerTasksUpdateResponseMock, getSchedulerTasksCompleteResponseMock, getSchedulerTasksReopenResponseMock } from './scheduler.faker';
 
 
-export const getSchedulerTimelineCompressionGetMockHandler = (overrideResponse?: TimelineCompressionOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TimelineCompressionOut> | TimelineCompressionOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/scheduler/timeline-compression/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSchedulerTimelineCompressionGetMockHandler = (overrideResponse?: TimelineCompressionOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TimelineCompressionOut> | TimelineCompressionOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/scheduler/timeline-compression/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -53,8 +59,8 @@ export const getSchedulerTimelineCompressionGetMockHandler = (overrideResponse?:
   }, options)
 }
 
-export const getSchedulerPlanningSummaryGetMockHandler = (overrideResponse?: PlanningSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PlanningSummaryOut> | PlanningSummaryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/scheduler/planning-summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSchedulerPlanningSummaryGetMockHandler = (overrideResponse?: PlanningSummaryOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PlanningSummaryOut> | PlanningSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/scheduler/planning-summary/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -65,8 +71,8 @@ export const getSchedulerPlanningSummaryGetMockHandler = (overrideResponse?: Pla
   }, options)
 }
 
-export const getSchedulerEventsListMockHandler = (overrideResponse?: PagedEventOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedEventOut> | PagedEventOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/scheduler/events/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSchedulerEventsListMockHandler = (overrideResponse?: PagedEventOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedEventOut> | PagedEventOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/scheduler/events/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -77,8 +83,8 @@ export const getSchedulerEventsListMockHandler = (overrideResponse?: PagedEventO
   }, options)
 }
 
-export const getSchedulerEventsCreateMockHandler = (overrideResponse?: EventOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EventOut> | EventOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/scheduler/events/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSchedulerEventsCreateMockHandler = (overrideResponse?: EventOut | ((info: Parameters<HttpResponseResolver<PathParams, EventIn>>[0]) => Promise<EventOut> | EventOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, EventIn>('*/api/v1/scheduler/events/', async (info: Parameters<HttpResponseResolver<PathParams, EventIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -89,8 +95,8 @@ export const getSchedulerEventsCreateMockHandler = (overrideResponse?: EventOut 
   }, options)
 }
 
-export const getSchedulerSummaryGetMockHandler = (overrideResponse?: SchedulerSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SchedulerSummaryOut> | SchedulerSummaryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/scheduler/events/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSchedulerSummaryGetMockHandler = (overrideResponse?: SchedulerSummaryOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SchedulerSummaryOut> | SchedulerSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/scheduler/events/summary/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -101,8 +107,8 @@ export const getSchedulerSummaryGetMockHandler = (overrideResponse?: SchedulerSu
   }, options)
 }
 
-export const getSchedulerEventsReadMockHandler = (overrideResponse?: EventOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EventOut> | EventOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/scheduler/events/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSchedulerEventsReadMockHandler = (overrideResponse?: EventOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<EventOut> | EventOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/scheduler/events/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -113,8 +119,8 @@ export const getSchedulerEventsReadMockHandler = (overrideResponse?: EventOut | 
   }, options)
 }
 
-export const getSchedulerEventsUpdateMockHandler = (overrideResponse?: EventOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<EventOut> | EventOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/scheduler/events/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getSchedulerEventsUpdateMockHandler = (overrideResponse?: EventOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, EventPatchIn>>[0]) => Promise<EventOut> | EventOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, EventPatchIn>('*/api/v1/scheduler/events/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, EventPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -125,8 +131,8 @@ export const getSchedulerEventsUpdateMockHandler = (overrideResponse?: EventOut 
   }, options)
 }
 
-export const getSchedulerEventsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/scheduler/events/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getSchedulerEventsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/scheduler/events/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -135,8 +141,8 @@ export const getSchedulerEventsDeleteMockHandler = (overrideResponse?: void | ((
   }, options)
 }
 
-export const getSchedulerTasksListMockHandler = (overrideResponse?: PagedTaskOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedTaskOut> | PagedTaskOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/scheduler/tasks/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSchedulerTasksListMockHandler = (overrideResponse?: PagedTaskOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedTaskOut> | PagedTaskOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/scheduler/tasks/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -147,8 +153,8 @@ export const getSchedulerTasksListMockHandler = (overrideResponse?: PagedTaskOut
   }, options)
 }
 
-export const getSchedulerTasksCreateMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/scheduler/tasks/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSchedulerTasksCreateMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<HttpResponseResolver<PathParams, TaskIn>>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TaskIn>('*/api/v1/scheduler/tasks/', async (info: Parameters<HttpResponseResolver<PathParams, TaskIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -159,8 +165,8 @@ export const getSchedulerTasksCreateMockHandler = (overrideResponse?: TaskOut | 
   }, options)
 }
 
-export const getSchedulerTasksReadMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSchedulerTasksReadMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -171,8 +177,8 @@ export const getSchedulerTasksReadMockHandler = (overrideResponse?: TaskOut | ((
   }, options)
 }
 
-export const getSchedulerTasksUpdateMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getSchedulerTasksUpdateMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, TaskPatchIn>>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, TaskPatchIn>('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, TaskPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -183,8 +189,8 @@ export const getSchedulerTasksUpdateMockHandler = (overrideResponse?: TaskOut | 
   }, options)
 }
 
-export const getSchedulerTasksDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getSchedulerTasksDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/scheduler/tasks/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -193,8 +199,8 @@ export const getSchedulerTasksDeleteMockHandler = (overrideResponse?: void | ((i
   }, options)
 }
 
-export const getSchedulerTasksCompleteMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/scheduler/tasks/:uuid/complete/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSchedulerTasksCompleteMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/scheduler/tasks/:uuid/complete/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -205,8 +211,8 @@ export const getSchedulerTasksCompleteMockHandler = (overrideResponse?: TaskOut 
   }, options)
 }
 
-export const getSchedulerTasksReopenMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/scheduler/tasks/:uuid/reopen/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSchedulerTasksReopenMockHandler = (overrideResponse?: TaskOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<TaskOut> | TaskOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/scheduler/tasks/:uuid/reopen/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

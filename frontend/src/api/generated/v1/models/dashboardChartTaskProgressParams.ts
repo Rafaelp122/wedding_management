@@ -6,5 +6,5 @@
  */
 
 export type DashboardChartTaskProgressParams = {
-year?: number | null;
+  year?: number | null;
 };

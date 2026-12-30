@@ -9,15 +9,27 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  GoogleAuthIn,
+  LogoutIn,
   LogoutOut,
+  PasswordResetConfirmIn,
+  PasswordResetRequestIn,
   PasswordResetResponseOut,
+  RegisterIn,
+  ResendVerificationIn,
   TokenOut,
+  TokenPayloadIn,
+  TokenRefreshInputSchema,
   TokenRefreshOutputSchema,
+  TokenVerifyInputSchema,
   UserOut,
+  VerifyEmailIn,
   VerifyEmailResponseOut,
   VerifyTokenOut
 } from '../../models';
@@ -38,8 +50,8 @@ import {
 export { getAuthRegisterUserResponseMock, getAuthObtainTokenResponseMock, getAuthRefreshTokenResponseMock, getAuthVerifyTokenResponseMock, getAuthGoogleLoginResponseMock, getAuthPasswordResetRequestResponseMock, getAuthPasswordResetConfirmResponseMock, getAuthVerifyEmailResponseMock, getAuthResendVerificationResponseMock, getAuthLogoutResponseMock } from './auth.faker';
 
 
-export const getAuthRegisterUserMockHandler = (overrideResponse?: UserOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UserOut> | UserOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/register/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthRegisterUserMockHandler = (overrideResponse?: UserOut | ((info: Parameters<HttpResponseResolver<PathParams, RegisterIn>>[0]) => Promise<UserOut> | UserOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, RegisterIn>('*/api/v1/auth/register/', async (info: Parameters<HttpResponseResolver<PathParams, RegisterIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -50,8 +62,8 @@ export const getAuthRegisterUserMockHandler = (overrideResponse?: UserOut | ((in
   }, options)
 }
 
-export const getAuthObtainTokenMockHandler = (overrideResponse?: TokenOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TokenOut> | TokenOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/token/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthObtainTokenMockHandler = (overrideResponse?: TokenOut | ((info: Parameters<HttpResponseResolver<PathParams, TokenPayloadIn>>[0]) => Promise<TokenOut> | TokenOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TokenPayloadIn>('*/api/v1/auth/token/', async (info: Parameters<HttpResponseResolver<PathParams, TokenPayloadIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -62,8 +74,8 @@ export const getAuthObtainTokenMockHandler = (overrideResponse?: TokenOut | ((in
   }, options)
 }
 
-export const getAuthRefreshTokenMockHandler = (overrideResponse?: TokenRefreshOutputSchema | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TokenRefreshOutputSchema> | TokenRefreshOutputSchema), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/refresh/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthRefreshTokenMockHandler = (overrideResponse?: TokenRefreshOutputSchema | ((info: Parameters<HttpResponseResolver<PathParams, TokenRefreshInputSchema>>[0]) => Promise<TokenRefreshOutputSchema> | TokenRefreshOutputSchema), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TokenRefreshInputSchema>('*/api/v1/auth/refresh/', async (info: Parameters<HttpResponseResolver<PathParams, TokenRefreshInputSchema>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -74,8 +86,8 @@ export const getAuthRefreshTokenMockHandler = (overrideResponse?: TokenRefreshOu
   }, options)
 }
 
-export const getAuthVerifyTokenMockHandler = (overrideResponse?: VerifyTokenOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<VerifyTokenOut> | VerifyTokenOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/verify/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthVerifyTokenMockHandler = (overrideResponse?: VerifyTokenOut | ((info: Parameters<HttpResponseResolver<PathParams, TokenVerifyInputSchema>>[0]) => Promise<VerifyTokenOut> | VerifyTokenOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TokenVerifyInputSchema>('*/api/v1/auth/verify/', async (info: Parameters<HttpResponseResolver<PathParams, TokenVerifyInputSchema>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -86,8 +98,8 @@ export const getAuthVerifyTokenMockHandler = (overrideResponse?: VerifyTokenOut 
   }, options)
 }
 
-export const getAuthGoogleLoginMockHandler = (overrideResponse?: TokenOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TokenOut> | TokenOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/google/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthGoogleLoginMockHandler = (overrideResponse?: TokenOut | ((info: Parameters<HttpResponseResolver<PathParams, GoogleAuthIn>>[0]) => Promise<TokenOut> | TokenOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, GoogleAuthIn>('*/api/v1/auth/google/', async (info: Parameters<HttpResponseResolver<PathParams, GoogleAuthIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -98,8 +110,8 @@ export const getAuthGoogleLoginMockHandler = (overrideResponse?: TokenOut | ((in
   }, options)
 }
 
-export const getAuthPasswordResetRequestMockHandler = (overrideResponse?: PasswordResetResponseOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PasswordResetResponseOut> | PasswordResetResponseOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/password-reset/request/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthPasswordResetRequestMockHandler = (overrideResponse?: PasswordResetResponseOut | ((info: Parameters<HttpResponseResolver<PathParams, PasswordResetRequestIn>>[0]) => Promise<PasswordResetResponseOut> | PasswordResetResponseOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, PasswordResetRequestIn>('*/api/v1/auth/password-reset/request/', async (info: Parameters<HttpResponseResolver<PathParams, PasswordResetRequestIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -110,8 +122,8 @@ export const getAuthPasswordResetRequestMockHandler = (overrideResponse?: Passwo
   }, options)
 }
 
-export const getAuthPasswordResetConfirmMockHandler = (overrideResponse?: PasswordResetResponseOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PasswordResetResponseOut> | PasswordResetResponseOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/password-reset/confirm/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthPasswordResetConfirmMockHandler = (overrideResponse?: PasswordResetResponseOut | ((info: Parameters<HttpResponseResolver<PathParams, PasswordResetConfirmIn>>[0]) => Promise<PasswordResetResponseOut> | PasswordResetResponseOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, PasswordResetConfirmIn>('*/api/v1/auth/password-reset/confirm/', async (info: Parameters<HttpResponseResolver<PathParams, PasswordResetConfirmIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -122,8 +134,8 @@ export const getAuthPasswordResetConfirmMockHandler = (overrideResponse?: Passwo
   }, options)
 }
 
-export const getAuthVerifyEmailMockHandler = (overrideResponse?: VerifyEmailResponseOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<VerifyEmailResponseOut> | VerifyEmailResponseOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/verify-email/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthVerifyEmailMockHandler = (overrideResponse?: VerifyEmailResponseOut | ((info: Parameters<HttpResponseResolver<PathParams, VerifyEmailIn>>[0]) => Promise<VerifyEmailResponseOut> | VerifyEmailResponseOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, VerifyEmailIn>('*/api/v1/auth/verify-email/', async (info: Parameters<HttpResponseResolver<PathParams, VerifyEmailIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -134,8 +146,8 @@ export const getAuthVerifyEmailMockHandler = (overrideResponse?: VerifyEmailResp
   }, options)
 }
 
-export const getAuthResendVerificationMockHandler = (overrideResponse?: VerifyEmailResponseOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<VerifyEmailResponseOut> | VerifyEmailResponseOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/resend-verification/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthResendVerificationMockHandler = (overrideResponse?: VerifyEmailResponseOut | ((info: Parameters<HttpResponseResolver<PathParams, ResendVerificationIn>>[0]) => Promise<VerifyEmailResponseOut> | VerifyEmailResponseOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ResendVerificationIn>('*/api/v1/auth/resend-verification/', async (info: Parameters<HttpResponseResolver<PathParams, ResendVerificationIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -146,8 +158,8 @@ export const getAuthResendVerificationMockHandler = (overrideResponse?: VerifyEm
   }, options)
 }
 
-export const getAuthLogoutMockHandler = (overrideResponse?: LogoutOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<LogoutOut> | LogoutOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/logout/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthLogoutMockHandler = (overrideResponse?: LogoutOut | ((info: Parameters<HttpResponseResolver<PathParams, LogoutIn>>[0]) => Promise<LogoutOut> | LogoutOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, LogoutIn>('*/api/v1/auth/logout/', async (info: Parameters<HttpResponseResolver<PathParams, LogoutIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

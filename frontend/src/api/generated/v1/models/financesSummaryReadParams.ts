@@ -6,5 +6,5 @@
  */
 
 export type FinancesSummaryReadParams = {
-wedding_id?: string | null;
+  wedding_id?: string | null;
 };

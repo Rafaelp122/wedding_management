@@ -64,11 +64,13 @@ export const authRegisterUser = (
 
 
 
-export const getAuthRegisterUserMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRegisterUser>>, TError,{data: RegisterIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authRegisterUser>>, TError,{data: RegisterIn}, TContext> => {
+export const getAuthRegisterUserMutationKey = () => ['authRegisterUser'] as const;
 
-const mutationKey = ['authRegisterUser'];
+export const getAuthRegisterUserMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRegisterUser>>, TError,AuthRegisterUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authRegisterUser>>, TError,AuthRegisterUserMutationVariables, TContext> => {
+
+const mutationKey = getAuthRegisterUserMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -78,7 +80,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authRegisterUser>>, {data: RegisterIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authRegisterUser>>, AuthRegisterUserMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authRegisterUser(data,requestOptions)
@@ -94,16 +96,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthRegisterUserMutationResult = NonNullable<Awaited<ReturnType<typeof authRegisterUser>>>
     export type AuthRegisterUserMutationBody = RegisterIn
     export type AuthRegisterUserMutationError = ErrorType<ErrorResponse>
+    export type AuthRegisterUserMutationVariables = {data: RegisterIn}
 
     /**
+ * Cria um novo usuário e um workspace dedicado (Tenant Pragmático).
  * @summary Register User
  */
 export const useAuthRegisterUser = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRegisterUser>>, TError,{data: RegisterIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRegisterUser>>, TError,AuthRegisterUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authRegisterUser>>,
         TError,
-        {data: RegisterIn},
+        AuthRegisterUserMutationVariables,
         TContext
       > => {
       return useMutation(getAuthRegisterUserMutationOptions(options), queryClient);
@@ -133,11 +137,13 @@ export const authObtainToken = (
 
 
 
-export const getAuthObtainTokenMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authObtainToken>>, TError,{data: TokenPayloadIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authObtainToken>>, TError,{data: TokenPayloadIn}, TContext> => {
+export const getAuthObtainTokenMutationKey = () => ['authObtainToken'] as const;
 
-const mutationKey = ['authObtainToken'];
+export const getAuthObtainTokenMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authObtainToken>>, TError,AuthObtainTokenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authObtainToken>>, TError,AuthObtainTokenMutationVariables, TContext> => {
+
+const mutationKey = getAuthObtainTokenMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -147,7 +153,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authObtainToken>>, {data: TokenPayloadIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authObtainToken>>, AuthObtainTokenMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authObtainToken(data,requestOptions)
@@ -163,16 +169,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthObtainTokenMutationResult = NonNullable<Awaited<ReturnType<typeof authObtainToken>>>
     export type AuthObtainTokenMutationBody = TokenPayloadIn
     export type AuthObtainTokenMutationError = ErrorType<ErrorResponse>
+    export type AuthObtainTokenMutationVariables = {data: TokenPayloadIn}
 
     /**
+ * Autentica o usuário e retorna o token de acesso.
+ *
+ * Valida o email e senha no banco de dados.
+ * Se a conta estiver inativa ou as credenciais forem inválidas, retorna erro 401.
+ * No sucesso, retorna os tokens JWT e os dados básicos do usuário logado.
  * @summary Obtain Token
  */
 export const useAuthObtainToken = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authObtainToken>>, TError,{data: TokenPayloadIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authObtainToken>>, TError,AuthObtainTokenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authObtainToken>>,
         TError,
-        {data: TokenPayloadIn},
+        AuthObtainTokenMutationVariables,
         TContext
       > => {
       return useMutation(getAuthObtainTokenMutationOptions(options), queryClient);
@@ -201,11 +213,13 @@ export const authRefreshToken = (
 
 
 
-export const getAuthRefreshTokenMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRefreshToken>>, TError,{data: TokenRefreshInputSchema}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authRefreshToken>>, TError,{data: TokenRefreshInputSchema}, TContext> => {
+export const getAuthRefreshTokenMutationKey = () => ['authRefreshToken'] as const;
 
-const mutationKey = ['authRefreshToken'];
+export const getAuthRefreshTokenMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRefreshToken>>, TError,AuthRefreshTokenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authRefreshToken>>, TError,AuthRefreshTokenMutationVariables, TContext> => {
+
+const mutationKey = getAuthRefreshTokenMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -215,7 +229,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authRefreshToken>>, {data: TokenRefreshInputSchema}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authRefreshToken>>, AuthRefreshTokenMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authRefreshToken(data,requestOptions)
@@ -231,16 +245,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthRefreshTokenMutationResult = NonNullable<Awaited<ReturnType<typeof authRefreshToken>>>
     export type AuthRefreshTokenMutationBody = TokenRefreshInputSchema
     export type AuthRefreshTokenMutationError = ErrorType<ErrorResponse>
+    export type AuthRefreshTokenMutationVariables = {data: TokenRefreshInputSchema}
 
     /**
+ * Gera um novo token de acesso usando um refresh token.
+ *
+ * Valida se o refresh token enviado ainda está no prazo de validade.
+ * Permite manter a sessão ativa sem o usuário precisar digitar a senha novamente.
  * @summary Refresh Token
  */
 export const useAuthRefreshToken = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRefreshToken>>, TError,{data: TokenRefreshInputSchema}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authRefreshToken>>, TError,AuthRefreshTokenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authRefreshToken>>,
         TError,
-        {data: TokenRefreshInputSchema},
+        AuthRefreshTokenMutationVariables,
         TContext
       > => {
       return useMutation(getAuthRefreshTokenMutationOptions(options), queryClient);
@@ -269,11 +288,13 @@ export const authVerifyToken = (
 
 
 
-export const getAuthVerifyTokenMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyToken>>, TError,{data: TokenVerifyInputSchema}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authVerifyToken>>, TError,{data: TokenVerifyInputSchema}, TContext> => {
+export const getAuthVerifyTokenMutationKey = () => ['authVerifyToken'] as const;
 
-const mutationKey = ['authVerifyToken'];
+export const getAuthVerifyTokenMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyToken>>, TError,AuthVerifyTokenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authVerifyToken>>, TError,AuthVerifyTokenMutationVariables, TContext> => {
+
+const mutationKey = getAuthVerifyTokenMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -283,7 +304,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authVerifyToken>>, {data: TokenVerifyInputSchema}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authVerifyToken>>, AuthVerifyTokenMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authVerifyToken(data,requestOptions)
@@ -299,16 +320,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthVerifyTokenMutationResult = NonNullable<Awaited<ReturnType<typeof authVerifyToken>>>
     export type AuthVerifyTokenMutationBody = TokenVerifyInputSchema
     export type AuthVerifyTokenMutationError = ErrorType<ErrorResponse>
+    export type AuthVerifyTokenMutationVariables = {data: TokenVerifyInputSchema}
 
     /**
+ * Verifica se um token ainda é válido e não expirou.
+ *
+ * Confere a assinatura do token JWT sem acessar o banco de dados.
+ * Ideal para o frontend checar o status do login antes de carregar uma página.
  * @summary Verify Token
  */
 export const useAuthVerifyToken = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyToken>>, TError,{data: TokenVerifyInputSchema}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyToken>>, TError,AuthVerifyTokenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authVerifyToken>>,
         TError,
-        {data: TokenVerifyInputSchema},
+        AuthVerifyTokenMutationVariables,
         TContext
       > => {
       return useMutation(getAuthVerifyTokenMutationOptions(options), queryClient);
@@ -337,11 +363,13 @@ export const authGoogleLogin = (
 
 
 
-export const getAuthGoogleLoginMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authGoogleLogin>>, TError,{data: GoogleAuthIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authGoogleLogin>>, TError,{data: GoogleAuthIn}, TContext> => {
+export const getAuthGoogleLoginMutationKey = () => ['authGoogleLogin'] as const;
 
-const mutationKey = ['authGoogleLogin'];
+export const getAuthGoogleLoginMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authGoogleLogin>>, TError,AuthGoogleLoginMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authGoogleLogin>>, TError,AuthGoogleLoginMutationVariables, TContext> => {
+
+const mutationKey = getAuthGoogleLoginMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -351,7 +379,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authGoogleLogin>>, {data: GoogleAuthIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authGoogleLogin>>, AuthGoogleLoginMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authGoogleLogin(data,requestOptions)
@@ -367,16 +395,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthGoogleLoginMutationResult = NonNullable<Awaited<ReturnType<typeof authGoogleLogin>>>
     export type AuthGoogleLoginMutationBody = GoogleAuthIn
     export type AuthGoogleLoginMutationError = ErrorType<ErrorResponse>
+    export type AuthGoogleLoginMutationVariables = {data: GoogleAuthIn}
 
     /**
+ * Autentica ou cadastra um usuário usando um ID Token do Google OAuth.
+ *
+ * Valida o token com os servidores do Google. Se o usuário já existir,
+ * retorna os tokens JWT. Caso contrário, registra o usuário e cria um workspace.
  * @summary Google Login
  */
 export const useAuthGoogleLogin = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authGoogleLogin>>, TError,{data: GoogleAuthIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authGoogleLogin>>, TError,AuthGoogleLoginMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authGoogleLogin>>,
         TError,
-        {data: GoogleAuthIn},
+        AuthGoogleLoginMutationVariables,
         TContext
       > => {
       return useMutation(getAuthGoogleLoginMutationOptions(options), queryClient);
@@ -402,11 +435,13 @@ export const authPasswordResetRequest = (
 
 
 
-export const getAuthPasswordResetRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetRequest>>, TError,{data: PasswordResetRequestIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetRequest>>, TError,{data: PasswordResetRequestIn}, TContext> => {
+export const getAuthPasswordResetRequestMutationKey = () => ['authPasswordResetRequest'] as const;
 
-const mutationKey = ['authPasswordResetRequest'];
+export const getAuthPasswordResetRequestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetRequest>>, TError,AuthPasswordResetRequestMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetRequest>>, TError,AuthPasswordResetRequestMutationVariables, TContext> => {
+
+const mutationKey = getAuthPasswordResetRequestMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -416,7 +451,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authPasswordResetRequest>>, {data: PasswordResetRequestIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authPasswordResetRequest>>, AuthPasswordResetRequestMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authPasswordResetRequest(data,requestOptions)
@@ -432,16 +467,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthPasswordResetRequestMutationResult = NonNullable<Awaited<ReturnType<typeof authPasswordResetRequest>>>
     export type AuthPasswordResetRequestMutationBody = PasswordResetRequestIn
     export type AuthPasswordResetRequestMutationError = ErrorType<ErrorResponse>
+    export type AuthPasswordResetRequestMutationVariables = {data: PasswordResetRequestIn}
 
     /**
+ * Solicita a redefinição de senha para um e-mail.
  * @summary Request Password Reset
  */
 export const useAuthPasswordResetRequest = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetRequest>>, TError,{data: PasswordResetRequestIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetRequest>>, TError,AuthPasswordResetRequestMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authPasswordResetRequest>>,
         TError,
-        {data: PasswordResetRequestIn},
+        AuthPasswordResetRequestMutationVariables,
         TContext
       > => {
       return useMutation(getAuthPasswordResetRequestMutationOptions(options), queryClient);
@@ -467,11 +504,13 @@ export const authPasswordResetConfirm = (
 
 
 
-export const getAuthPasswordResetConfirmMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetConfirm>>, TError,{data: PasswordResetConfirmIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetConfirm>>, TError,{data: PasswordResetConfirmIn}, TContext> => {
+export const getAuthPasswordResetConfirmMutationKey = () => ['authPasswordResetConfirm'] as const;
 
-const mutationKey = ['authPasswordResetConfirm'];
+export const getAuthPasswordResetConfirmMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetConfirm>>, TError,AuthPasswordResetConfirmMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetConfirm>>, TError,AuthPasswordResetConfirmMutationVariables, TContext> => {
+
+const mutationKey = getAuthPasswordResetConfirmMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -481,7 +520,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authPasswordResetConfirm>>, {data: PasswordResetConfirmIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authPasswordResetConfirm>>, AuthPasswordResetConfirmMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authPasswordResetConfirm(data,requestOptions)
@@ -497,16 +536,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthPasswordResetConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof authPasswordResetConfirm>>>
     export type AuthPasswordResetConfirmMutationBody = PasswordResetConfirmIn
     export type AuthPasswordResetConfirmMutationError = ErrorType<ErrorResponse>
+    export type AuthPasswordResetConfirmMutationVariables = {data: PasswordResetConfirmIn}
 
     /**
+ * Confirma a redefinição de senha usando UID, token e a nova senha.
  * @summary Confirm Password Reset
  */
 export const useAuthPasswordResetConfirm = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetConfirm>>, TError,{data: PasswordResetConfirmIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authPasswordResetConfirm>>, TError,AuthPasswordResetConfirmMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authPasswordResetConfirm>>,
         TError,
-        {data: PasswordResetConfirmIn},
+        AuthPasswordResetConfirmMutationVariables,
         TContext
       > => {
       return useMutation(getAuthPasswordResetConfirmMutationOptions(options), queryClient);
@@ -532,11 +573,13 @@ export const authVerifyEmail = (
 
 
 
-export const getAuthVerifyEmailMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyEmail>>, TError,{data: VerifyEmailIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authVerifyEmail>>, TError,{data: VerifyEmailIn}, TContext> => {
+export const getAuthVerifyEmailMutationKey = () => ['authVerifyEmail'] as const;
 
-const mutationKey = ['authVerifyEmail'];
+export const getAuthVerifyEmailMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyEmail>>, TError,AuthVerifyEmailMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authVerifyEmail>>, TError,AuthVerifyEmailMutationVariables, TContext> => {
+
+const mutationKey = getAuthVerifyEmailMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -546,7 +589,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authVerifyEmail>>, {data: VerifyEmailIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authVerifyEmail>>, AuthVerifyEmailMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authVerifyEmail(data,requestOptions)
@@ -562,16 +605,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthVerifyEmailMutationResult = NonNullable<Awaited<ReturnType<typeof authVerifyEmail>>>
     export type AuthVerifyEmailMutationBody = VerifyEmailIn
     export type AuthVerifyEmailMutationError = ErrorType<ErrorResponse>
+    export type AuthVerifyEmailMutationVariables = {data: VerifyEmailIn}
 
     /**
+ * Verifica o token de e-mail e ativa o usuário.
  * @summary Verify Email
  */
 export const useAuthVerifyEmail = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyEmail>>, TError,{data: VerifyEmailIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyEmail>>, TError,AuthVerifyEmailMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authVerifyEmail>>,
         TError,
-        {data: VerifyEmailIn},
+        AuthVerifyEmailMutationVariables,
         TContext
       > => {
       return useMutation(getAuthVerifyEmailMutationOptions(options), queryClient);
@@ -597,11 +642,13 @@ export const authResendVerification = (
 
 
 
-export const getAuthResendVerificationMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authResendVerification>>, TError,{data: ResendVerificationIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authResendVerification>>, TError,{data: ResendVerificationIn}, TContext> => {
+export const getAuthResendVerificationMutationKey = () => ['authResendVerification'] as const;
 
-const mutationKey = ['authResendVerification'];
+export const getAuthResendVerificationMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authResendVerification>>, TError,AuthResendVerificationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authResendVerification>>, TError,AuthResendVerificationMutationVariables, TContext> => {
+
+const mutationKey = getAuthResendVerificationMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -611,7 +658,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authResendVerification>>, {data: ResendVerificationIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authResendVerification>>, AuthResendVerificationMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authResendVerification(data,requestOptions)
@@ -627,16 +674,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthResendVerificationMutationResult = NonNullable<Awaited<ReturnType<typeof authResendVerification>>>
     export type AuthResendVerificationMutationBody = ResendVerificationIn
     export type AuthResendVerificationMutationError = ErrorType<ErrorResponse>
+    export type AuthResendVerificationMutationVariables = {data: ResendVerificationIn}
 
     /**
+ * Reenvia o e-mail de verificação para o usuário (se não estiver verificado).
  * @summary Resend Verification
  */
 export const useAuthResendVerification = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authResendVerification>>, TError,{data: ResendVerificationIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authResendVerification>>, TError,AuthResendVerificationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authResendVerification>>,
         TError,
-        {data: ResendVerificationIn},
+        AuthResendVerificationMutationVariables,
         TContext
       > => {
       return useMutation(getAuthResendVerificationMutationOptions(options), queryClient);
@@ -662,11 +711,13 @@ export const authLogout = (
 
 
 
-export const getAuthLogoutMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLogout>>, TError,{data: LogoutIn}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof authLogout>>, TError,{data: LogoutIn}, TContext> => {
+export const getAuthLogoutMutationKey = () => ['authLogout'] as const;
 
-const mutationKey = ['authLogout'];
+export const getAuthLogoutMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLogout>>, TError,AuthLogoutMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authLogout>>, TError,AuthLogoutMutationVariables, TContext> => {
+
+const mutationKey = getAuthLogoutMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -676,7 +727,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authLogout>>, {data: LogoutIn}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authLogout>>, AuthLogoutMutationVariables> = (props) => {
           const {data} = props ?? {};
 
           return  authLogout(data,requestOptions)
@@ -692,16 +743,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof authLogout>>>
     export type AuthLogoutMutationBody = LogoutIn
     export type AuthLogoutMutationError = ErrorType<ErrorResponse>
+    export type AuthLogoutMutationVariables = {data: LogoutIn}
 
     /**
+ * Invalida o refresh token no servidor, revogando a sessão ativa.
  * @summary Logout
  */
 export const useAuthLogout = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLogout>>, TError,{data: LogoutIn}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLogout>>, TError,AuthLogoutMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authLogout>>,
         TError,
-        {data: LogoutIn},
+        AuthLogoutMutationVariables,
         TContext
       > => {
       return useMutation(getAuthLogoutMutationOptions(options), queryClient);

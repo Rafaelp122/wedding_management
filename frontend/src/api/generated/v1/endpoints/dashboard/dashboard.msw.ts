@@ -9,6 +9,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -31,8 +32,8 @@ import {
 export { getDashboardSummaryResponseMock, getDashboardWeddingResponseMock, getDashboardChartCashFlowResponseMock, getDashboardChartTaskProgressResponseMock, getDashboardOperationsListResponseMock } from './dashboard.faker';
 
 
-export const getDashboardSummaryMockHandler = (overrideResponse?: DashboardSummaryOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DashboardSummaryOut> | DashboardSummaryOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/dashboard/summary/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getDashboardSummaryMockHandler = (overrideResponse?: DashboardSummaryOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DashboardSummaryOut> | DashboardSummaryOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/dashboard/summary/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -43,8 +44,8 @@ export const getDashboardSummaryMockHandler = (overrideResponse?: DashboardSumma
   }, options)
 }
 
-export const getDashboardWeddingMockHandler = (overrideResponse?: WeddingDashboardOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WeddingDashboardOut> | WeddingDashboardOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/dashboard/wedding/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getDashboardWeddingMockHandler = (overrideResponse?: WeddingDashboardOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<WeddingDashboardOut> | WeddingDashboardOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/dashboard/wedding/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -55,8 +56,8 @@ export const getDashboardWeddingMockHandler = (overrideResponse?: WeddingDashboa
   }, options)
 }
 
-export const getDashboardChartCashFlowMockHandler = (overrideResponse?: CashFlowMonthOut[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<CashFlowMonthOut[]> | CashFlowMonthOut[]), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/dashboard/chart/cash-flow/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getDashboardChartCashFlowMockHandler = (overrideResponse?: CashFlowMonthOut[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<CashFlowMonthOut[]> | CashFlowMonthOut[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/dashboard/chart/cash-flow/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -67,8 +68,8 @@ export const getDashboardChartCashFlowMockHandler = (overrideResponse?: CashFlow
   }, options)
 }
 
-export const getDashboardChartTaskProgressMockHandler = (overrideResponse?: TaskProgressWeddingOut[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TaskProgressWeddingOut[]> | TaskProgressWeddingOut[]), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/dashboard/chart/task-progress/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getDashboardChartTaskProgressMockHandler = (overrideResponse?: TaskProgressWeddingOut[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TaskProgressWeddingOut[]> | TaskProgressWeddingOut[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/dashboard/chart/task-progress/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -79,8 +80,8 @@ export const getDashboardChartTaskProgressMockHandler = (overrideResponse?: Task
   }, options)
 }
 
-export const getDashboardOperationsListMockHandler = (overrideResponse?: DashboardOperationsOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DashboardOperationsOut> | DashboardOperationsOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/dashboard/operations/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getDashboardOperationsListMockHandler = (overrideResponse?: DashboardOperationsOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DashboardOperationsOut> | DashboardOperationsOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/dashboard/operations/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

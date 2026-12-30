@@ -9,12 +9,16 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   PagedSupplierOut,
-  SupplierOut
+  SupplierIn,
+  SupplierOut,
+  SupplierPatchIn
 } from '../../models';
 
 import {
@@ -27,8 +31,8 @@ import {
 export { getSuppliersListResponseMock, getSuppliersCreateResponseMock, getSuppliersReadResponseMock, getSuppliersUpdateResponseMock } from './suppliers.faker';
 
 
-export const getSuppliersListMockHandler = (overrideResponse?: PagedSupplierOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedSupplierOut> | PagedSupplierOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/suppliers/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSuppliersListMockHandler = (overrideResponse?: PagedSupplierOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedSupplierOut> | PagedSupplierOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/suppliers/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -39,8 +43,8 @@ export const getSuppliersListMockHandler = (overrideResponse?: PagedSupplierOut 
   }, options)
 }
 
-export const getSuppliersCreateMockHandler = (overrideResponse?: SupplierOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<SupplierOut> | SupplierOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/suppliers/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSuppliersCreateMockHandler = (overrideResponse?: SupplierOut | ((info: Parameters<HttpResponseResolver<PathParams, SupplierIn>>[0]) => Promise<SupplierOut> | SupplierOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, SupplierIn>('*/api/v1/suppliers/', async (info: Parameters<HttpResponseResolver<PathParams, SupplierIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -51,8 +55,8 @@ export const getSuppliersCreateMockHandler = (overrideResponse?: SupplierOut | (
   }, options)
 }
 
-export const getSuppliersReadMockHandler = (overrideResponse?: SupplierOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SupplierOut> | SupplierOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/suppliers/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSuppliersReadMockHandler = (overrideResponse?: SupplierOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<SupplierOut> | SupplierOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/suppliers/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -63,8 +67,8 @@ export const getSuppliersReadMockHandler = (overrideResponse?: SupplierOut | ((i
   }, options)
 }
 
-export const getSuppliersUpdateMockHandler = (overrideResponse?: SupplierOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<SupplierOut> | SupplierOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/suppliers/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getSuppliersUpdateMockHandler = (overrideResponse?: SupplierOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, SupplierPatchIn>>[0]) => Promise<SupplierOut> | SupplierOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, SupplierPatchIn>('*/api/v1/suppliers/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, SupplierPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -75,8 +79,8 @@ export const getSuppliersUpdateMockHandler = (overrideResponse?: SupplierOut | (
   }, options)
 }
 
-export const getSuppliersDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/suppliers/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getSuppliersDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/suppliers/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,

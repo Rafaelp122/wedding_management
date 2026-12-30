@@ -9,16 +9,24 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  ConvertToPlanningIn,
   PagedWeddingOut,
+  PlannerContractIn,
   PlannerContractOut,
   WeddingByMonthOut,
+  WeddingIn,
   WeddingLookupOut,
   WeddingOut,
-  WeddingParticipantOut
+  WeddingParticipantIn,
+  WeddingParticipantOut,
+  WeddingPatchIn,
+  WeddingProposalIn
 } from '../../models';
 
 import {
@@ -40,8 +48,8 @@ import {
 export { getWeddingsLookupResponseMock, getWeddingsListResponseMock, getWeddingsCreateResponseMock, getWeddingsByMonthResponseMock, getCreateWeddingProposalResponseMock, getWeddingsReadResponseMock, getWeddingsUpdateResponseMock, getWeddingsCompleteResponseMock, getWeddingsCancelResponseMock, getWeddingsReopenResponseMock, getSavePlannerContractResponseMock, getConvertWeddingToPlanningResponseMock, getAddWeddingParticipantResponseMock } from './weddings.faker';
 
 
-export const getWeddingsLookupMockHandler = (overrideResponse?: WeddingLookupOut[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WeddingLookupOut[]> | WeddingLookupOut[]), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/weddings/lookup/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWeddingsLookupMockHandler = (overrideResponse?: WeddingLookupOut[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WeddingLookupOut[]> | WeddingLookupOut[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/weddings/lookup/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -52,8 +60,8 @@ export const getWeddingsLookupMockHandler = (overrideResponse?: WeddingLookupOut
   }, options)
 }
 
-export const getWeddingsListMockHandler = (overrideResponse?: PagedWeddingOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PagedWeddingOut> | PagedWeddingOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/weddings/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWeddingsListMockHandler = (overrideResponse?: PagedWeddingOut | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedWeddingOut> | PagedWeddingOut), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/weddings/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -64,8 +72,8 @@ export const getWeddingsListMockHandler = (overrideResponse?: PagedWeddingOut | 
   }, options)
 }
 
-export const getWeddingsCreateMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWeddingsCreateMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<PathParams, WeddingIn>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, WeddingIn>('*/api/v1/weddings/', async (info: Parameters<HttpResponseResolver<PathParams, WeddingIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -76,8 +84,8 @@ export const getWeddingsCreateMockHandler = (overrideResponse?: WeddingOut | ((i
   }, options)
 }
 
-export const getWeddingsByMonthMockHandler = (overrideResponse?: WeddingByMonthOut[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WeddingByMonthOut[]> | WeddingByMonthOut[]), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/weddings/by-month/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWeddingsByMonthMockHandler = (overrideResponse?: WeddingByMonthOut[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WeddingByMonthOut[]> | WeddingByMonthOut[]), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/weddings/by-month/', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -88,8 +96,8 @@ export const getWeddingsByMonthMockHandler = (overrideResponse?: WeddingByMonthO
   }, options)
 }
 
-export const getCreateWeddingProposalMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/proposals/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getCreateWeddingProposalMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<PathParams, WeddingProposalIn>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, WeddingProposalIn>('*/api/v1/weddings/proposals/', async (info: Parameters<HttpResponseResolver<PathParams, WeddingProposalIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -100,8 +108,8 @@ export const getCreateWeddingProposalMockHandler = (overrideResponse?: WeddingOu
   }, options)
 }
 
-export const getWeddingsReadMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/weddings/:uuid/', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWeddingsReadMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.get<{ uuid: string }>('*/api/v1/weddings/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -112,8 +120,8 @@ export const getWeddingsReadMockHandler = (overrideResponse?: WeddingOut | ((inf
   }, options)
 }
 
-export const getWeddingsUpdateMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/weddings/:uuid/', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getWeddingsUpdateMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, WeddingPatchIn>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.patch<{ uuid: string }, WeddingPatchIn>('*/api/v1/weddings/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, WeddingPatchIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -124,8 +132,8 @@ export const getWeddingsUpdateMockHandler = (overrideResponse?: WeddingOut | ((i
   }, options)
 }
 
-export const getWeddingsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/weddings/:uuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getWeddingsDeleteMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string }>('*/api/v1/weddings/:uuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -134,8 +142,8 @@ export const getWeddingsDeleteMockHandler = (overrideResponse?: void | ((info: P
   }, options)
 }
 
-export const getWeddingsCompleteMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/:uuid/complete/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWeddingsCompleteMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/weddings/:uuid/complete/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -146,8 +154,8 @@ export const getWeddingsCompleteMockHandler = (overrideResponse?: WeddingOut | (
   }, options)
 }
 
-export const getWeddingsCancelMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/:uuid/cancel/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWeddingsCancelMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/weddings/:uuid/cancel/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -158,8 +166,8 @@ export const getWeddingsCancelMockHandler = (overrideResponse?: WeddingOut | ((i
   }, options)
 }
 
-export const getWeddingsReopenMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/:uuid/reopen/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWeddingsReopenMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }>('*/api/v1/weddings/:uuid/reopen/', async (info: Parameters<HttpResponseResolver<{ uuid: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -170,8 +178,8 @@ export const getWeddingsReopenMockHandler = (overrideResponse?: WeddingOut | ((i
   }, options)
 }
 
-export const getSavePlannerContractMockHandler = (overrideResponse?: PlannerContractOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PlannerContractOut> | PlannerContractOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/:uuid/planner-contract/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getSavePlannerContractMockHandler = (overrideResponse?: PlannerContractOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, PlannerContractIn>>[0]) => Promise<PlannerContractOut> | PlannerContractOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, PlannerContractIn>('*/api/v1/weddings/:uuid/planner-contract/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, PlannerContractIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -182,8 +190,8 @@ export const getSavePlannerContractMockHandler = (overrideResponse?: PlannerCont
   }, options)
 }
 
-export const getConvertWeddingToPlanningMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/:uuid/convert-to-planning/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getConvertWeddingToPlanningMockHandler = (overrideResponse?: WeddingOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, ConvertToPlanningIn | null>>[0]) => Promise<WeddingOut> | WeddingOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, ConvertToPlanningIn | null>('*/api/v1/weddings/:uuid/convert-to-planning/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, ConvertToPlanningIn | null>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -194,8 +202,8 @@ export const getConvertWeddingToPlanningMockHandler = (overrideResponse?: Weddin
   }, options)
 }
 
-export const getAddWeddingParticipantMockHandler = (overrideResponse?: WeddingParticipantOut | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WeddingParticipantOut> | WeddingParticipantOut), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/weddings/:uuid/participants/', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAddWeddingParticipantMockHandler = (overrideResponse?: WeddingParticipantOut | ((info: Parameters<HttpResponseResolver<{ uuid: string }, WeddingParticipantIn>>[0]) => Promise<WeddingParticipantOut> | WeddingParticipantOut), options?: RequestHandlerOptions) => {
+  return http.post<{ uuid: string }, WeddingParticipantIn>('*/api/v1/weddings/:uuid/participants/', async (info: Parameters<HttpResponseResolver<{ uuid: string }, WeddingParticipantIn>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -206,8 +214,8 @@ export const getAddWeddingParticipantMockHandler = (overrideResponse?: WeddingPa
   }, options)
 }
 
-export const getRemoveWeddingParticipantMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
-  return http.delete('*/api/v1/weddings/:uuid/participants/:participantUuid/', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+export const getRemoveWeddingParticipantMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ uuid: string; participantUuid: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ uuid: string; participantUuid: string }>('*/api/v1/weddings/:uuid/participants/:participantUuid/', async (info: Parameters<HttpResponseResolver<{ uuid: string; participantUuid: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,

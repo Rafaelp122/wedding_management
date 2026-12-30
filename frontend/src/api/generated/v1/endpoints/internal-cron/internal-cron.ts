@@ -51,11 +51,13 @@ export const coreCronDailyBatch = (
 
 
 
+export const getCoreCronDailyBatchMutationKey = () => ['coreCronDailyBatch'] as const;
+
 export const getCoreCronDailyBatchMutationOptions = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof coreCronDailyBatch>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof coreCronDailyBatch>>, TError,void, TContext> => {
 
-const mutationKey = ['coreCronDailyBatch'];
+const mutationKey = getCoreCronDailyBatchMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -82,7 +84,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CoreCronDailyBatchMutationError = ErrorType<unknown>
 
+
     /**
+ * Endpoint de disparo em lote (Daily Batch) para tarefas agendadas.
+ * Invocado pelo GCP Cloud Scheduler via POST seguro com OIDC (ADR-005).
+ * Executa todas as tarefas registradas no CronRegistry em uma única chamada On-Demand.
+ *
+ * Retorna HTTP 200 se todas as tarefas obtiverem sucesso.
+ * Retorna HTTP 207 (Multi-Status) se houver falha parcial ou total no lote,
+ * garantindo que o GCP Cloud Scheduler e alertas de monitoramento detectem o erro.
  * @summary Run Daily Cron Batch
  */
 export const useCoreCronDailyBatch = <TError = ErrorType<unknown>,
