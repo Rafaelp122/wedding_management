@@ -72,7 +72,7 @@ O benchmark segue o padrão CQRS estabelecido na plataforma, fluindo desde a agr
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as FinancesSummaryCards.tsx (React 19)
+    participant UI as FinancesView.tsx (React 19)
     participant API as Router Django Ninja (GET /budgets/{uuid})
     participant Sel as budget_get_selector / budget_selectors.py
     participant DB as Neon PostgreSQL (TenantManager + RLS)
@@ -149,46 +149,16 @@ class BudgetOut(Schema):
         return None
 ```
 
-### C. Apresentação Visual (`FinancesSummaryCards.tsx`)
-No frontend React 19 ([`FinancesSummaryCards.tsx`](../../../../frontend/src/features/finances/components/FinancesSummaryCards.tsx)), o card de "Orçamento Total" consome os campos `tenant_average_budget` e `comparison_percentage`, exibindo ícones contextuais e feedback ergonômico:
+### C. Apresentação Visual (`FinancesView.tsx`)
+No frontend React 19 ([`FinancesView.tsx`](../../../../frontend/src/features/finances/components/FinancesView.tsx)), o item `"Orçado"` da `TabSummaryBar` consome `budget?.comparison_percentage` para exibir o subtítulo comparativo em relação à média do tenant:
 
 ```tsx
-const compPct = budget?.comparison_percentage;
-const hasEnoughData = compPct != null;
-const isBudgetEqual = hasEnoughData && compPct === 0;
-const isBudgetGreater = hasEnoughData && compPct > 0;
-const diffPercentage = hasEnoughData ? Math.abs(compPct) : 0;
-
-// Renderização do badge de benchmark:
-{hasEnoughData ? (
-  <div
-    className={`flex items-center gap-1 text-xs font-medium ${
-      isBudgetEqual
-        ? "text-zinc-500 dark:text-zinc-400"
-        : isBudgetGreater
-        ? "text-green-600 dark:text-green-400"
-        : "text-blue-600 dark:text-blue-400"
-    }`}
-    title={
-      budget?.tenant_average_budget
-        ? `Média: ${formatCurrencyBRCompact(Number(budget.tenant_average_budget))}`
-        : undefined
-    }
-  >
-    {isBudgetEqual ? (
-      <TrendingDown className="w-3 h-3" />
-    ) : isBudgetGreater ? (
-      <ArrowUpRight className="w-3 h-3" />
-    ) : (
-      <ArrowDownRight className="w-3 h-3" />
-    )}
-    <span>
-      {isBudgetEqual
-        ? "Na média dos casamentos"
-        : `${diffPercentage}% ${isBudgetGreater ? "maior" : "menor"} que a média`}
-    </span>
-  </div>
-) : null}
+subtitle:
+  budget?.comparison_percentage != null
+    ? `${Math.abs(budget.comparison_percentage)}% ${
+        budget.comparison_percentage >= 0 ? "acima" : "abaixo"
+      } da média`
+    : undefined,
 ```
 
 ---

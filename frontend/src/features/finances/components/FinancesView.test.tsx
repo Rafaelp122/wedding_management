@@ -7,11 +7,6 @@ import { WeddingFinancesView } from "@/features/finances/components/FinancesView
 import { createMockExpense } from "@/test-data";
 import "@/features/finances/components/expenses/ExpenseDetailSheet";
 
-vi.mock("@/features/finances/components/FinancesDistributionChart", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@/features/finances/components/FinancesDistributionChart")>();
-  return { ...mod, WeddingFinancesDistributionChart: () => <div data-testid="distribution-chart" /> };
-});
-
 vi.mock("@/features/finances/components/expenses/CreateExpenseDialog", async (importOriginal) => {
   const mod = await importOriginal<typeof import("@/features/finances/components/expenses/CreateExpenseDialog")>();
   return {
@@ -124,7 +119,6 @@ describe("WeddingFinancesView", () => {
     render(<WeddingFinancesView weddingUuid="w-1" />);
 
     expect(screen.queryByText("Orçado")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("distribution-chart")).not.toBeInTheDocument();
   });
 
   it("renders TabSummaryBar KPIs and budget cap edit dialog", async () => {
@@ -161,22 +155,6 @@ describe("WeddingFinancesView", () => {
     await waitFor(() => {
       expect(patchPayload).toEqual({ total_estimated: "80000" });
     });
-  });
-
-  it("keeps distribution chart collapsed by default and toggles on click", async () => {
-    const user = userEvent.setup();
-    render(<WeddingFinancesView weddingUuid="w-1" />);
-
-    expect(screen.queryByTestId("distribution-chart")).not.toBeInTheDocument();
-
-    const toggleBtn = await screen.findByRole("button", {
-      name: /análise visual: distribuição por categoria/i,
-    });
-    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
-
-    await user.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
-    expect(await screen.findByTestId("distribution-chart")).toBeInTheDocument();
   });
 
   it("applies status FilterChips and search query to expenses endpoint", async () => {

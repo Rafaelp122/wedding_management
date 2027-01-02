@@ -30,13 +30,15 @@ export const UpcomingInstallmentsList = memo(function UpcomingInstallmentsList({
     <div className="space-y-3">
       {installments.map((inst) => {
         const isOverdue = inst.status === "OVERDUE";
+        const expenseTitle = inst.expense_name?.trim() || "Despesa";
         const content = (
           <>
-            <div className="min-w-0 text-left">
-              <p className="text-sm font-medium text-foreground">
-                Parcela #{inst.installment_number}
+            <div className="min-w-0 flex-1 text-left">
+              <p className="text-sm font-medium text-foreground truncate">
+                {expenseTitle}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
+                Parcela #{inst.installment_number} •{" "}
                 {formatDateBR(inst.due_date, {
                   day: "2-digit",
                   month: "short",

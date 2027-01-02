@@ -115,6 +115,7 @@ class WeddingDashboardInstallmentOut(Schema):
 
     uuid: UUID4
     expense_uuid: UUID4 | None = None
+    expense_name: str = ""
     installment_number: int
     amount: str
     due_date: datetime.date
@@ -127,6 +128,25 @@ class WeddingDashboardTaskOut(Schema):
     uuid: UUID4
     title: str
     due_date: datetime.date | None = None
+
+
+class WeddingDashboardEventOut(Schema):
+    """Resumo de próximo evento do cronograma na visão geral do casamento."""
+
+    uuid: UUID4
+    title: str
+    start_time: datetime.datetime
+    event_type: str
+    location: str = ""
+
+
+class WeddingDashboardLogisticsSummaryOut(Schema):
+    """Contadores resumidos de logística para o cockpit do casamento."""
+
+    total: int = 0
+    included: int = 0
+    delivered: int = 0
+    to_quote: int = 0
 
 
 class WeddingDashboardCategoryOut(Schema):
@@ -144,12 +164,17 @@ class WeddingDashboardOut(Schema):
 
     days_until_wedding: int
     budget_percentage_used: float
+    overdue_installments_count: int = 0
     tasks_completed: int
     tasks_total: int
     contracts_signed: int
     contracts_total: int
+    logistics_summary: WeddingDashboardLogisticsSummaryOut = Field(
+        default_factory=WeddingDashboardLogisticsSummaryOut
+    )
     upcoming_installments: list[WeddingDashboardInstallmentOut]
     urgent_tasks: list[WeddingDashboardTaskOut]
+    upcoming_events: list[WeddingDashboardEventOut] = Field(default_factory=list)
     categories_summary: list[WeddingDashboardCategoryOut]
     total_allocated: str = "0.00"
     total_spent: str = "0.00"

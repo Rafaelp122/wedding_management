@@ -146,7 +146,6 @@ export function WeddingDetailTabs({
               expenseUuid ? { key: "expense_id", value: expenseUuid } : undefined,
             )
           }
-          onNavigateToContracts={() => handleTabChange("contracts")}
         />
       </TabsContent>
 

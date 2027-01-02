@@ -11,6 +11,7 @@
 export interface WeddingDashboardInstallmentOut {
   uuid: string;
   expense_uuid?: string | null;
+  expense_name?: string;
   installment_number: number;
   amount: string;
   due_date: string;

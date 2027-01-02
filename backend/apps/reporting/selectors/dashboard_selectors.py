@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from apps.logistics.interfaces import get_wedding_items_summary
 from apps.reporting.selectors.summaries import (
     ContractSummarySelector,
     FinancialSummarySelector,
@@ -111,16 +112,27 @@ def wedding_overview_selector(
     days_until = wedding.get_days_until(today)
 
     budget_pct = FinancialSummarySelector.budget_percentage_used(wedding=wedding)
+    overdue_installments_count = FinancialSummarySelector.overdue_installments_count(
+        wedding=wedding, today=today
+    )
     tasks_completed, tasks_total = TaskSummarySelector.wedding_task_stats(
         wedding=wedding
     )
     contracts_signed, contracts_total = ContractSummarySelector.wedding_contract_stats(
         wedding=wedding
     )
+    items_agg = get_wedding_items_summary(wedding_uuid=wedding.uuid)
+    logistics_summary = {
+        "total": items_agg.get("total") or 0,
+        "included": items_agg.get("scope_included") or 0,
+        "delivered": items_agg.get("delivery_delivered") or 0,
+        "to_quote": items_agg.get("procurement_a_cotar") or 0,
+    }
     upcoming_installments = FinancialSummarySelector.upcoming_installments(
         wedding=wedding, today=today
     )
     urgent_tasks = TaskSummarySelector.urgent_tasks(wedding=wedding, today=today)
+    upcoming_events = TaskSummarySelector.upcoming_events(wedding=wedding, limit=3)
     categories_summary = FinancialSummarySelector.categories_summary(wedding=wedding)
 
     total_allocated = sum(
@@ -139,12 +151,15 @@ def wedding_overview_selector(
     return {
         "days_until_wedding": days_until,
         "budget_percentage_used": budget_pct,
+        "overdue_installments_count": overdue_installments_count,
         "tasks_completed": tasks_completed,
         "tasks_total": tasks_total,
         "contracts_signed": contracts_signed,
         "contracts_total": contracts_total,
+        "logistics_summary": logistics_summary,
         "upcoming_installments": upcoming_installments,
         "urgent_tasks": urgent_tasks,
+        "upcoming_events": upcoming_events,
         "categories_summary": categories_summary,
         "total_allocated": f"{total_allocated:.2f}",
         "total_spent": f"{total_spent:.2f}",

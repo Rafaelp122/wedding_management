@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 class _UpcomingInstallment(TypedDict):
     uuid: UUID
     expense_uuid: UUID | None
+    expense_name: str
     installment_number: int
     amount: str
     due_date: date
@@ -95,6 +96,21 @@ class FinancialSummarySelector:
             return 0.0
 
     @staticmethod
+    def overdue_installments_count(
+        *, wedding: Wedding, today: date | None = None
+    ) -> int:
+        """Retorna a quantidade de parcelas atrasadas de um casamento específico."""
+        today = today or timezone.localdate()
+        return int(
+            Installment.objects.filter(wedding=wedding)
+            .filter(
+                Q(status=Installment.StatusChoices.OVERDUE)
+                | Q(status=Installment.StatusChoices.PENDING, due_date__lt=today)
+            )
+            .count()
+        )
+
+    @staticmethod
     def upcoming_installments(
         *, wedding: Wedding, today: date | None = None
     ) -> list[_UpcomingInstallment]:
@@ -125,6 +141,7 @@ class FinancialSummarySelector:
             {
                 "uuid": inst.uuid,
                 "expense_uuid": inst.expense.uuid if inst.expense_id else None,
+                "expense_name": inst.expense.name if inst.expense_id else "",
                 "installment_number": inst.installment_number,
                 "amount": str(inst.amount),
                 "due_date": inst.due_date,

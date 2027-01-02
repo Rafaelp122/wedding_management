@@ -162,7 +162,7 @@ O módulo segue rigorosamente a **ADR-030** (Rich Domain Model & Service Layer) 
 - **Padrão Smart/Dumb (ADR-024):**
   - **Smart Containers/Hooks:** `useFinancesView` (KPIs consolidados, filtros server-side, busca e paginação de 10 despesas/página), `useWeddingBudget` (edição do teto global sem waterfall nas categorias) e `ExpenseDetailSheet` (pagamento, estorno, renegociação e ajuste individual de parcelas).
   - **Dumb Components (Presenters):** `TabSummaryBar` operacional, `EditBudgetCapDialog`, `WeddingExpensesTable` (tabela desktop + cards mobile), `ExpenseDetailSheetPresenter` (com slot para `ExpenseRedistributeForm`), `ExpenseInstallmentRow` (formatação `formatDateBR` + ajuste inline) e `FinancesGroupsSummary` (shadcn `Progress` e ícones `lucide-react`).
-  - **Visualização Analítica:** `FinancesDistributionChart` movido para seção recolhível no rodapé (fechada por padrão), usando tokens CSS compatíveis com dark mode, truncamento no eixo X e tooltip em `R$`.
+  - **Operação Enxuta:** foco em teto orçamentário, categorias, despesas e parcelas (sem seção de gráfico/análise visual na aba).
   - **Formulários e Mutações:** Integração com `react-hook-form` + Zod e invalidação centralizada via `invalidateWeddingFinanceQueries`.
 
 ---

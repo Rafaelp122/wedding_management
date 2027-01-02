@@ -1,9 +1,6 @@
 import { lazy, Suspense, useMemo } from "react";
 import {
   AlertTriangle,
-  BarChart3,
-  ChevronDown,
-  ChevronUp,
   Pencil,
   Plus,
   Receipt,
@@ -40,12 +37,6 @@ import {
 import { WeddingFinancesGroupsSummary } from "./FinancesGroupsSummary";
 import { WeddingExpensesTable } from "./expenses/ExpensesTable";
 import { EditBudgetCapDialog } from "./budgets/EditBudgetCapDialog";
-
-const WeddingFinancesDistributionChart = lazy(() =>
-  import("./FinancesDistributionChart").then((m) => ({
-    default: m.WeddingFinancesDistributionChart,
-  })),
-);
 
 const CreateExpenseDialog = lazy(() =>
   import("./expenses/CreateExpenseDialog").then((m) => ({
@@ -107,8 +98,6 @@ export function WeddingFinancesView({ weddingUuid }: WeddingFinancesViewProps) {
     statusFilter,
     categoryFilter,
     search,
-    chartOpen,
-    setChartOpen,
     createDialogOpen,
     setCreateDialogOpen,
     editingExpense,
@@ -328,38 +317,6 @@ export function WeddingFinancesView({ weddingUuid }: WeddingFinancesViewProps) {
             />
           )}
         </div>
-      </div>
-
-      {/* Gráfico de Distribuição — recolhível no rodapé (fechado por padrão) */}
-      <div className="rounded-xl border border-border bg-card shadow-soft overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setChartOpen((prev) => !prev)}
-          aria-expanded={chartOpen}
-          className="w-full flex items-center justify-between px-4 sm:px-5 py-3.5 text-left hover:bg-muted/40 transition-colors cursor-pointer"
-        >
-          <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <BarChart3 className="size-4 text-primary" aria-hidden="true" />
-            Análise Visual: Distribuição por Categoria
-          </span>
-          {chartOpen ? (
-            <ChevronUp className="size-4 text-muted-foreground" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
-          )}
-        </button>
-
-        {chartOpen ? (
-          <div className="p-4 sm:p-5 border-t border-border">
-            <Suspense
-              fallback={
-                <div className="h-80 rounded-xl bg-muted/20 animate-pulse" />
-              }
-            >
-              <WeddingFinancesDistributionChart categories={categories} />
-            </Suspense>
-          </div>
-        ) : null}
       </div>
 
       {/* Dialog de edição do teto global */}
