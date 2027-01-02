@@ -4,14 +4,28 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function ListPageLoadingState() {
+interface ListPageLoadingStateProps {
+  /** Exibe o skeleton de cabeçalho apenas quando a página inteira está carregando. */
+  withHeader?: boolean;
+}
+
+export function ListPageLoadingState({
+  withHeader = true,
+}: ListPageLoadingStateProps) {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-10 w-32" />
-      </div>
-      <Skeleton className="h-96 w-full" />
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Carregando dados"
+      className="flex flex-col gap-6"
+    >
+      {withHeader ? (
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-10 w-32" />
+        </div>
+      ) : null}
+      <Skeleton className="h-80 w-full rounded-lg" />
     </div>
   );
 }
@@ -27,15 +41,20 @@ export function ListPageErrorState({
 }: ListPageErrorStateProps) {
   return (
     <Alert variant="destructive">
-      <AlertCircle className="h-4 w-4" />
+      <AlertCircle className="size-4" aria-hidden="true" />
       <AlertTitle>Erro ao carregar dados</AlertTitle>
-      <AlertDescription>
-        {message}
-        {onRetry && (
-          <Button variant="outline" size="sm" onClick={onRetry} className="mt-4">
-            Tentar Novamente
+      <AlertDescription className="space-y-3">
+        <p>{message}</p>
+        {onRetry ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+          >
+            Tentar novamente
           </Button>
-        )}
+        ) : null}
       </AlertDescription>
     </Alert>
   );

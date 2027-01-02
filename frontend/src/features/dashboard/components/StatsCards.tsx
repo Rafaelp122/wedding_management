@@ -194,22 +194,20 @@ export function StatsCards({ summary }: StatsCardsProps) {
           pendingAmount > 0 ? (
             <InstallmentsDetailSheet
               trigger={
-                <button className="text-xs font-medium underline cursor-pointer text-aura-600 dark:text-aura-400 hover:text-aura-800 dark:hover:text-aura-300 bg-transparent border-0 p-0">
+                <button className="text-xs font-medium underline cursor-pointer text-primary hover:text-primary/80 bg-transparent border-0 p-0">
                   Ver Parcelas
                 </button>
               }
               title="Parcelas a Vencer (7d)"
               description="Compromissos financeiros agendados para vencimento nos próximos 7 dias."
               icon={Clock}
-              iconColor="text-aura-600"
+              iconColor="text-primary"
               emptyMessage="Nenhuma parcela agendada para os próximos 7 dias."
               installments={upcomingInstallments}
             />
           ) : null
         }
-      >
-        <div className="absolute right-0 top-0 w-24 h-24 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110 duration-300 bg-aura-500/5 dark:bg-aura-500/10" />
-      </MetricCard>
+      />
 
       {/* Card 2: Parcelas Vencidas */}
       <MetricCard
@@ -226,7 +224,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
           overdueCount > 0 ? (
             <InstallmentsDetailSheet
               trigger={
-                <button className="text-xs font-medium underline cursor-pointer text-destructive hover:text-red-700 dark:hover:text-red-400 bg-transparent border-0 p-0">
+                <button className="text-xs font-medium underline cursor-pointer text-destructive hover:text-destructive/80 bg-transparent border-0 p-0">
                   Ver Parcelas
                 </button>
               }
@@ -240,9 +238,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
             />
           ) : null
         }
-      >
-        <div className="absolute right-0 top-0 w-24 h-24 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110 duration-300 bg-destructive/5 dark:bg-destructive/10" />
-      </MetricCard>
+      />
 
       {/* Card 3: Tarefas Atrasadas */}
       <MetricCard
@@ -259,7 +255,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
           urgentTasksCount > 0 ? (
             <TasksDetailSheet
               trigger={
-                <button className="text-xs font-medium underline cursor-pointer text-destructive hover:text-red-700 dark:hover:text-red-400 bg-transparent border-0 p-0">
+                <button className="text-xs font-medium underline cursor-pointer text-destructive hover:text-destructive/80 bg-transparent border-0 p-0">
                   Ver Tarefas
                 </button>
               }
@@ -267,9 +263,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
             />
           ) : null
         }
-      >
-        <div className="absolute right-0 top-0 w-24 h-24 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110 duration-300 bg-destructive/5 dark:bg-destructive/10" />
-      </MetricCard>
+      />
 
       {/* Card 4: Contratos Pendentes */}
       <MetricCard
@@ -286,7 +280,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
           pendingContractsCount > 0 ? (
             <ContractsDetailSheet
               trigger={
-                <button className="text-xs font-medium underline cursor-pointer text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 bg-transparent border-0 p-0">
+                <button className="text-xs font-medium underline cursor-pointer text-warning-subtle-foreground hover:opacity-80 bg-transparent border-0 p-0">
                   Ver Contratos
                 </button>
               }
@@ -294,9 +288,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
             />
           ) : null
         }
-      >
-        <div className="absolute right-0 top-0 w-24 h-24 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110 duration-300 bg-amber-500/5 dark:bg-amber-500/10" />
-      </MetricCard>
+      />
     </div>
   );
 }

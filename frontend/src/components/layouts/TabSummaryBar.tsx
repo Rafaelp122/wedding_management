@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { PageCardContainer } from "./PageCardContainer";
 
 export type TabSummaryTone = "default" | "warning" | "destructive";
 
@@ -25,13 +26,13 @@ export interface TabSummaryBarProps {
 
 const TONE_VALUE_CLASSES: Record<TabSummaryTone, string> = {
   default: "text-foreground",
-  warning: "text-amber-700 dark:text-amber-400",
+  warning: "text-warning-subtle-foreground",
   destructive: "text-destructive",
 };
 
 const TONE_ICON_CLASSES: Record<TabSummaryTone, string> = {
   default: "bg-primary/10 text-primary",
-  warning: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  warning: "bg-warning-subtle text-warning-subtle-foreground",
   destructive: "bg-destructive/10 text-destructive",
 };
 
@@ -46,12 +47,7 @@ export function TabSummaryBar({
   className,
 }: TabSummaryBarProps) {
   return (
-    <div
-      className={cn(
-        "bg-card rounded-xl border border-border shadow-soft p-4 sm:p-5 space-y-4",
-        className,
-      )}
-    >
+    <PageCardContainer className={cn("p-4 sm:p-5 space-y-4", className)}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div
           className={cn(
@@ -130,6 +126,6 @@ export function TabSummaryBar({
           {mobileJumpLinks}
         </div>
       ) : null}
-    </div>
+    </PageCardContainer>
   );
 }

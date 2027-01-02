@@ -11,12 +11,10 @@ describe("NotFoundPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("has a link to go to home", () => {
+  it("has a back button", () => {
     render(<NotFoundPage />);
 
-    const homeLink = screen.getByRole("link", { name: /ir para o início/i });
-    expect(homeLink).toBeInTheDocument();
-    expect(homeLink).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: /voltar/i })).toBeInTheDocument();
   });
 
   it("has a link to go to dashboard", () => {

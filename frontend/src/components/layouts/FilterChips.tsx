@@ -47,7 +47,7 @@ export function FilterChips<T extends string>({
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
               isActive
                 ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                : "border-border bg-background text-muted-foreground hover:bg-secondary hover:text-foreground",
+                : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             <span>{option.label}</span>

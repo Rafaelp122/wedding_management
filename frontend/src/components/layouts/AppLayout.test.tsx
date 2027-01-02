@@ -1,6 +1,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, userEvent } from "@/test-utils";
+import { render, screen, userEvent, within } from "@/test-utils";
 import { AppLayout } from "@/components/layouts/AppLayout";
 
 vi.mock("@/components/ui/sidebar", () => ({
@@ -52,7 +52,14 @@ describe("AppLayout", () => {
   });
   it("renders the page title for dashboard path", () => {
     render(<AppLayout />, { initialEntries: ["/dashboard"] });
-    expect(screen.getByText("Dashboard Geral")).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText("Dashboard")).toBeInTheDocument();
+  });
+
+  it("renders the page title for clients path", () => {
+    render(<AppLayout />, { initialEntries: ["/clients"] });
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText("Clientes")).toBeInTheDocument();
   });
 
   it("renders notification bell with correct aria-label", () => {
@@ -79,17 +86,20 @@ describe("AppLayout", () => {
 
   it("renders wedding detail title for wedding paths if not loaded yet", async () => {
     render(<AppLayout />, { initialEntries: ["/weddings/abc-123"] });
-    expect(await screen.findByText("Detalhes do Casamento")).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(await within(header).findByText("Detalhes do Casamento")).toBeInTheDocument();
   });
 
   it("renders supplier detail title for supplier paths", () => {
     render(<AppLayout />, { initialEntries: ["/suppliers/abc-123"] });
-    expect(screen.getByText("Detalhes do Fornecedor")).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText("Detalhes do Fornecedor")).toBeInTheDocument();
   });
 
   it("renders fallback title for unknown paths", () => {
     render(<AppLayout />, { initialEntries: ["/unknown"] });
-    expect(screen.getByText("Painel de Controle")).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText("Painel")).toBeInTheDocument();
   });
 
   it("renders dynamic breadcrumbs and status badge when wedding details are loaded", async () => {
@@ -117,7 +127,8 @@ describe("AppLayout", () => {
     );
 
     render(<AppLayout />, { initialEntries: ["/weddings/abc-123"] });
-    expect(await screen.findByText("Casamentos")).toBeInTheDocument();
-    expect((await screen.findAllByText(/Júlia & Marcos/i)).length).toBeGreaterThan(0);
+    const header = screen.getByRole("banner");
+    expect(await within(header).findByText("Casamentos")).toBeInTheDocument();
+    expect((await within(header).findAllByText(/Júlia & Marcos/i)).length).toBeGreaterThan(0);
   });
 });

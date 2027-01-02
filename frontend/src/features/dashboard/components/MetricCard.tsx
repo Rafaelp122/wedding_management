@@ -43,7 +43,7 @@ export function MetricCard({
           </div>
           <div>
             <p className="text-sm text-muted-foreground">{label}</p>
-            <p className={cn("text-2xl font-bold tracking-tight", styles.text)}>
+            <p className={cn("text-2xl font-bold font-mono tracking-tight", styles.text)}>
               {value}
             </p>
           </div>

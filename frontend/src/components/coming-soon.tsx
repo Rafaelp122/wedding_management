@@ -1,4 +1,7 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Construction } from "lucide-react";
+import { PageContainer, PageHeader, EmptySectionState } from "@/components/layouts";
+import { Button } from "@/components/ui/button";
 
 interface ComingSoonPageProps {
   title: string;
@@ -10,20 +13,21 @@ export default function ComingSoonPage({
   description,
 }: ComingSoonPageProps) {
   return (
-    <div className="flex flex-col gap-8 animate-in fade-in duration-500">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
-        <p className="text-muted-foreground">Módulo em desenvolvimento.</p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </CardContent>
-      </Card>
-    </div>
+    <PageContainer>
+      <PageHeader title={title} description="Em desenvolvimento." />
+      <EmptySectionState
+        icon={Construction}
+        title="Recurso em breve"
+        description={description}
+        action={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/dashboard">
+              <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
+              Voltar ao painel
+            </Link>
+          </Button>
+        }
+      />
+    </PageContainer>
   );
 }

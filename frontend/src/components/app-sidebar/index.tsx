@@ -56,7 +56,7 @@ export function AppSidebar() {
                 onClick={handleLogoClick}
                 onMouseEnter={() => setIsLogoHovered(true)}
                 onMouseLeave={() => setIsLogoHovered(false)}
-                className="size-8 rounded-lg bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(124,58,237,0.3)] shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer mx-auto"
+                className="size-8 rounded-lg bg-primary flex items-center justify-center shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer mx-auto"
                 aria-label="Abrir barra lateral"
               >
                 {isLogoHovered ? (
@@ -78,7 +78,7 @@ export function AppSidebar() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50 rounded-lg ml-auto focus-visible:ring-2 focus-visible:ring-ring"
+                  className="size-8 text-muted-foreground hover:text-foreground rounded-md ml-auto focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={toggleSidebar}
                   aria-label="Fechar barra lateral"
                 >
@@ -92,11 +92,11 @@ export function AppSidebar() {
           </div>
         )}
       </SidebarHeader>
-      <Separator className="bg-zinc-100 dark:bg-zinc-800/50" />
+      <Separator className="bg-sidebar-border" />
       <SidebarContent>
         <NavMain items={menuItems} />
       </SidebarContent>
-      <SidebarFooter className="p-4 group-data-[collapsible=icon]:p-2 bg-zinc-50/50 dark:bg-zinc-900/50 border-t border-zinc-200 dark:border-zinc-800">
+      <SidebarFooter className="p-4 group-data-[collapsible=icon]:p-2 bg-muted/40 border-t border-sidebar-border">
         <NavUser />
       </SidebarFooter>
     </Sidebar>

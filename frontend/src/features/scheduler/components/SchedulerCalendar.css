@@ -1,12 +1,12 @@
 /* Overrides de estilo para react-big-calendar
-   Segue o tema do projeto usando variáveis CSS hsl(...) — sem @apply */
+   Segue o tema do projeto usando variáveis CSS hex (color-mix para opacidade) — sem @apply */
 
 /* ─── Container principal ─── */
 .rbc-calendar {
   border-radius: var(--radius);
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
-  color: hsl(var(--card-foreground));
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
   overflow: hidden;
 }
 
@@ -16,8 +16,8 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 
 .rbc-toolbar-label {
@@ -45,20 +45,20 @@
   font-size: 0.875rem;
   font-weight: 500;
   background: transparent;
-  color: hsl(var(--muted-foreground));
-  border: 1px solid hsl(var(--border));
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
   margin: 0;
   outline: none;
   transition: all 0.15s ease;
 }
 
 .rbc-btn-group button:hover {
-  background: hsl(var(--accent));
-  color: hsl(var(--accent-foreground));
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
 
 .rbc-btn-group button:focus-visible {
-  outline: 2px solid hsl(var(--ring));
+  outline: 2px solid var(--ring);
   outline-offset: -1px;
   z-index: 1;
 }
@@ -79,15 +79,15 @@
 }
 
 .rbc-btn-group button.rbc-active {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  border-color: hsl(var(--primary));
-  box-shadow: 0 1px 2px hsl(var(--primary) / 0.3);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .rbc-btn-group button.rbc-active:hover {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: var(--primary);
+  color: var(--primary-foreground);
   opacity: 0.9;
 }
 
@@ -103,24 +103,24 @@
   font-weight: 500;
   border-radius: var(--radius);
   background: transparent;
-  color: hsl(var(--muted-foreground));
-  border: 1px solid hsl(var(--border));
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
   transition: all 0.15s ease;
 }
 
 .rbc-toolbar button:hover {
-  background: hsl(var(--accent));
-  color: hsl(var(--accent-foreground));
-  border-color: hsl(var(--border));
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--border);
 }
 
 .rbc-toolbar button:focus-visible {
-  outline: 2px solid hsl(var(--ring));
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
 .rbc-toolbar button:active {
-  background: hsl(var(--muted));
+  background: var(--muted);
 }
 
 /* ─── Header ─── */
@@ -130,22 +130,22 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: hsl(var(--muted-foreground));
-  border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--muted) / 0.3);
+  color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
 }
 
 .rbc-header + .rbc-header {
-  border-left: 1px solid hsl(var(--border));
+  border-left: 1px solid var(--border);
 }
 
 /* ─── Month View ─── */
 .rbc-month-view {
-  border-color: hsl(var(--border));
+  border-color: var(--border);
 }
 
 .rbc-month-row {
-  border-top: 1px solid hsl(var(--border));
+  border-top: 1px solid var(--border);
 }
 
 .rbc-day-bg {
@@ -153,31 +153,31 @@
 }
 
 .rbc-day-bg:hover {
-  background: hsl(var(--accent) / 0.4);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .rbc-today {
-  background: hsl(var(--accent) / 0.5);
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .rbc-off-range-bg {
-  background: hsl(var(--muted) / 0.4);
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
 }
 
 .rbc-off-range {
-  color: hsl(var(--muted-foreground) / 0.6);
+  color: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
 }
 
 /* ─── Date cells ─── */
 .rbc-date-cell {
   padding: 0.25rem;
   font-size: 0.75rem;
-  color: hsl(var(--foreground));
+  color: var(--foreground);
 }
 
 .rbc-date-cell.rbc-now {
   font-weight: 700;
-  color: hsl(var(--primary));
+  color: var(--primary);
 }
 
 .rbc-date-cell > a {
@@ -191,12 +191,12 @@
 }
 
 .rbc-date-cell.rbc-now > a {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .rbc-date-cell > a:hover {
-  background: hsl(var(--accent));
+  background: var(--accent);
 }
 
 /* ─── Row segment ─── */
@@ -222,7 +222,7 @@
 }
 
 .rbc-event.rbc-selected {
-  outline: 2px solid hsl(var(--ring));
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -230,22 +230,22 @@
 .rbc-show-more {
   font-size: 0.75rem;
   font-weight: 500;
-  color: hsl(var(--primary));
+  color: var(--primary);
   transition: color 0.15s ease;
 }
 
 .rbc-show-more:hover {
-  color: hsl(var(--primary) / 0.8);
+  color: color-mix(in srgb, var(--primary) 80%, transparent);
   text-decoration: underline;
 }
 
 /* ─── Agenda View ─── */
 .rbc-agenda-view {
-  border-top: 1px solid hsl(var(--border));
+  border-top: 1px solid var(--border);
 }
 
 .rbc-agenda-view table {
-  border-color: hsl(var(--border));
+  border-color: var(--border);
 }
 
 .rbc-agenda-view table thead > tr > th {
@@ -255,21 +255,21 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   text-align: left;
-  color: hsl(var(--muted-foreground));
-  background: hsl(var(--muted) / 0.3);
-  border-bottom: 1px solid hsl(var(--border));
-  border-color: hsl(var(--border));
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
+  border-bottom: 1px solid var(--border);
+  border-color: var(--border);
 }
 
 .rbc-agenda-view table tbody > tr > td {
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  border-bottom: 1px solid hsl(var(--border));
-  border-color: hsl(var(--border));
+  border-bottom: 1px solid var(--border);
+  border-color: var(--border);
 }
 
 .rbc-agenda-view table tbody > tr:hover {
-  background: hsl(var(--accent) / 0.3);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .rbc-agenda-event-cell {
@@ -277,34 +277,34 @@
 }
 
 .rbc-agenda-time-cell {
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
 
 /* ─── Week / Day View ─── */
 .rbc-time-view {
-  border-color: hsl(var(--border));
+  border-color: var(--border);
 }
 
 .rbc-time-header {
-  border-bottom: 1px solid hsl(var(--border));
+  border-bottom: 1px solid var(--border);
 }
 
 .rbc-time-header-content {
-  border-left: 1px solid hsl(var(--border));
+  border-left: 1px solid var(--border);
 }
 
 .rbc-time-content {
-  border-top: 2px solid hsl(var(--border));
+  border-top: 2px solid var(--border);
 }
 
 .rbc-time-gutter.rbc-time-column {
   font-size: 0.75rem;
-  color: hsl(var(--muted-foreground));
+  color: var(--muted-foreground);
 }
 
 .rbc-timeslot-group {
-  border-bottom: 1px solid hsl(var(--border) / 0.5);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
   min-height: 40px;
 }
 
@@ -313,7 +313,7 @@
 }
 
 .rbc-current-time-indicator {
-  background: hsl(var(--destructive));
+  background: var(--destructive);
   height: 2px;
 }
 
@@ -327,20 +327,20 @@
 
 /* ─── Selectable slot ─── */
 .rbc-slot-selection {
-  background: hsl(var(--primary) / 0.15);
-  border: 1px solid hsl(var(--primary) / 0.3);
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
   border-radius: calc(var(--radius) - 2px);
 }
 
 .rbc-selected-cell {
-  background: hsl(var(--primary) / 0.1);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 /* ─── Day bg in week/day view ─── */
 .rbc-day-slot .rbc-time-slot {
-  border-top: 1px solid hsl(var(--border) / 0.3);
+  border-top: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
 }
 
 .rbc-row-bg {
-  border-left: 1px solid hsl(var(--border));
+  border-left: 1px solid var(--border);
 }

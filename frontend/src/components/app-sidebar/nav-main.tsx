@@ -35,17 +35,21 @@ export function NavMain({ items }: { items: NavItem[] }) {
                 "group-data-[collapsible=icon]:!size-10",
                 isActive
                   ? "bg-secondary text-primary font-medium before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:bg-primary before:rounded-r-full"
-                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100 font-medium",
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground font-medium",
               )}
             >
-              <Link to={item.path} className="flex items-center w-full">
+              <Link
+                to={item.path}
+                aria-current={isActive ? "page" : undefined}
+                className="flex items-center w-full"
+              >
                 <item.icon
                   aria-hidden="true"
                   className={cn(
                     "size-5 shrink-0",
                     isActive
                       ? "text-primary"
-                      : "text-zinc-400 dark:text-zinc-500",
+                      : "text-muted-foreground",
                   )}
                 />
                 <span className="truncate">{item.title}</span>

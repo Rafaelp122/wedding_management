@@ -54,11 +54,11 @@ export function SectionCard({
             <div className="flex items-center gap-2 min-w-0">
               {Icon ? (
                 <Icon
-                  className="size-4.5 text-primary shrink-0"
+                  className="size-4 text-primary shrink-0"
                   aria-hidden="true"
                 />
               ) : null}
-              <h3 className="text-base font-semibold tracking-tight text-foreground font-heading truncate">
+              <h3 className="text-base font-semibold tracking-tight text-foreground font-display truncate">
                 {title}
               </h3>
               {count !== undefined ? (

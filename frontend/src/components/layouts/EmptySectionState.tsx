@@ -29,7 +29,7 @@ export function EmptySectionState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center text-center rounded-lg border border-dashed border-border bg-muted/20",
+        "flex flex-col items-center justify-center text-center rounded-lg border border-dashed border-border bg-muted/50",
         isCompact ? "px-4 py-6 gap-2" : "px-6 py-10 gap-3",
         className,
       )}
@@ -37,7 +37,7 @@ export function EmptySectionState({
       {Icon ? (
         <span
           className={cn(
-            "inline-flex items-center justify-center rounded-full bg-secondary text-primary",
+            "inline-flex items-center justify-center rounded-full bg-muted text-muted-foreground",
             isCompact ? "size-9" : "size-11",
           )}
         >
