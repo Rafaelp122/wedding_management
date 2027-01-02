@@ -11,9 +11,9 @@ describe("ForgotPasswordPage", () => {
     render(<ForgotPasswordPage />);
 
     expect(document.title).toContain("Recuperar Senha");
-    expect(screen.getByText("Recuperar Senha")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Recuperar senha" })).toBeInTheDocument();
     expect(
-      screen.getByText("Esqueceu sua senha? Não se preocupe. Digite seu e-mail abaixo.")
+      screen.getByText("Informe seu e-mail para receber o link de redefinição."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /enviar link de recuperação/i })).toBeInTheDocument();
   });
@@ -25,14 +25,14 @@ describe("ForgotPasswordPage", () => {
 
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "helena@simaceito.com"
     );
 
     await user.click(screen.getByRole("button", { name: /enviar link de recuperação/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("E-mail enviado!")).toBeInTheDocument();
+      expect(screen.getByText("E-mail enviado")).toBeInTheDocument();
       expect(screen.getByText(/Se o e-mail estiver cadastrado/i)).toBeInTheDocument();
     });
   });
@@ -53,7 +53,7 @@ describe("ForgotPasswordPage", () => {
 
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "helena@simaceito.com"
     );
 

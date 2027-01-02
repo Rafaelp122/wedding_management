@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2, Mail, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2, Mail } from "lucide-react";
 import { useAuthResendVerification } from "@/api/generated/v1/endpoints/auth/auth";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { AuthLayout } from "../components/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { ErrorType } from "@/api/api-client";
 import { getApiErrorInfo } from "@/api/error-utils";
 
@@ -29,60 +30,56 @@ export function VerifyEmailPendingPage() {
         onError: (error) => {
           const { message } = getApiErrorInfo(error, "Erro ao reenviar e-mail.");
           toast.error(message);
-        }
-      }
+        },
+      },
     );
   };
 
   return (
-    <AuthLayout
-      heroQuote="O verdadeiro luxo reside na ausência absoluta de falhas logísticas e orçamentais nos bastidores."
-      heroBadgeLabel="// Fine Art Operational Excellence"
-      heroBoxTitle="Júlia & Marcos"
-      heroBoxSubtitle="🗓️ 20 Set 2026 • Fazenda Vila Rica, SP"
-      heroBoxBadge="58% Utilizado"
-      heroBoxLeftLabel="Orçamento Máximo"
-      heroBoxLeftValue="R$ 145.000,00"
-      heroBoxRightLabel="Caixa Consolidado"
-      heroBoxRightValue="R$ 84.500,00"
-    >
-      <div className="max-w-md w-full mx-auto flex flex-col items-center justify-center space-y-6 text-center">
-        <div className="bg-aura-100 dark:bg-aura-900/30 p-4 rounded-full">
-          <Mail className="w-10 h-10 text-aura-600 dark:text-aura-400" />
+    <AuthLayout>
+      <div className="flex flex-col items-center justify-center space-y-5 text-center">
+        <div className="bg-secondary p-4 rounded-full">
+          <Mail className="size-8 text-primary" aria-hidden="true" />
         </div>
 
-        <div className="space-y-2">
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-zinc-950 dark:text-white tracking-tight leading-tight">
+        <div className="space-y-1.5">
+          <h1 className="font-display font-bold text-2xl text-foreground tracking-tight">
             Verifique seu e-mail
           </h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Enviamos um e-mail de confirmação para <span className="font-semibold text-zinc-900 dark:text-zinc-100">{email || "seu endereço de e-mail"}</span>. Clique no link enviado para ativar sua conta.
+          <p className="text-sm text-muted-foreground">
+            Enviamos um link de confirmação para{" "}
+            <span className="font-medium text-foreground">
+              {email || "seu endereço de e-mail"}
+            </span>
+            . Abra o e-mail para ativar sua conta.
           </p>
         </div>
 
-        <div className="w-full space-y-4 pt-4">
+        <div className="w-full space-y-3 pt-1">
           <div className="space-y-2 text-left">
-            <label htmlFor="verification-email" className="text-sm font-medium">
-              E-mail
-            </label>
+            <Label htmlFor="verification-email">E-mail</Label>
             <Input
               id="verification-email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="seu@email.com"
+              placeholder="voce@assessoria.com"
               autoComplete="email"
             />
           </div>
           <Button
+            type="button"
             onClick={handleResend}
             disabled={!email.trim() || isPending}
             variant="outline"
-            className="w-full border-zinc-200 dark:border-zinc-800"
+            className="w-full"
           >
             {isPending ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loader2
+                  className="mr-2 size-4 animate-spin"
+                  aria-hidden="true"
+                />
                 Reenviando...
               </>
             ) : (
@@ -92,7 +89,7 @@ export function VerifyEmailPendingPage() {
 
           <Button variant="ghost" className="w-full" asChild>
             <Link to="/login">
-              <ArrowLeft className="w-4 h-4 mr-2" />
+              <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
               Voltar para o login
             </Link>
           </Button>

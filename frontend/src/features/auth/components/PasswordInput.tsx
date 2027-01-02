@@ -6,11 +6,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 interface PasswordInputProps extends React.ComponentPropsWithoutRef<"input"> {}
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
-  function PasswordInput({ id, placeholder, className = "", ...props }, ref) {
+  function PasswordInput({ id, placeholder, className, ...props }, ref) {
     const [visible, setVisible] = useState(false);
 
     return (
@@ -19,7 +20,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           id={id}
           ref={ref}
           type={visible ? "text" : "password"}
-          className={`pr-10 text-xs border-zinc-200 dark:border-zinc-850 bg-zinc-50 dark:bg-zinc-900 rounded-xl placeholder-zinc-400 focus-visible:ring-aura-500/30 focus-visible:border-aura-500 font-medium ${className}`}
+          className={cn("pr-10", className)}
           placeholder={placeholder}
           {...props}
         />
@@ -28,13 +29,13 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             <button
               type="button"
               onClick={() => setVisible(!visible)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 h-7 w-7 flex items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors focus-visible:ring-2 focus-visible:ring-aura-500 outline-none rounded-sm"
+              className="absolute right-2 top-1/2 -translate-y-1/2 size-7 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
             >
               {visible ? (
-                <EyeOff className="w-4 h-4" />
+                <EyeOff className="size-4" aria-hidden="true" />
               ) : (
-                <Eye className="w-4 h-4" />
+                <Eye className="size-4" aria-hidden="true" />
               )}
             </button>
           </TooltipTrigger>

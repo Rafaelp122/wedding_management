@@ -7,15 +7,15 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
-      heroQuote="O verdadeiro luxo reside na ausência absoluta de falhas logísticas e orçamentais nos bastidores."
-      heroBadgeLabel="// Fine Art Operational Excellence"
-      heroBoxTitle="Júlia & Marcos"
-      heroBoxSubtitle="🗓️ 20 Set 2026 • Fazenda Vila Rica, SP"
-      heroBoxBadge="58% Utilizado"
-      heroBoxLeftLabel="Orçamento Máximo"
-      heroBoxLeftValue="R$ 145.000,00"
-      heroBoxRightLabel="Caixa Consolidado"
-      heroBoxRightValue="R$ 84.500,00"
+      heroQuote="Planejamento, contratos e financeiro em um só lugar."
+      heroBadgeLabel="Sim, Aceito!"
+      heroBoxTitle="Visão clara de cada evento"
+      heroBoxSubtitle="Prazos, fornecedores e pagamentos organizados"
+      heroBoxBadge="Painel"
+      heroBoxLeftLabel="Fluxo operacional"
+      heroBoxLeftValue="Checklist e cronograma"
+      heroBoxRightLabel="Controle financeiro"
+      heroBoxRightValue="Orçamento e parcelas"
     >
       <LoginForm />
     </AuthLayout>
