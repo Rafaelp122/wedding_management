@@ -15,8 +15,24 @@ const mockOverview = {
   tasks_total: 20,
   contracts_signed: 4,
   contracts_total: 8,
-  urgent_tasks: [],
-  upcoming_installments: [],
+  urgent_tasks: [
+    {
+      uuid: "task-1",
+      title: "Confirmar buffet",
+      due_date: "2027-01-10",
+    },
+  ],
+  upcoming_installments: [
+    {
+      uuid: "inst-1",
+      expense_uuid: "exp-1",
+      expense_name: "Buffet Jardim",
+      installment_number: 1,
+      amount: "1500.00",
+      due_date: "2027-01-15",
+      status: "PENDING",
+    },
+  ],
   categories_summary: [],
 };
 
@@ -71,25 +87,24 @@ describe("WeddingDetailTabs", () => {
     expect(screen.queryByRole("tab", { name: /checklist/i })).not.toBeInTheDocument();
   });
 
-  it("navigates to planning tab when clicking 'Ver planejamento' in overview", async () => {
+  it("navigates to planning tab when clicking an urgent task in overview", async () => {
     render(<WeddingDetailTabs wedding={mockWedding} overview={mockOverview} />);
     const user = userEvent.setup();
 
-    const navBtn = screen.getByRole("button", { name: /ver planejamento/i });
-    await user.click(navBtn);
+    const taskBtn = screen.getByRole("button", { name: /confirmar buffet/i });
+    await user.click(taskBtn);
 
     const planningTab = screen.getByRole("tab", { name: /planejamento/i });
     expect(planningTab).toHaveAttribute("data-state", "active");
     expect(await screen.findByTestId("mock-planning-tab")).toBeInTheDocument();
   });
 
-  it("navigates to finances tab when clicking 'Ver finanças' in overview", async () => {
+  it("navigates to finances tab when clicking an upcoming installment in overview", async () => {
     render(<WeddingDetailTabs wedding={mockWedding} overview={mockOverview} />);
     const user = userEvent.setup();
 
-    // Click navigation button inside overview card
-    const navBtn = screen.getByRole("button", { name: /ver finanças/i });
-    await user.click(navBtn);
+    const instBtn = screen.getByRole("button", { name: /buffet jardim/i });
+    await user.click(instBtn);
 
     // Verify "Finanças" tab trigger is now active
     const financesTab = screen.getByRole("tab", { name: /finanças/i });

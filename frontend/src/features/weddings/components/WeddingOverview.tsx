@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import {
   AlertCircle,
-  ArrowRight,
   CalendarHeart,
   Clock,
   FileText,
@@ -25,8 +24,7 @@ import {
   TabSummaryBar,
   type TabSummaryItem,
 } from "@/components/layouts";
-import { Button } from "@/components/ui/button";
-import { formatCurrencyBRCompact } from "@/lib/formatters";
+import { formatCurrencyBRCompact, parseDecimal } from "@/lib/formatters";
 import { AddParticipantDialog } from "./AddParticipantDialog";
 import { PlannerContractDialog } from "./PlannerContractDialog";
 import { PlannerContractSection } from "./PlannerContractSection";
@@ -44,8 +42,6 @@ interface WeddingOverviewProps {
   overview?: WeddingDashboardOut | null;
   onNavigateToPlanning?: (taskUuid?: string) => void;
   onNavigateToFinances?: (expenseUuid?: string) => void;
-  onNavigateToContracts?: () => void;
-  onNavigateToLogistics?: () => void;
   onEditContract?: () => void;
 }
 
@@ -59,8 +55,6 @@ export function WeddingOverview({
   overview,
   onNavigateToPlanning,
   onNavigateToFinances,
-  onNavigateToContracts,
-  onNavigateToLogistics,
   onEditContract,
 }: WeddingOverviewProps) {
   const [contractDialogOpen, setContractDialogOpen] = useState(false);
@@ -107,6 +101,14 @@ export function WeddingOverview({
   const upcomingEvents = (overview?.upcoming_events ?? []).slice(0, 3);
   const upcomingInstallments = (overview?.upcoming_installments ?? []).slice(0, 5);
   const hasPlanningItems = urgentTasks.length > 0 || upcomingEvents.length > 0;
+
+  const upcomingTotal = upcomingInstallments.reduce(
+    (sum, inst) => sum + parseDecimal(inst.amount),
+    0,
+  );
+  const hasOverdueUpcoming = upcomingInstallments.some(
+    (inst) => inst.status === "OVERDUE",
+  );
 
   const totalAllocated = Number(overview?.total_allocated ?? 0);
   const totalSpent = Number(overview?.total_spent ?? 0);
@@ -192,23 +194,7 @@ export function WeddingOverview({
   return (
     <div className="space-y-6 pb-10">
       {/* Faixa Executiva das Frentes */}
-      <TabSummaryBar
-        items={summaryItems}
-        actions={
-          onNavigateToLogistics ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={onNavigateToLogistics}
-            >
-              Ver logística
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Button>
-          ) : undefined
-        }
-      />
+      <TabSummaryBar items={summaryItems} />
 
       {/* O que exige ação agora */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -217,17 +203,6 @@ export function WeddingOverview({
           title="Atenção no Planejamento"
           count={urgentTasks.length + upcomingEvents.length}
           description="Tarefas urgentes e próximos eventos operacionais."
-          headerAction={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1"
-              onClick={() => onNavigateToPlanning?.()}
-            >
-              Ver planejamento <ArrowRight className="size-4" aria-hidden="true" />
-            </Button>
-          }
         >
           {hasPlanningItems ? (
             <div className="space-y-4">
@@ -279,15 +254,16 @@ export function WeddingOverview({
           count={upcomingInstallments.length}
           description="Parcelas atrasadas ou a vencer nos próximos 30 dias."
           headerAction={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1"
-              onClick={() => onNavigateToFinances?.()}
-            >
-              Ver finanças <ArrowRight className="size-4" aria-hidden="true" />
-            </Button>
+            upcomingInstallments.length > 0 ? (
+              <span
+                className={`font-mono text-sm font-bold tabular-nums ${
+                  hasOverdueUpcoming ? "text-destructive" : "text-foreground"
+                }`}
+                aria-label="Total dos próximos vencimentos"
+              >
+                {formatCurrencyBRCompact(upcomingTotal)}
+              </span>
+            ) : undefined
           }
         >
           <UpcomingInstallmentsList
@@ -311,7 +287,6 @@ export function WeddingOverview({
         <PlannerContractSection
           contract={wedding.planner_contract}
           onEditContract={handleEditContract}
-          onViewContracts={onNavigateToContracts}
         />
       </div>
 

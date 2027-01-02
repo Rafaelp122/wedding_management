@@ -194,43 +194,24 @@ describe("WeddingOverview", () => {
     expect(screen.getByText(/Parcela #1/)).toBeInTheDocument();
     expect(screen.getByText("Atrasado")).toBeInTheDocument();
     expect(screen.getByText("Pendente")).toBeInTheDocument();
+    expect(screen.getByLabelText("Total dos próximos vencimentos")).toHaveTextContent("3.500");
+    expect(screen.getByLabelText("Total dos próximos vencimentos")).toHaveClass("text-destructive");
 
     await userEvent.click(screen.getByRole("button", { name: /buffet jardim/i }));
     expect(onNavigateToFinances).toHaveBeenCalledWith("exp-1");
   });
 
-  it("renders navigation shortcuts to planning, finances, contracts and logistics", async () => {
-    const onNavigateToPlanning = vi.fn();
-    const onNavigateToFinances = vi.fn();
-    const onNavigateToContracts = vi.fn();
-    const onNavigateToLogistics = vi.fn();
+  it("omits redundant tab navigation buttons inside overview cards", () => {
+    render(<WeddingOverview wedding={mockWedding} overview={emptyOverview} />);
 
-    render(
-      <WeddingOverview
-        wedding={mockWedding}
-        overview={null}
-        onNavigateToPlanning={onNavigateToPlanning}
-        onNavigateToFinances={onNavigateToFinances}
-        onNavigateToContracts={onNavigateToContracts}
-        onNavigateToLogistics={onNavigateToLogistics}
-      />,
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: /ver planejamento/i }));
-    expect(onNavigateToPlanning).toHaveBeenCalledTimes(1);
-
-    await userEvent.click(screen.getByRole("button", { name: /ver finanças/i }));
-    expect(onNavigateToFinances).toHaveBeenCalledTimes(1);
-
-    await userEvent.click(screen.getByRole("button", { name: /ver logística/i }));
-    expect(onNavigateToLogistics).toHaveBeenCalledTimes(1);
-
-    expect(onNavigateToContracts).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /ver planejamento/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ver finanças/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ver contratos/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ver logística/i })).not.toBeInTheDocument();
   });
 
-  it("renders PlannerContractSection with contract data and responds to edit and view contracts clicks", async () => {
+  it("renders PlannerContractSection with contract data and responds to edit clicks", async () => {
     const onEditContract = vi.fn();
-    const onNavigateToContracts = vi.fn();
     const weddingWithContract = createMockWedding({
       ...mockWedding,
       planner_contract: {
@@ -250,7 +231,6 @@ describe("WeddingOverview", () => {
         wedding={weddingWithContract}
         overview={null}
         onEditContract={onEditContract}
-        onNavigateToContracts={onNavigateToContracts}
       />,
     );
 
@@ -260,9 +240,7 @@ describe("WeddingOverview", () => {
 
     await userEvent.click(screen.getByTitle("Editar contrato de assessoria"));
     expect(onEditContract).toHaveBeenCalledTimes(1);
-
-    await userEvent.click(screen.getByRole("button", { name: /ver contratos/i }));
-    expect(onNavigateToContracts).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /ver contratos/i })).not.toBeInTheDocument();
   });
 
   it("opens internal PlannerContractDialog when onEditContract is not provided", async () => {
