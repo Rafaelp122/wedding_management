@@ -219,17 +219,3 @@
     background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
   }
 }
-
-/* Mantidos temporariamente até PR B (WeddingsTable) */
-.table-row-hover {
-  transition: background-color 150ms ease-in-out;
-}
-.table-row-hover:hover {
-  background-color: var(--muted);
-}
-.dark .table-row-hover:hover {
-  background-color: color-mix(in srgb, var(--primary) 10%, transparent);
-}
-.btn-transition {
-  transition: background-color 150ms ease-in-out, color 150ms ease-in-out, border-color 150ms ease-in-out;
-}

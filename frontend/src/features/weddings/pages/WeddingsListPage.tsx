@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { FileText, Heart, Plus } from "lucide-react";
+
 import { useWeddingsPage } from "../hooks/useWeddingsPage";
 import { WeddingsTable } from "../components/WeddingsTable";
-import { WeddingFilters } from "../components/WeddingFilters";
 import { CreateWeddingDialog } from "../components/CreateWeddingDialog";
 import { CreateProposalDialog } from "../components/CreateProposalDialog";
 import { EditWeddingDialog } from "../components/EditWeddingDialog";
 import { DeleteWeddingDialog } from "../components/DeleteWeddingDialog";
-import { EmptyWeddingsState } from "../components/EmptyWeddingsState";
+import type { WeddingStatusFilter } from "../utils/wedding-status";
 import {
   ListPageErrorState,
   ListPageLoadingState,
@@ -17,14 +19,23 @@ import { getApiErrorInfo } from "@/api/error-utils";
 import { getDashboardSummaryQueryKey } from "@/api/generated/v1/endpoints/dashboard/dashboard";
 import { getSchedulerEventsListQueryKey } from "@/api/generated/v1/endpoints/scheduler/scheduler";
 import { getWeddingsListQueryKey } from "@/api/generated/v1/endpoints/weddings/weddings";
-import { useQueryClient } from "@tanstack/react-query";
 import type { WeddingOut } from "@/api/generated/v1/models/weddingOut";
-import { PageContainer } from "@/components/layouts/PageContainer";
-import { PageHeader } from "@/components/layouts/PageHeader";
-import { PageCardContainer } from "@/components/layouts/PageCardContainer";
-
+import { WeddingStatusEnum } from "@/api/generated/v1/models/weddingStatusEnum";
+import {
+  EmptySectionState,
+  PageCardContainer,
+  PageContainer,
+  PageFilterBar,
+  PageHeader,
+} from "@/components/layouts";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Plus, FileText } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function WeddingsListPage() {
   const {
@@ -51,87 +62,136 @@ export default function WeddingsListPage() {
     null,
   );
 
-  if (error) {
-    const { message } = getApiErrorInfo(
-      error,
-      "Não foi possível carregar a lista de casamentos.",
-    );
-
-    return <ListPageErrorState message={message} onRetry={refetch} />;
-  }
+  const hasFilters = Boolean(search.trim()) || statusFilter !== "all";
+  const errorMessage = error
+    ? getApiErrorInfo(error, "Não foi possível carregar a lista de casamentos.")
+        .message
+    : null;
 
   return (
     <PageContainer>
       <PageHeader
         title="Casamentos"
-        description="Gerencie e acompanhe todos os eventos ativos."
+        description="Gerencie e acompanhe os eventos da assessoria."
         actions={
           <div className="flex items-center gap-2">
             <Button
+              type="button"
               variant="outline"
               onClick={() => setProposalDialogOpen(true)}
               className="gap-2"
             >
-              <FileText className="size-4" />
+              <FileText className="size-4" aria-hidden="true" />
               Nova Proposta
             </Button>
-            <Button onClick={() => setCreateDialogOpen(true)}>
-              <Plus className="mr-2 size-4" />
+            <Button type="button" onClick={() => setCreateDialogOpen(true)}>
+              <Plus className="mr-2 size-4" aria-hidden="true" />
               Novo Casamento
             </Button>
           </div>
         }
       />
 
-      <WeddingFilters
+      <PageFilterBar
         search={search}
         onSearchChange={setSearch}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-      />
+        searchPlaceholder="Buscar por noivos ou local..."
+      >
+        <Select
+          value={statusFilter}
+          onValueChange={(value) =>
+            setStatusFilter(value as WeddingStatusFilter)
+          }
+        >
+          <SelectTrigger
+            aria-label="Filtrar por status"
+            className="w-full sm:w-48"
+          >
+            <SelectValue placeholder="Todos os Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os Status</SelectItem>
+            <SelectItem value={WeddingStatusEnum.PROPOSAL}>Proposta</SelectItem>
+            <SelectItem value={WeddingStatusEnum.PLANNING}>
+              Planejamento
+            </SelectItem>
+            <SelectItem value={WeddingStatusEnum.IN_PROGRESS}>
+              Em Andamento
+            </SelectItem>
+            <SelectItem value={WeddingStatusEnum.COMPLETED}>
+              Concluído
+            </SelectItem>
+            <SelectItem value={WeddingStatusEnum.CANCELED}>
+              Cancelado
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </PageFilterBar>
 
-      <PageCardContainer>
-        {isLoading ? (
-          <ListPageLoadingState />
-        ) : filteredWeddings.length === 0 && totalCount === 0 ? (
-          <EmptyWeddingsState
-            onCreateClick={() => setCreateDialogOpen(true)}
-          />
-        ) : filteredWeddings.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">
-              Nenhum casamento encontrado
-            </h3>
-            <p className="text-sm text-muted-foreground mt-2">
-              Tente ajustar os filtros de busca
-            </p>
-          </div>
-        ) : (
-          <>
-            <WeddingsTable
-              weddings={filteredWeddings}
-              pageSize={pagination.pageSize}
-              onWeddingClick={(wedding) => navigate(`/weddings/${wedding.uuid}`)}
-              onEditClick={(wedding) => setEditingWedding(wedding)}
-              onDeleteClick={(wedding) => setDeletingWedding(wedding)}
-            />
-            <DataPagination
-              from={pagination.info.from}
-              to={pagination.info.to}
-              totalCount={totalCount}
-              totalPages={pagination.info.totalPages}
-              currentPage={pagination.info.page}
-              hasPrevious={pagination.info.hasPrevious}
-              hasNext={pagination.info.hasNext}
-              isFetching={isFetching}
-              onPrevious={pagination.previousPage}
-              onNext={pagination.nextPage}
-              onGoToPage={pagination.goToPage}
-            />
-          </>
-        )}
-      </PageCardContainer>
+      {errorMessage ? (
+        <ListPageErrorState message={errorMessage} onRetry={refetch} />
+      ) : (
+        <PageCardContainer>
+          {isLoading ? (
+            <div className="p-6">
+              <ListPageLoadingState withHeader={false} />
+            </div>
+          ) : filteredWeddings.length === 0 ? (
+            <div className="p-6">
+              <EmptySectionState
+                icon={Heart}
+                title={
+                  hasFilters
+                    ? "Nenhum casamento encontrado"
+                    : "Nenhum casamento cadastrado"
+                }
+                description={
+                  hasFilters
+                    ? "Tente ajustar os filtros de busca ou status."
+                    : "Cadastre o primeiro casal para acompanhar checklist, cronograma, contratos e financeiro."
+                }
+                action={
+                  !hasFilters ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setCreateDialogOpen(true)}
+                      className="gap-1.5"
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                      Novo Casamento
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : (
+            <>
+              <WeddingsTable
+                weddings={filteredWeddings}
+                onWeddingClick={(wedding) =>
+                  navigate(`/weddings/${wedding.uuid}`)
+                }
+                onEditClick={(wedding) => setEditingWedding(wedding)}
+                onDeleteClick={(wedding) => setDeletingWedding(wedding)}
+              />
+              <DataPagination
+                from={pagination.info.from}
+                to={pagination.info.to}
+                totalCount={totalCount}
+                totalPages={pagination.info.totalPages}
+                currentPage={pagination.info.page}
+                hasPrevious={pagination.info.hasPrevious}
+                hasNext={pagination.info.hasNext}
+                isFetching={isFetching}
+                onPrevious={pagination.previousPage}
+                onNext={pagination.nextPage}
+                onGoToPage={pagination.goToPage}
+              />
+            </>
+          )}
+        </PageCardContainer>
+      )}
 
       <CreateWeddingDialog
         open={createDialogOpen}

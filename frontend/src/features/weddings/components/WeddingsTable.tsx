@@ -2,12 +2,11 @@ import { memo } from "react";
 import {
   getWeddingStatusBadgeStyle,
   getWeddingStatusLabel,
-  getWeddingInitials,
-  getWeddingAvatarStyle,
 } from "@/features/weddings/utils/wedding-status";
 import type { WeddingOut } from "@/api/generated/v1/models/weddingOut";
 import { WeddingStatusEnum } from "@/api/generated/v1/models/weddingStatusEnum";
 
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -18,19 +17,20 @@ import {
 } from "@/components/ui/table";
 import { formatDateBR, formatCurrencyBRCompact } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import { Calendar, Pencil, Trash2, Eye, Check, AlertTriangle } from "lucide-react";
+import { Calendar, Pencil, Trash2, Check, AlertTriangle } from "lucide-react";
 
 interface WeddingsTableProps {
   weddings: WeddingOut[];
-  pageSize: number;
   onWeddingClick: (wedding: WeddingOut) => void;
   onEditClick: (wedding: WeddingOut) => void;
   onDeleteClick: (wedding: WeddingOut) => void;
 }
 
+/**
+ * Tabela de apresentação (Dumb) para a listagem de casamentos (ADR-024).
+ */
 export const WeddingsTable = memo(function WeddingsTable({
   weddings,
-  pageSize,
   onWeddingClick,
   onEditClick,
   onDeleteClick,
@@ -39,84 +39,75 @@ export const WeddingsTable = memo(function WeddingsTable({
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow className="border-b bg-muted/30 hover:bg-muted/30 dark:bg-zinc-900/50">
-            <TableHead className="py-4 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto">
+          <TableRow className="border-b bg-muted/40 hover:bg-muted/40">
+            <TableHead className="py-3.5 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto">
               Noivos
             </TableHead>
-            <TableHead className="py-4 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto">
+            <TableHead className="py-3.5 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto">
               Data do Evento
             </TableHead>
-            <TableHead className="py-4 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto">
+            <TableHead className="py-3.5 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto">
               Status
             </TableHead>
-            <TableHead className="py-4 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto">
+            <TableHead className="py-3.5 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto text-right">
               Convidados
             </TableHead>
-            <TableHead className="py-4 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto text-right">
+            <TableHead className="py-3.5 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto text-right">
               Orçamento
             </TableHead>
-            <TableHead className="py-4 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto text-right">
+            <TableHead className="py-3.5 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto text-right">
               Pendências
             </TableHead>
-            <TableHead className="py-4 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto text-right">
+            <TableHead className="py-3.5 px-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider h-auto text-right">
               Ações
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {weddings.map((wedding) => {
-            const initials = getWeddingInitials(
-              wedding.groom_name,
-              wedding.bride_name,
-            );
             const badgeStyle = getWeddingStatusBadgeStyle(wedding.status);
-            const avatarStyle = getWeddingAvatarStyle(wedding.status);
             const isCompleted = wedding.status === WeddingStatusEnum.COMPLETED;
+            const pending =
+              (wedding.overdue_installments ?? 0) +
+              (wedding.incomplete_tasks ?? 0);
 
             return (
               <TableRow
                 key={wedding.uuid}
-                className="table-row-hover group cursor-pointer"
+                tabIndex={0}
+                className="cursor-pointer transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 onClick={() => onWeddingClick(wedding)}
+                onKeyDown={(e) => {
+                  if (
+                    e.target === e.currentTarget &&
+                    (e.key === "Enter" || e.key === " ")
+                  ) {
+                    e.preventDefault();
+                    onWeddingClick(wedding);
+                  }
+                }}
               >
-                <TableCell className="py-4 px-6">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={cn(
-                        "flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center border",
-                        avatarStyle.bg,
-                        avatarStyle.border,
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "text-sm font-semibold font-display",
-                          avatarStyle.text,
-                        )}
-                      >
-                        {initials}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">
-                        {wedding.groom_name} & {wedding.bride_name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {wedding.location}
-                      </p>
-                    </div>
+                <TableCell className="py-3.5 px-6">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground truncate">
+                      {wedding.groom_name} &amp; {wedding.bride_name}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {wedding.location}
+                    </p>
                   </div>
                 </TableCell>
-                <TableCell className="py-4 px-6">
+                <TableCell className="py-3.5 px-6 whitespace-nowrap">
                   <div
                     className={cn(
                       "flex items-center text-sm",
-                      isCompleted
-                        ? "text-muted-foreground line-through"
-                        : "text-foreground",
+                      isCompleted ? "text-muted-foreground" : "text-foreground",
                     )}
                   >
-                    <Calendar className="w-4 h-4 mr-2 text-muted-foreground" />
+                    <Calendar
+                      className="size-4 mr-2 text-muted-foreground shrink-0"
+                      aria-hidden="true"
+                    />
                     {formatDateBR(wedding.date, {
                       day: "2-digit",
                       month: "short",
@@ -124,7 +115,7 @@ export const WeddingsTable = memo(function WeddingsTable({
                     })}
                   </div>
                 </TableCell>
-                <TableCell className="py-4 px-6">
+                <TableCell className="py-3.5 px-6 whitespace-nowrap">
                   <span
                     className={cn(
                       "inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium border",
@@ -132,98 +123,80 @@ export const WeddingsTable = memo(function WeddingsTable({
                     )}
                   >
                     {badgeStyle.icon === "check" ? (
-                      <Check className="w-3 h-3 mr-1" />
+                      <Check className="size-3 mr-1" aria-hidden="true" />
                     ) : (
                       <span
                         className={cn(
-                          "w-1.5 h-1.5 rounded-full mr-1.5",
+                          "size-1.5 rounded-full mr-1.5",
                           badgeStyle.dotClassName,
                         )}
+                        aria-hidden="true"
                       />
                     )}
                     {getWeddingStatusLabel(wedding.status)}
                   </span>
                 </TableCell>
-                <TableCell className="py-4 px-6">
+                <TableCell className="py-3.5 px-6 text-right font-mono tabular-nums text-sm">
                   {wedding.expected_guests ?? (
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="py-4 px-6 text-right">
+                <TableCell className="py-3.5 px-6 text-right whitespace-nowrap">
                   {wedding.total_budget != null ? (
-                    <span className="font-mono text-sm font-medium text-foreground">
+                    <span className="font-mono tabular-nums text-sm font-medium text-foreground">
                       {formatCurrencyBRCompact(wedding.total_budget)}
                     </span>
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
-                <TableCell className="py-4 px-6 text-right">
-                  {(() => {
-                    const pending =
-                      (wedding.overdue_installments ?? 0) +
-                      (wedding.incomplete_tasks ?? 0);
-                    if (pending === 0) {
-                      return (
-                        <span className="text-sm text-muted-foreground">
-                          —
-                        </span>
-                      );
-                    }
-                    return (
-                      <span className="inline-flex items-center gap-1 text-sm font-medium text-amber-600 dark:text-amber-400">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        {pending}
-                      </span>
-                    );
-                  })()}
+                <TableCell className="py-3.5 px-6 text-right whitespace-nowrap">
+                  {pending === 0 ? (
+                    <span className="text-sm text-muted-foreground">—</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-sm font-medium font-mono tabular-nums text-warning-subtle-foreground">
+                      <AlertTriangle className="size-3.5" aria-hidden="true" />
+                      {pending}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell
-                  className="py-4 px-6 text-right"
+                  className="py-3.5 px-6 text-right whitespace-nowrap"
                   onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-end gap-2">
-                    {isCompleted ? (
-                      <button
-                        className="p-1.5 text-muted-foreground hover:text-primary rounded-md hover:bg-accent btn-transition"
-                        title="Ver Detalhes"
-                        onClick={() => onWeddingClick(wedding)}
+                  {isCompleted ? (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  ) : (
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-muted-foreground hover:text-foreground"
+                        title="Editar"
+                        aria-label={`Editar ${wedding.groom_name} & ${wedding.bride_name}`}
+                        onClick={() => onEditClick(wedding)}
                       >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          className="p-1.5 text-muted-foreground hover:text-primary rounded-md hover:bg-accent btn-transition"
-                          title="Editar"
-                          onClick={() => onEditClick(wedding)}
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          className="p-1.5 text-muted-foreground hover:text-destructive rounded-md hover:bg-destructive/10 btn-transition"
-                          title="Excluir"
-                          onClick={() => onDeleteClick(wedding)}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </>
-                    )}
-                  </div>
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        title="Excluir"
+                        aria-label={`Excluir ${wedding.groom_name} & ${wedding.bride_name}`}
+                        onClick={() => onDeleteClick(wedding)}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
                 </TableCell>
               </TableRow>
             );
           })}
-          {weddings.length < pageSize &&
-            Array.from({ length: pageSize - weddings.length }).map(
-              (_, i) => (
-                <TableRow key={`empty-${i}`} aria-hidden>
-                  <TableCell className="py-4 px-6" colSpan={7}>
-                    &nbsp;
-                  </TableCell>
-                </TableRow>
-              ),
-            )}
         </TableBody>
       </Table>
     </div>

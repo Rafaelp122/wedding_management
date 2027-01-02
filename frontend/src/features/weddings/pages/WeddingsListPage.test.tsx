@@ -135,7 +135,7 @@ describe("WeddingsListPage", () => {
     render(<WeddingsListPage />);
 
     expect(
-      await screen.findByText(/Cada grande assessoria de casamentos/i),
+      await screen.findByText("Nenhum casamento cadastrado"),
     ).toBeInTheDocument();
   });
 
@@ -147,11 +147,10 @@ describe("WeddingsListPage", () => {
     );
     render(<WeddingsListPage />);
 
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: /cadastrar primeiro casamento/i,
-      }),
-    );
+    const buttons = await screen.findAllByRole("button", {
+      name: /novo casamento/i,
+    });
+    await userEvent.click(buttons[buttons.length - 1]);
 
     expect(
       screen.getByRole("heading", { name: "Novo Casamento" }),
@@ -187,20 +186,28 @@ describe("WeddingsListPage", () => {
     });
   });
 
-  it("shows no weddings found warning when search result is empty but totalCount > 0", async () => {
+  it("shows no weddings found warning when filtered search returns empty", async () => {
     server.use(
-      http.get("*/api/v1/weddings/", () => {
-        return HttpResponse.json({ items: [], count: 3 }, { status: 200 });
+      http.get("*/api/v1/weddings/", ({ request }) => {
+        const search = new URL(request.url).searchParams.get("search");
+        if (search) {
+          return HttpResponse.json({ items: [], count: 0 }, { status: 200 });
+        }
+        return HttpResponse.json({ items: [mockWedding], count: 1 }, { status: 200 });
       }),
     );
 
     render(<WeddingsListPage />);
+    await screen.findByText("João & Maria");
+
+    const searchInput = screen.getByPlaceholderText(/buscar por noivos ou local/i);
+    await userEvent.type(searchInput, "Inexistente");
 
     expect(
       await screen.findByText("Nenhum casamento encontrado"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Tente ajustar os filtros de busca"),
+      screen.getByText("Tente ajustar os filtros de busca ou status."),
     ).toBeInTheDocument();
   });
 
@@ -234,7 +241,7 @@ describe("WeddingsListPage", () => {
       http.get("*/api/v1/weddings/", ({ request }) => {
         const offset = new URL(request.url).searchParams.get("offset");
         return HttpResponse.json({
-          items: offset === "5" ? [secondPageWedding] : [mockWedding],
+          items: offset === "10" ? [secondPageWedding] : [mockWedding],
           count: 11,
         });
       }),
@@ -264,7 +271,7 @@ describe("WeddingsListPage", () => {
     const user = userEvent.setup();
 
     // Click "Editar" button inside action menu
-    const editBtn = await screen.findByRole("button", { name: "Editar" });
+    const editBtn = await screen.findByRole("button", { name: /editar joão & maria/i });
     await user.click(editBtn);
 
     // Verify dialog is open
@@ -293,7 +300,7 @@ describe("WeddingsListPage", () => {
     render(<WeddingsListPage />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Editar" }),
+      await screen.findByRole("button", { name: /editar joão & maria/i }),
     );
     await userEvent.click(screen.getByRole("button", { name: /cancelar/i }));
 
@@ -319,7 +326,7 @@ describe("WeddingsListPage", () => {
     const user = userEvent.setup();
 
     // Click "Excluir" button inside action menu
-    const deleteBtn = await screen.findByRole("button", { name: "Excluir" });
+    const deleteBtn = await screen.findByRole("button", { name: /excluir joão & maria/i });
     await user.click(deleteBtn);
 
     // Verify dialog is open
@@ -354,7 +361,7 @@ describe("WeddingsListPage", () => {
     render(<WeddingsListPage />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Excluir" }),
+      await screen.findByRole("button", { name: /excluir joão & maria/i }),
     );
     await userEvent.click(screen.getByRole("button", { name: /cancelar/i }));
 

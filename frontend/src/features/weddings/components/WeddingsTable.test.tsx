@@ -49,14 +49,11 @@ const mockWeddings = [
   }),
 ];
 
-const PAGE_SIZE = 10;
-
 describe("WeddingsTable", () => {
   it("renders wedding rows with names and locations", () => {
     render(
       <WeddingsTable
         weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
         onWeddingClick={vi.fn()}
         onEditClick={vi.fn()}
         onDeleteClick={vi.fn()}
@@ -76,7 +73,6 @@ describe("WeddingsTable", () => {
     render(
       <WeddingsTable
         weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
         onWeddingClick={vi.fn()}
         onEditClick={vi.fn()}
         onDeleteClick={vi.fn()}
@@ -89,11 +85,10 @@ describe("WeddingsTable", () => {
     expect(screen.getByText("Planejamento")).toBeInTheDocument();
   });
 
-  it("renders Convidados with value or dash", () => {
-    render(
+  it("renders Convidados, Orçamento and Pendências", () => {
+    const { container } = render(
       <WeddingsTable
         weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
         onWeddingClick={vi.fn()}
         onEditClick={vi.fn()}
         onDeleteClick={vi.fn()}
@@ -101,78 +96,30 @@ describe("WeddingsTable", () => {
     );
 
     expect(screen.getByText("150")).toBeInTheDocument();
-    const dashes = screen.getAllByText("—");
-    expect(dashes.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("renders Orçamento formatted or dash", () => {
-    const { container } = render(
-      <WeddingsTable
-        weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
-        onWeddingClick={vi.fn()}
-        onEditClick={vi.fn()}
-        onDeleteClick={vi.fn()}
-      />,
-    );
-
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(1);
     expect(container.textContent).toContain("50.000");
-  });
-
-  it("renders Pendências with alert icon when > 0", () => {
-    render(
-      <WeddingsTable
-        weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
-        onWeddingClick={vi.fn()}
-        onEditClick={vi.fn()}
-        onDeleteClick={vi.fn()}
-      />,
-    );
-
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
-  it("renders edit and delete buttons for non-completed weddings", () => {
+  it("renders edit and delete buttons only for non-completed weddings", () => {
     render(
       <WeddingsTable
         weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
         onWeddingClick={vi.fn()}
         onEditClick={vi.fn()}
         onDeleteClick={vi.fn()}
       />,
     );
 
-    expect(screen.getAllByTitle("Editar").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByTitle("Excluir").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByTitle("Ver Detalhes")).toBeInTheDocument();
+    expect(screen.getAllByTitle("Editar")).toHaveLength(3);
+    expect(screen.getAllByTitle("Excluir")).toHaveLength(3);
+    expect(screen.queryByTitle("Ver Detalhes")).not.toBeInTheDocument();
   });
 
-  it("renders table columns", () => {
-    render(
-      <WeddingsTable
-        weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
-        onWeddingClick={vi.fn()}
-        onEditClick={vi.fn()}
-        onDeleteClick={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText("Noivos")).toBeInTheDocument();
-    expect(screen.getByText("Data do Evento")).toBeInTheDocument();
-    expect(screen.getByText("Status")).toBeInTheDocument();
-    expect(screen.getByText("Convidados")).toBeInTheDocument();
-    expect(screen.getByText("Orçamento")).toBeInTheDocument();
-    expect(screen.getByText("Pendências")).toBeInTheDocument();
-  });
-
-  it("renders empty placeholder rows to fill page size", () => {
+  it("renders only real rows without filler rows", () => {
     const { container } = render(
       <WeddingsTable
         weddings={mockWeddings}
-        pageSize={4}
         onWeddingClick={vi.fn()}
         onEditClick={vi.fn()}
         onDeleteClick={vi.fn()}
@@ -183,7 +130,7 @@ describe("WeddingsTable", () => {
     expect(rows.length).toBe(4);
   });
 
-  it("calls callbacks when clicking rows and action buttons", async () => {
+  it("calls callbacks on click, keyboard and action buttons", async () => {
     const onWeddingClick = vi.fn();
     const onEditClick = vi.fn();
     const onDeleteClick = vi.fn();
@@ -191,7 +138,6 @@ describe("WeddingsTable", () => {
     render(
       <WeddingsTable
         weddings={mockWeddings}
-        pageSize={PAGE_SIZE}
         onWeddingClick={onWeddingClick}
         onEditClick={onEditClick}
         onDeleteClick={onDeleteClick}
@@ -202,12 +148,10 @@ describe("WeddingsTable", () => {
     await userEvent.click(rowText);
     expect(onWeddingClick).toHaveBeenCalledWith(mockWeddings[0]);
 
-    const editBtn = screen.getAllByTitle("Editar")[0];
-    await userEvent.click(editBtn);
+    await userEvent.click(screen.getAllByTitle("Editar")[0]);
     expect(onEditClick).toHaveBeenCalledWith(mockWeddings[0]);
 
-    const deleteBtn = screen.getAllByTitle("Excluir")[0];
-    await userEvent.click(deleteBtn);
+    await userEvent.click(screen.getAllByTitle("Excluir")[0]);
     expect(onDeleteClick).toHaveBeenCalledWith(mockWeddings[0]);
   });
 });

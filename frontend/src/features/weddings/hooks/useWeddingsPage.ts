@@ -9,7 +9,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 
 import type { WeddingStatusFilter } from "@/features/weddings/utils/wedding-status";
 
-export const WEDDINGS_PAGE_SIZE = 5;
+export const WEDDINGS_PAGE_SIZE = 10;
 
 /**
  * Hook to manage the state and data fetching for the Weddings page.

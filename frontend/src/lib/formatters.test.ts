@@ -4,6 +4,8 @@ import {
   formatDateTimeBR,
   formatCurrencyBR,
   formatCurrencyBRCompact,
+  formatCPFInput,
+  formatPhoneInput,
   parseDecimal,
 } from "@/lib/formatters";
 
@@ -85,5 +87,22 @@ describe("parseDecimal", () => {
 
   it("returns 0 for non-numeric strings", () => {
     expect(parseDecimal("abc")).toBe(0);
+  });
+});
+
+describe("formatCPFInput", () => {
+  it("formats partial and complete CPF digits", () => {
+    expect(formatCPFInput("123")).toBe("123");
+    expect(formatCPFInput("123456")).toBe("123.456");
+    expect(formatCPFInput("12345678900")).toBe("123.456.789-00");
+    expect(formatCPFInput("123.456.789-0099")).toBe("123.456.789-00");
+  });
+});
+
+describe("formatPhoneInput", () => {
+  it("formats landline and mobile phone digits", () => {
+    expect(formatPhoneInput("1133334444")).toBe("(11) 3333-4444");
+    expect(formatPhoneInput("11987654321")).toBe("(11) 98765-4321");
+    expect(formatPhoneInput("(11) 98765-43219")).toBe("(11) 98765-4321");
   });
 });
