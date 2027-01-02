@@ -14,7 +14,7 @@ test.describe("Authentication Flow", () => {
     await loginPage.login("planner@example.com", "password123");
 
     await expect(page).toHaveURL(/\/dashboard/);
-    await toast.expectSuccess(/Bem-vindo/);
+    await toast.expectSuccess(/Olá,/);
   });
 
   test("@smoke Unauthenticated access to '/dashboard' redirects to '/login'", async ({ page }) => {
