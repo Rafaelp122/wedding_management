@@ -5,7 +5,7 @@ export class WeddingDetailPage {
 
   async expectHeading(groom: string, bride: string) {
     await expect(
-      this.page.getByRole("heading", { level: 2, name: `${groom} & ${bride}` }).first(),
+      this.page.getByRole("heading", { level: 1, name: `${groom} & ${bride}` }).first(),
     ).toBeVisible();
   }
 

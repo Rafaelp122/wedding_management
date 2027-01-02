@@ -119,9 +119,13 @@ describe("WeddingDetailPage", () => {
     });
 
     expect(
-      await screen.findByText("Erro ao carregar casamento"),
+      await screen.findByText("Erro ao carregar dados"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/network error/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Não foi possível conectar ao servidor. Por favor, tente novamente mais tarde.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows 'casamento não encontrado' when data loads but wedding is null", async () => {
@@ -162,7 +166,7 @@ describe("WeddingDetailPage", () => {
     expect((await screen.findAllByRole("heading", { name: /João\s*&\s*Maria/i })).length).toBeGreaterThan(0);
     expect(screen.getByText("Campestre")).toBeInTheDocument();
     expect(screen.getByText(/250 Convidados/i)).toBeInTheDocument();
-    expect(screen.getByText("R$ 145k")).toBeInTheDocument();
+    expect(screen.getAllByText(/R\$\s*145\.000/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("68%")).toBeInTheDocument();
 
     expect(screen.getByRole("tab", { name: /visão geral/i })).toBeInTheDocument();
@@ -214,7 +218,7 @@ describe("WeddingDetailPage", () => {
     });
 
 
-    expect(await screen.findByText("R$ 145k")).toBeInTheDocument();
+    expect((await screen.findAllByText(/R\$\s*145\.000/)).length).toBeGreaterThanOrEqual(1);
     // Checklist still depends on dashboard
     expect(screen.queryByText("68%")).not.toBeInTheDocument();
   });
@@ -232,7 +236,7 @@ describe("WeddingDetailPage", () => {
     });
 
     expect(
-      await screen.findByText("Request failed with status code 500"),
+      await screen.findByText("Não foi possível carregar os dados do casamento."),
     ).toBeInTheDocument();
   });
 
@@ -304,8 +308,13 @@ describe("WeddingDetailPage", () => {
       initialEntries: ["/weddings/some-uuid"],
     });
 
-    const editBtn = await screen.findByTitle("Editar dados do casamento");
-    await userEvent.click(editBtn);
+    const menuBtn = await screen.findByRole("button", {
+      name: "Mais ações do casamento",
+    });
+    await userEvent.click(menuBtn);
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Editar dados" }),
+    );
 
     expect(screen.getByTestId("edit-dialog")).toBeInTheDocument();
 
@@ -338,7 +347,7 @@ describe("WeddingDetailPage", () => {
 
     expect(await screen.findByText("R$ —")).toBeInTheDocument();
     expect(screen.getByText("unknown_template")).toBeInTheDocument();
-    expect(screen.getByText("✓")).toBeInTheDocument();
+    expect(screen.getByText("Concluído")).toBeInTheDocument();
 
     // Atualiza o cache do React Query de forma síncrona
     queryClient.setQueryData(
@@ -355,7 +364,7 @@ describe("WeddingDetailPage", () => {
       }
     );
 
-    expect(await screen.findByText("R$ 145.5k")).toBeInTheDocument();
+    expect((await screen.findAllByText(/R\$\s*145\.500/)).length).toBeGreaterThanOrEqual(1);
   });
 
   it("completes wedding via complete button and calls API", async () => {
@@ -385,7 +394,7 @@ describe("WeddingDetailPage", () => {
       initialEntries: ["/weddings/some-uuid"],
     });
 
-    const completeBtn = await screen.findByTitle("Concluir casamento");
+    const completeBtn = await screen.findByRole("button", { name: "Concluir" });
     await userEvent.click(completeBtn);
 
     await waitFor(() => expect(completedCalled).toBe(true));
@@ -416,8 +425,13 @@ describe("WeddingDetailPage", () => {
       initialEntries: ["/weddings/some-uuid"],
     });
 
-    const cancelBtn = await screen.findByTitle("Cancelar casamento");
-    await userEvent.click(cancelBtn);
+    const menuBtn = await screen.findByRole("button", {
+      name: "Mais ações do casamento",
+    });
+    await userEvent.click(menuBtn);
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Cancelar casamento" }),
+    );
 
     expect(await screen.findByText("Cancelar Casamento")).toBeInTheDocument();
 
@@ -453,7 +467,7 @@ describe("WeddingDetailPage", () => {
       initialEntries: ["/weddings/some-uuid"],
     });
 
-    const reopenBtn = await screen.findByTitle("Reabrir casamento");
+    const reopenBtn = await screen.findByRole("button", { name: "Reabrir" });
     await userEvent.click(reopenBtn);
 
     await waitFor(() => expect(reopenCalled).toBe(true));

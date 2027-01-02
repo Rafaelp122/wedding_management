@@ -4,10 +4,8 @@ import "react-big-calendar/lib/css/react-big-calendar.css";
 import "./SchedulerCalendar.css";
 import { format, getDay, startOfWeek } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Info } from "lucide-react";
 
 import type { EventOut } from "@/api/generated/v1/models/eventOut";
-
 import {
   Tooltip,
   TooltipContent,
@@ -15,7 +13,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
-
 import { EVENT_LABELS, EVENT_COLORS } from "../constants";
 
 const locales = { "pt-BR": ptBR };
@@ -57,20 +54,15 @@ const EventRenderer = memo(function EventRenderer({
             {EVENT_LABELS[event.resource.event_type] ??
               event.resource.event_type}
           </p>
-          <p>
-            Início: {format(event.start, "dd/MM/yyyy HH:mm")}
-          </p>
+          <p>Início: {format(event.start, "dd/MM/yyyy HH:mm")}</p>
           {event.resource.end_time ? (
-            <p>
-              Fim:{" "}
-              {format(event.end, "dd/MM/yyyy HH:mm")}
-            </p>
+            <p>Fim: {format(event.end, "dd/MM/yyyy HH:mm")}</p>
           ) : null}
           {event.resource.location ? (
             <p>Local: {event.resource.location}</p>
           ) : null}
           {isPayment ? (
-            <p className="italic text-green-600 dark:text-green-400">
+            <p className="italic text-success-subtle-foreground">
               Evento gerado automaticamente (somente leitura)
             </p>
           ) : null}
@@ -82,7 +74,6 @@ const EventRenderer = memo(function EventRenderer({
 
 interface SchedulerCalendarProps {
   events: EventOut[];
-  weddingsByUuid?: Map<string, string>;
   onSelectEvent: (event: EventOut) => void;
   onSelectSlot: (startTime: Date) => void;
 }
@@ -106,8 +97,7 @@ export const SchedulerCalendar = memo(function SchedulerCalendar({
         const end = event.end_time
           ? new Date(event.end_time)
           : new Date(start.getTime() + 60 * 60 * 1000);
-        const weddingLabel =
-          event.wedding_name ?? event.wedding.slice(0, 8);
+        const weddingLabel = event.wedding_name ?? "Casamento";
 
         return {
           title: `${event.title} (${weddingLabel})`,
@@ -120,23 +110,21 @@ export const SchedulerCalendar = memo(function SchedulerCalendar({
     [events],
   );
 
-  const eventPropGetter = useCallback(
-    (event: CalendarEvent) => {
-      const color = EVENT_COLORS[event.resource.event_type] ?? EVENT_COLORS.outro;
-      const isPayment = event.resource.event_type === "pagamento";
+  const eventPropGetter = useCallback((event: CalendarEvent) => {
+    const color = EVENT_COLORS[event.resource.event_type] ?? EVENT_COLORS.outro;
+    const isPayment = event.resource.event_type === "pagamento";
 
-      return {
-        style: {
-          backgroundColor: color,
-          borderLeft: `3px solid ${color}`,
-          borderRadius: "calc(var(--radius) - 2px)",
-          opacity: isPayment ? 0.8 : 1,
-          cursor: "pointer",
-        },
-      };
-    },
-    [],
-  );
+    return {
+      style: {
+        backgroundColor: color,
+        color: "#FFFFFF",
+        borderLeft: `3px solid ${color}`,
+        borderRadius: "calc(var(--radius) - 2px)",
+        opacity: isPayment ? 0.9 : 1,
+        cursor: "pointer",
+      },
+    };
+  }, []);
 
   const handleSelectEvent = useCallback(
     (event: CalendarEvent) => {
@@ -181,27 +169,19 @@ export const SchedulerCalendar = memo(function SchedulerCalendar({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 rounded-lg border border-info/20 bg-info/5 px-3 py-2 text-sm text-info">
-        <Info className="h-4 w-4 shrink-0" />
-        <span>
-          Eventos de pagamento (verde) são somente leitura — gerados
-          automaticamente a partir de parcelas.
-        </span>
-      </div>
-
-      {/* Legend */}
       <div className="flex flex-wrap gap-2">
         {Object.entries(EVENT_LABELS).map(([type, label]) => (
           <Badge
             key={type}
             variant="outline"
-            className="gap-1.5 border-muted-foreground/20 font-normal"
+            className="gap-1.5 font-normal"
           >
             <span
-              className="inline-block h-2.5 w-2.5 rounded-full"
+              className="inline-block size-2.5 rounded-full shrink-0"
               style={{ backgroundColor: EVENT_COLORS[type] }}
+              aria-hidden="true"
             />
-            {label}
+            {type === "pagamento" ? `${label} (somente leitura)` : label}
           </Badge>
         ))}
       </div>

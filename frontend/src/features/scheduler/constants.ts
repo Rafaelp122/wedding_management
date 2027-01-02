@@ -21,11 +21,11 @@ export const EVENT_LABELS: Record<string, string> = {
 };
 
 export const EVENT_COLORS: Record<string, string> = {
-  reuniao: "#3B82F6",
-  pagamento: "#22C55E",
-  visita: "#A855F7",
-  degustacao: "#F97316",
-  outro: "#6B7280",
+  reuniao: "#1D4ED8",
+  pagamento: "#0F766E",
+  visita: "#7C3AED",
+  degustacao: "#B45309",
+  outro: "#52525B",
 };
 
 export const TASK_PRIORITY_OPTIONS = [
@@ -34,4 +34,3 @@ export const TASK_PRIORITY_OPTIONS = [
   { value: "HIGH", label: "Alta" },
   { value: "URGENT", label: "Urgente" },
 ] as const;
-

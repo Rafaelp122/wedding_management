@@ -65,11 +65,11 @@ describe("Scheduler Constants", () => {
 
     it("should have correct colors", () => {
       expect(EVENT_COLORS).toEqual({
-        reuniao: "#3B82F6",
-        pagamento: "#22C55E",
-        visita: "#A855F7",
-        degustacao: "#F97316",
-        outro: "#6B7280",
+        reuniao: "#1D4ED8",
+        pagamento: "#0F766E",
+        visita: "#7C3AED",
+        degustacao: "#B45309",
+        outro: "#52525B",
       });
     });
   });
