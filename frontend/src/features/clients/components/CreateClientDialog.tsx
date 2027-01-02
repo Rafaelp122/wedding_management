@@ -6,11 +6,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import type { ClientOut } from "@/api/generated/v1/models/clientOut";
+import { getApiErrorInfo } from "@/api/error-utils";
 import {
   useCreateClient,
   useUpdateClient,
   getListClientsQueryKey,
 } from "@/api/generated/v1/endpoints/clients/clients";
+import { formatCPFInput, formatPhoneInput } from "@/lib/formatters";
 
 import { FormDialog } from "@/components/form-dialog";
 import {
@@ -58,10 +60,8 @@ export function CreateClientDialog({
         onOpenChange(false);
       },
       onError: (err: unknown) => {
-        const errorMsg =
-          (err as { response?: { data?: { detail?: string } } })?.response?.data
-            ?.detail || "Erro ao cadastrar cliente.";
-        toast.error(errorMsg);
+        const { message } = getApiErrorInfo(err, "Erro ao cadastrar cliente.");
+        toast.error(message);
       },
     },
   });
@@ -74,10 +74,8 @@ export function CreateClientDialog({
         onOpenChange(false);
       },
       onError: (err: unknown) => {
-        const errorMsg =
-          (err as { response?: { data?: { detail?: string } } })?.response?.data
-            ?.detail || "Erro ao atualizar cliente.";
-        toast.error(errorMsg);
+        const { message } = getApiErrorInfo(err, "Erro ao atualizar cliente.");
+        toast.error(message);
       },
     },
   });
@@ -98,9 +96,9 @@ export function CreateClientDialog({
       if (client) {
         form.reset({
           name: client.name || "",
-          cpf: client.cpf || "",
+          cpf: client.cpf ? formatCPFInput(client.cpf) : "",
           email: client.email || "",
-          phone: client.phone || "",
+          phone: client.phone ? formatPhoneInput(client.phone) : "",
           notes: client.notes || "",
         });
       } else {
@@ -150,7 +148,7 @@ export function CreateClientDialog({
       description={
         isEditing
           ? "Atualize as informações cadastrais do cliente."
-          : "Cadastre uma nova pessoa física no catálogo de contatos e clientes."
+          : "Cadastre uma pessoa física no catálogo de clientes da assessoria."
       }
       form={form}
       onSubmit={form.handleSubmit(onSubmit)}
@@ -186,8 +184,13 @@ export function CreateClientDialog({
                   <FormControl>
                     <Input
                       placeholder="000.000.000-00"
+                      inputMode="numeric"
+                      maxLength={14}
                       disabled={isPending}
                       {...field}
+                      onChange={(e) =>
+                        field.onChange(formatCPFInput(e.target.value))
+                      }
                     />
                   </FormControl>
                   <FormMessage />
@@ -204,8 +207,13 @@ export function CreateClientDialog({
                   <FormControl>
                     <Input
                       placeholder="(11) 98765-4321"
+                      inputMode="tel"
+                      maxLength={15}
                       disabled={isPending}
                       {...field}
+                      onChange={(e) =>
+                        field.onChange(formatPhoneInput(e.target.value))
+                      }
                     />
                   </FormControl>
                   <FormMessage />

@@ -9,6 +9,7 @@ import {
   StickyNote,
 } from "lucide-react";
 import { memo } from "react";
+import { Link } from "react-router-dom";
 
 import type { SupplierOut } from "@/api/generated/v1/models/supplierOut";
 import { formatDateBR } from "@/lib/formatters";
@@ -96,13 +97,24 @@ export const SupplierDetailDialogView = memo(function SupplierDetailDialogView({
                 <Badge variant={supplier.is_active ? "secondary" : "outline"}>
                   {supplier.is_active ? "Ativo" : "Inativo"}
                 </Badge>
-                <Badge variant="outline" className="gap-1 font-normal">
-                  <FileText className="size-3" aria-hidden="true" />
-                  {supplier.contracts_count ?? 0}{" "}
-                  {(supplier.contracts_count ?? 0) === 1
-                    ? "contrato vinculado"
-                    : "contratos vinculados"}
-                </Badge>
+                {(supplier.contracts_count ?? 0) > 0 ? (
+                  <Link
+                    to={`/contracts?supplier_id=${supplier.uuid}`}
+                    onClick={() => onOpenChange(false)}
+                    className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <FileText className="size-3" aria-hidden="true" />
+                    {supplier.contracts_count}{" "}
+                    {supplier.contracts_count === 1
+                      ? "contrato vinculado"
+                      : "contratos vinculados"}
+                  </Link>
+                ) : (
+                  <Badge variant="outline" className="gap-1 font-normal">
+                    <FileText className="size-3" aria-hidden="true" />
+                    0 contratos vinculados
+                  </Badge>
+                )}
               </div>
 
               <Separator />
@@ -128,10 +140,10 @@ export const SupplierDetailDialogView = memo(function SupplierDetailDialogView({
                       href={`https://wa.me/55${supplier.phone.replace(/\D/g, "")}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-green-600 hover:text-green-800"
+                      className="text-success-subtle-foreground hover:text-success"
                       title="Abrir WhatsApp"
                     >
-                      <MessageCircle className="size-4" />
+                      <MessageCircle className="size-4" aria-hidden="true" />
                     </a>
                   </div>
                 )}

@@ -94,8 +94,8 @@ describe("ContractsGlobalPage", () => {
       await screen.findByRole("heading", { name: "Contratos" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Total de Contratos")).toBeInTheDocument();
-    expect(screen.getByText("Formalizados / Assinados")).toBeInTheDocument();
-    expect(screen.getByText("Pendentes de Assinatura")).toBeInTheDocument();
+    expect(screen.getByText("Assinados")).toBeInTheDocument();
+    expect(screen.getByText("Pendentes")).toBeInTheDocument();
     expect(screen.getByText("Valor Efetivo Ativo")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /fornecedores/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /assessoria/i })).toBeInTheDocument();

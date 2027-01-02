@@ -1,21 +1,24 @@
 import { lazy, Suspense, useState } from "react";
+import { Building2, Plus } from "lucide-react";
+
 import { getApiErrorInfo } from "@/api/error-utils";
 import {
   ListPageErrorState,
   ListPageLoadingState,
 } from "@/components/page-states";
-
 import { SupplierFormDialog } from "../components/SupplierFormDialog";
 import { SuppliersTable } from "../components/SuppliersTable";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { DataPagination } from "@/components/data-pagination";
 import { useSuppliersPage } from "../hooks/useSuppliersPage";
 import type { SupplierStatusFilter } from "../types";
-
-import { PageContainer } from "@/components/layouts/PageContainer";
-import { PageHeader } from "@/components/layouts/PageHeader";
-import { PageFilterBar } from "@/components/layouts/PageFilterBar";
-import { PageCardContainer } from "@/components/layouts/PageCardContainer";
+import {
+  EmptySectionState,
+  PageCardContainer,
+  PageContainer,
+  PageFilterBar,
+  PageHeader,
+} from "@/components/layouts";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -24,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Plus } from "lucide-react";
 
 const SupplierDetailDialog = lazy(
   () =>
@@ -60,23 +62,22 @@ export default function SuppliersPage() {
     pagination,
   } = useSuppliersPage();
 
-  if (error) {
-    const { message } = getApiErrorInfo(
-      error,
-      "Não foi possível carregar a lista de fornecedores.",
-    );
-
-    return <ListPageErrorState message={message} onRetry={refetch} />;
-  }
+  const hasFilters = Boolean(search.trim()) || statusFilter !== "all";
+  const errorMessage = error
+    ? getApiErrorInfo(
+        error,
+        "Não foi possível carregar a lista de fornecedores.",
+      ).message
+    : null;
 
   return (
     <PageContainer>
       <PageHeader
         title="Fornecedores"
-        description="Gerencie o cadastro global de fornecedores da sua operação."
+        description="Gerencie o cadastro global de fornecedores da sua assessoria."
         actions={
-          <Button onClick={openCreateDialog}>
-            <Plus className="mr-2 h-4 w-4" />
+          <Button type="button" onClick={openCreateDialog}>
+            <Plus className="mr-2 size-4" aria-hidden="true" />
             Novo Fornecedor
           </Button>
         }
@@ -102,24 +103,42 @@ export default function SuppliersPage() {
         </Select>
       </PageFilterBar>
 
-      <PageCardContainer>
-        <div className="px-6 py-4 border-b border-border">
-          <h3 className="text-base font-semibold text-foreground">
-            {isLoading ? "Carregando..." : `${filteredSuppliers.length} de ${totalCount} fornecedores`}
-          </h3>
-        </div>
-        <div className="p-6">
+      {errorMessage ? (
+        <ListPageErrorState message={errorMessage} onRetry={refetch} />
+      ) : (
+        <PageCardContainer>
           {isLoading ? (
-            <ListPageLoadingState />
+            <div className="p-6">
+              <ListPageLoadingState withHeader={false} />
+            </div>
           ) : filteredSuppliers.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <AlertCircle className="mb-4 h-12 w-12 text-muted-foreground" />
-              <h3 className="text-lg font-semibold">Nenhum fornecedor encontrado</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {search || statusFilter !== "all"
-                  ? "Tente ajustar os filtros de busca"
-                  : "Clique em 'Novo Fornecedor' para começar"}
-              </p>
+            <div className="p-6">
+              <EmptySectionState
+                icon={Building2}
+                title={
+                  hasFilters
+                    ? "Nenhum fornecedor encontrado"
+                    : "Nenhum fornecedor cadastrado"
+                }
+                description={
+                  hasFilters
+                    ? "Tente ajustar os filtros de busca ou status."
+                    : "Cadastre os fornecedores parceiros para vinculá-los a contratos e despesas."
+                }
+                action={
+                  !hasFilters ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={openCreateDialog}
+                      className="gap-1.5"
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                      Novo Fornecedor
+                    </Button>
+                  ) : undefined
+                }
+              />
             </div>
           ) : (
             <>
@@ -144,8 +163,8 @@ export default function SuppliersPage() {
               />
             </>
           )}
-        </div>
-      </PageCardContainer>
+        </PageCardContainer>
+      )}
 
       <SupplierFormDialog
         open={formOpen}

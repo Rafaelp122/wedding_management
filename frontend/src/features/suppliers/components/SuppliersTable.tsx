@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Edit, Trash2 } from "lucide-react";
+import { Edit, Eye, Trash2 } from "lucide-react";
 
 import type { SupplierOut } from "@/api/generated/v1/models/supplierOut";
 import { Badge } from "@/components/ui/badge";
@@ -8,11 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   Table,
   TableBody,
@@ -31,66 +26,82 @@ interface SuppliersTableProps {
   onDetail?: (uuid: string) => void;
 }
 
+/**
+ * Tabela de apresentação (Dumb) para listagem global de fornecedores (ADR-024).
+ */
 export const SuppliersTable = memo(function SuppliersTable({
   suppliers,
   onEdit,
   onDelete,
   onDetail,
 }: SuppliersTableProps) {
-
   return (
-    <div className="rounded-md border">
+    <div className="overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow className="bg-muted/40 hover:bg-muted/40">
             <TableHead>Fornecedor</TableHead>
             <TableHead>E-mail</TableHead>
             <TableHead>Telefone</TableHead>
             <TableHead>CNPJ</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Cadastrado em</TableHead>
-            <TableHead className="w-20">Ações</TableHead>
+            <TableHead className="w-20 text-right">Ações</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {suppliers.map((supplier) => (
             <TableRow
               key={supplier.uuid}
-              className={onDetail ? "hover:bg-muted/50" : ""}
+              className={onDetail ? "transition-colors hover:bg-muted/50" : undefined}
             >
-              <TableCell className="font-medium truncate max-w-40 p-0">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    {onDetail ? (
-                      <Button
-                        variant="link"
-                        className="h-auto w-full justify-start px-4 py-3 text-sm font-medium text-foreground hover:no-underline"
-                        onClick={() => onDetail(supplier.uuid)}
-                      >
-                        <span className="truncate">{supplier.name}</span>
-                      </Button>
-                    ) : (
-                      <div className="px-4 py-3 text-sm font-medium text-foreground truncate cursor-default">
-                        {supplier.name}
-                      </div>
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent>{supplier.name}</TooltipContent>
-                </Tooltip>
+              <TableCell className="font-medium truncate max-w-52 p-0">
+                {onDetail ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    title={supplier.name}
+                    className="h-auto w-full justify-start px-4 py-3 text-sm font-medium text-foreground hover:no-underline"
+                    onClick={() => onDetail(supplier.uuid)}
+                  >
+                    <span className="truncate">{supplier.name}</span>
+                  </Button>
+                ) : (
+                  <div
+                    title={supplier.name}
+                    className="px-4 py-3 text-sm font-medium text-foreground truncate"
+                  >
+                    {supplier.name}
+                  </div>
+                )}
               </TableCell>
-              <TableCell>{supplier.email || "—"}</TableCell>
-              <TableCell>{supplier.phone || "—"}</TableCell>
-              <TableCell>{supplier.cnpj || "—"}</TableCell>
+              <TableCell className="text-muted-foreground">
+                {supplier.email || "—"}
+              </TableCell>
+              <TableCell className="font-mono tabular-nums text-xs text-muted-foreground whitespace-nowrap">
+                {supplier.phone || "—"}
+              </TableCell>
+              <TableCell className="font-mono tabular-nums text-xs text-muted-foreground whitespace-nowrap">
+                {supplier.cnpj || "—"}
+              </TableCell>
               <TableCell>
                 <Badge variant={supplier.is_active ? "secondary" : "outline"}>
                   {supplier.is_active ? "Ativo" : "Inativo"}
                 </Badge>
               </TableCell>
-              <TableCell>{formatDateBR(supplier.created_at)}</TableCell>
-              <TableCell>
+              <TableCell className="text-muted-foreground whitespace-nowrap">
+                {formatDateBR(supplier.created_at)}
+              </TableCell>
+              <TableCell className="text-right">
                 <TableRowActionsMenu>
+                  {onDetail ? (
+                    <DropdownMenuItem onClick={() => onDetail(supplier.uuid)}>
+                      <Eye className="mr-2 size-4" aria-hidden="true" />
+                      Ver detalhes
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem onClick={() => onEdit(supplier)}>
-                    <Edit className="mr-2 h-4 w-4" />
+                    <Edit className="mr-2 size-4" aria-hidden="true" />
                     Editar
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -98,8 +109,8 @@ export const SuppliersTable = memo(function SuppliersTable({
                     className="text-destructive focus:text-destructive"
                     onClick={() => onDelete(supplier)}
                   >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Deletar
+                    <Trash2 className="mr-2 size-4" aria-hidden="true" />
+                    Excluir
                   </DropdownMenuItem>
                 </TableRowActionsMenu>
               </TableCell>
@@ -109,4 +120,4 @@ export const SuppliersTable = memo(function SuppliersTable({
       </Table>
     </div>
   );
-})
+});

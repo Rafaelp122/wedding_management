@@ -56,12 +56,10 @@ describe("SuppliersPage", () => {
   });
 
   it("renders suppliers list and allows opening the create form", async () => {
+    mockSuppliers();
     render(<SuppliersPage />);
 
-    // Espera o carregamento sumir
-    await waitFor(() => {
-      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
-    });
+    await screen.findByText("Buffet Primavera");
 
     const user = userEvent.setup();
     const createBtn = screen.getByRole("button", { name: /novo fornecedor/i });
@@ -74,11 +72,10 @@ describe("SuppliersPage", () => {
   });
 
   it("allows searching suppliers by text", async () => {
+    mockSuppliers();
     render(<SuppliersPage />);
 
-    await waitFor(() => {
-      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
-    });
+    await screen.findByText("Buffet Primavera");
 
     const searchInput = screen.getByPlaceholderText(/buscar por nome/i);
     const user = userEvent.setup();
@@ -114,12 +111,12 @@ describe("SuppliersPage", () => {
     render(<SuppliersPage />);
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Nenhum fornecedor encontrado",
-      }),
+      await screen.findByText("Nenhum fornecedor cadastrado"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Clique em 'Novo Fornecedor' para começar"),
+      screen.getByText(
+        "Cadastre os fornecedores parceiros para vinculá-los a contratos e despesas.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -131,7 +128,7 @@ describe("SuppliersPage", () => {
     await userEvent.type(search, "inexistente");
 
     expect(
-      await screen.findByText("Tente ajustar os filtros de busca"),
+      await screen.findByText("Tente ajustar os filtros de busca ou status."),
     ).toBeInTheDocument();
   });
 
@@ -245,7 +242,7 @@ describe("SuppliersPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /cancelar/i }));
     await userEvent.click(actions);
-    await userEvent.click(screen.getByText("Deletar"));
+    await userEvent.click(screen.getByText("Excluir"));
     expect(
       await screen.findByRole("heading", { name: "Excluir fornecedor" }),
     ).toBeInTheDocument();
@@ -267,7 +264,7 @@ describe("SuppliersPage", () => {
 
     await screen.findByText("Buffet Primavera");
     await userEvent.click(screen.getByRole("button", { name: /ações/i }));
-    await userEvent.click(screen.getByText("Deletar"));
+    await userEvent.click(screen.getByText("Excluir"));
     await userEvent.click(
       screen.getByRole("button", { name: "Deletar Permanentemente" }),
     );

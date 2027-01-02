@@ -1,8 +1,9 @@
 export const STATUS_STYLES: Record<string, string> = {
-  DRAFT: "bg-gray-100 text-gray-700",
-  PENDING: "bg-yellow-100 text-yellow-800",
-  SIGNED: "bg-green-100 text-green-800",
-  CANCELED: "bg-red-100 text-red-800",
+  DRAFT: "bg-muted text-muted-foreground border-border",
+  PENDING: "bg-warning-subtle text-warning-subtle-foreground border-warning/25",
+  SIGNED: "bg-success-subtle text-success-subtle-foreground border-success/25",
+  CANCELED:
+    "bg-destructive-subtle text-destructive-subtle-foreground border-destructive/25",
 };
 
 export const STATUS_LABELS: Record<string, string> = {
