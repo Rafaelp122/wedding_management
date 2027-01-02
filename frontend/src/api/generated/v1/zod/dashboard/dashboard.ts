@@ -73,19 +73,34 @@ export const DashboardWeddingParams = zod.object({
   "uuid": zod.string()
 })
 
+export const dashboardWeddingResponseOverdueInstallmentsCountDefault = 0;
+export const dashboardWeddingResponseLogisticsSummaryOneTotalDefault = 0;
+export const dashboardWeddingResponseLogisticsSummaryOneIncludedDefault = 0;
+export const dashboardWeddingResponseLogisticsSummaryOneDeliveredDefault = 0;
+export const dashboardWeddingResponseLogisticsSummaryOneToQuoteDefault = 0;
+export const dashboardWeddingResponseUpcomingInstallmentsItemExpenseNameDefault = ``;
+export const dashboardWeddingResponseUpcomingEventsItemLocationDefault = ``;
 export const dashboardWeddingResponseTotalAllocatedDefault = `0.00`;
 export const dashboardWeddingResponseTotalSpentDefault = `0.00`;
 
 export const DashboardWeddingResponse = zod.object({
   "days_until_wedding": zod.int(),
   "budget_percentage_used": zod.number(),
+  "overdue_installments_count": zod.int().default(dashboardWeddingResponseOverdueInstallmentsCountDefault),
   "tasks_completed": zod.int(),
   "tasks_total": zod.int(),
   "contracts_signed": zod.int(),
   "contracts_total": zod.int(),
+  "logistics_summary": zod.object({
+  "total": zod.int().default(dashboardWeddingResponseLogisticsSummaryOneTotalDefault),
+  "included": zod.int().default(dashboardWeddingResponseLogisticsSummaryOneIncludedDefault),
+  "delivered": zod.int().default(dashboardWeddingResponseLogisticsSummaryOneDeliveredDefault),
+  "to_quote": zod.int().default(dashboardWeddingResponseLogisticsSummaryOneToQuoteDefault)
+}).describe('Contadores resumidos de logística para o cockpit do casamento.').optional(),
   "upcoming_installments": zod.array(zod.object({
   "uuid": zod.string(),
   "expense_uuid": zod.union([zod.string(),zod.null()]).optional(),
+  "expense_name": zod.string().default(dashboardWeddingResponseUpcomingInstallmentsItemExpenseNameDefault),
   "installment_number": zod.int(),
   "amount": zod.string(),
   "due_date": zod.iso.date(),
@@ -96,6 +111,13 @@ export const DashboardWeddingResponse = zod.object({
   "title": zod.string(),
   "due_date": zod.union([zod.iso.date(),zod.null()]).optional()
 }).describe('Métricas de tarefa no resumo do casamento.')),
+  "upcoming_events": zod.array(zod.object({
+  "uuid": zod.string(),
+  "title": zod.string(),
+  "start_time": zod.iso.datetime({"offset":true}),
+  "event_type": zod.string(),
+  "location": zod.string().default(dashboardWeddingResponseUpcomingEventsItemLocationDefault)
+}).describe('Resumo de próximo evento do cronograma na visão geral do casamento.')).optional(),
   "categories_summary": zod.array(zod.object({
   "uuid": zod.union([zod.string(),zod.null()]).optional(),
   "name": zod.string(),

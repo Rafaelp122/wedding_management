@@ -11267,6 +11267,42 @@
         "title": "WeddingDashboardCategoryOut",
         "type": "object"
       },
+      "WeddingDashboardEventOut": {
+        "description": "Resumo de próximo evento do cronograma na visão geral do casamento.",
+        "properties": {
+          "uuid": {
+            "format": "uuid4",
+            "title": "Uuid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "date-time",
+            "title": "Start Time",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "location": {
+            "default": "",
+            "title": "Location",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "title",
+          "start_time",
+          "event_type"
+        ],
+        "title": "WeddingDashboardEventOut",
+        "type": "object"
+      },
       "WeddingDashboardInstallmentOut": {
         "description": "Métricas de parcela financeira no resumo do casamento.",
         "properties": {
@@ -11286,6 +11322,11 @@
               }
             ],
             "title": "Expense Uuid"
+          },
+          "expense_name": {
+            "default": "",
+            "title": "Expense Name",
+            "type": "string"
           },
           "installment_number": {
             "title": "Installment Number",
@@ -11315,6 +11356,33 @@
         "title": "WeddingDashboardInstallmentOut",
         "type": "object"
       },
+      "WeddingDashboardLogisticsSummaryOut": {
+        "description": "Contadores resumidos de logística para o cockpit do casamento.",
+        "properties": {
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "included": {
+            "default": 0,
+            "title": "Included",
+            "type": "integer"
+          },
+          "delivered": {
+            "default": 0,
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "to_quote": {
+            "default": 0,
+            "title": "To Quote",
+            "type": "integer"
+          }
+        },
+        "title": "WeddingDashboardLogisticsSummaryOut",
+        "type": "object"
+      },
       "WeddingDashboardOut": {
         "description": "Visão geral agregada de indicadores de um casamento específico.",
         "properties": {
@@ -11325,6 +11393,11 @@
           "budget_percentage_used": {
             "title": "Budget Percentage Used",
             "type": "number"
+          },
+          "overdue_installments_count": {
+            "default": 0,
+            "title": "Overdue Installments Count",
+            "type": "integer"
           },
           "tasks_completed": {
             "title": "Tasks Completed",
@@ -11342,6 +11415,13 @@
             "title": "Contracts Total",
             "type": "integer"
           },
+          "logistics_summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeddingDashboardLogisticsSummaryOut"
+              }
+            ]
+          },
           "upcoming_installments": {
             "items": {
               "$ref": "#/components/schemas/WeddingDashboardInstallmentOut"
@@ -11354,6 +11434,13 @@
               "$ref": "#/components/schemas/WeddingDashboardTaskOut"
             },
             "title": "Urgent Tasks",
+            "type": "array"
+          },
+          "upcoming_events": {
+            "items": {
+              "$ref": "#/components/schemas/WeddingDashboardEventOut"
+            },
+            "title": "Upcoming Events",
             "type": "array"
           },
           "categories_summary": {

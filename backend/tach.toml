@@ -135,6 +135,7 @@ depends_on = [
     { path = "apps.finances" },
     { path = "apps.scheduler" },
     { path = "apps.contracts" },
+    { path = "apps.logistics" },
 ]
 
 [[modules]]

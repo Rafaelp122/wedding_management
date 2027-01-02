@@ -8,6 +8,7 @@ from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 
 from apps.contracts.tests.factories import SupplierFactory
 from apps.core.exceptions import ObjectNotFoundError
@@ -18,7 +19,8 @@ from apps.finances.tests.factories import (
     ExpenseFactory,
     InstallmentFactory,
 )
-from apps.logistics.tests.factories import ContractFactory
+from apps.logistics.models import SupplyItem
+from apps.logistics.tests.factories import ContractFactory, ItemFactory
 from apps.reporting.selectors import (
     cash_flow_by_month,
     dashboard_operations_selector,
@@ -30,7 +32,8 @@ from apps.reporting.selectors import (
     urgent_tasks_detail,
     wedding_overview_selector,
 )
-from apps.scheduler.tests.factories import TaskFactory
+from apps.scheduler.models import Event
+from apps.scheduler.tests.factories import EventFactory, TaskFactory
 from apps.tenants.context import tenant_context
 from apps.tenants.models import Company
 from apps.tenants.tests.factories import CompanyFactory as _CompanyFactory
@@ -198,6 +201,7 @@ class TestDashboardSelectors:
             wedding=wedding,
             category=category,
             company=user.company,
+            name="Buffet Central",
             actual_amount=2000.00,
             contract=None,
         )
@@ -254,23 +258,87 @@ class TestDashboardSelectors:
             wedding=wedding,
             company=user.company,
         )
+        InstallmentFactory(
+            expense=expense,
+            amount=500.00,
+            due_date=today - timedelta(days=3),
+            status=Installment.StatusChoices.PENDING,
+            wedding=wedding,
+            company=user.company,
+        )
+
+        # Logística
+        ItemFactory(
+            wedding=wedding,
+            company=user.company,
+            contract=None,
+            scope_status=SupplyItem.ScopeStatus.INCLUDED,
+            delivery_status=SupplyItem.DeliveryStatus.DELIVERED,
+            procurement_status=SupplyItem.ProcurementStatus.CONTRATADO,
+        )
+        ItemFactory(
+            wedding=wedding,
+            company=user.company,
+            contract=None,
+            scope_status=SupplyItem.ScopeStatus.DESIRED,
+            delivery_status=SupplyItem.DeliveryStatus.PENDING,
+            procurement_status=SupplyItem.ProcurementStatus.A_COTAR,
+        )
+
+        # Eventos futuros (PAYMENT e passados devem ser ignorados)
+        now = timezone.now()
+        EventFactory(
+            wedding=wedding,
+            company=user.company,
+            title="Degustação Principal",
+            event_type=Event.TypeChoices.TASTING,
+            start_time=now + timedelta(days=5),
+            end_time=now + timedelta(days=5, hours=2),
+        )
+        EventFactory(
+            wedding=wedding,
+            company=user.company,
+            title="Pagamento Buffet",
+            event_type=Event.TypeChoices.PAYMENT,
+            start_time=now + timedelta(days=2),
+            end_time=now + timedelta(days=2, hours=1),
+        )
+        EventFactory(
+            wedding=wedding,
+            company=user.company,
+            title="Reunião Antiga",
+            event_type=Event.TypeChoices.MEETING,
+            start_time=now - timedelta(days=2),
+            end_time=now - timedelta(days=2) + timedelta(hours=1),
+        )
 
         with tenant_context(user.company):
             overview = wedding_overview_selector(wedding_uuid=wedding.uuid)
 
         assert overview["days_until_wedding"] == 60
         assert overview["budget_percentage_used"] == 10.0
+        assert overview["overdue_installments_count"] == 1
         assert overview["tasks_completed"] == 1
         assert overview["tasks_total"] == 2
         assert overview["contracts_signed"] == 1
         assert overview["contracts_total"] == 2
+        assert overview["logistics_summary"] == {
+            "total": 2,
+            "included": 1,
+            "delivered": 1,
+            "to_quote": 1,
+        }
         assert len(overview["upcoming_installments"]) == 1
         assert (
             overview["upcoming_installments"][0]["expense_uuid"]
             == cast(Any, expense).uuid
         )
+        assert overview["upcoming_installments"][0]["expense_name"] == "Buffet Central"
         assert len(overview["urgent_tasks"]) == 1
         assert overview["urgent_tasks"][0]["title"] == "Tarefa Urgente"
+        assert [ev["title"] for ev in overview["upcoming_events"]] == [
+            "Degustação Principal"
+        ]
         assert len(overview["categories_summary"]) == 1
         assert overview["categories_summary"][0]["uuid"] == cast(Any, category).uuid
         assert overview["categories_summary"][0]["name"] == category.name

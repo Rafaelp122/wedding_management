@@ -147,6 +147,7 @@ export function WeddingDetailTabs({
             )
           }
           onNavigateToContracts={() => handleTabChange("contracts")}
+          onNavigateToLogistics={() => handleTabChange("logistics")}
         />
       </TabsContent>
 

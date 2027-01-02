@@ -5,7 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { WeddingDashboardCategoryOut } from './weddingDashboardCategoryOut';
+import type { WeddingDashboardEventOut } from './weddingDashboardEventOut';
 import type { WeddingDashboardInstallmentOut } from './weddingDashboardInstallmentOut';
+import type { WeddingDashboardLogisticsSummaryOut } from './weddingDashboardLogisticsSummaryOut';
 import type { WeddingDashboardTaskOut } from './weddingDashboardTaskOut';
 
 /**
@@ -14,12 +16,15 @@ import type { WeddingDashboardTaskOut } from './weddingDashboardTaskOut';
 export interface WeddingDashboardOut {
   days_until_wedding: number;
   budget_percentage_used: number;
+  overdue_installments_count?: number;
   tasks_completed: number;
   tasks_total: number;
   contracts_signed: number;
   contracts_total: number;
+  logistics_summary?: WeddingDashboardLogisticsSummaryOut;
   upcoming_installments: WeddingDashboardInstallmentOut[];
   urgent_tasks: WeddingDashboardTaskOut[];
+  upcoming_events?: WeddingDashboardEventOut[];
   categories_summary: WeddingDashboardCategoryOut[];
   total_allocated?: string;
   total_spent?: string;

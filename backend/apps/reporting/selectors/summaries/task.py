@@ -9,8 +9,9 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from django.db.models import Count, F, Q
+from django.utils import timezone
 
-from apps.scheduler.models import Task
+from apps.scheduler.models import Event, Task
 
 
 if TYPE_CHECKING:
@@ -64,6 +65,26 @@ class TaskSummarySelector:
                 "due_date": t.due_date,
             }
             for t in urgent
+        ]
+
+    @staticmethod
+    def upcoming_events(*, wedding: Wedding, limit: int = 3) -> list[dict[str, Any]]:
+        """Retorna os próximos eventos operacionais do cronograma de um casamento."""
+        now = timezone.now()
+        events = (
+            Event.objects.filter(wedding=wedding, start_time__gte=now)
+            .exclude(event_type=Event.TypeChoices.PAYMENT)
+            .order_by("start_time")[:limit]
+        )
+        return [
+            {
+                "uuid": ev.uuid,
+                "title": ev.title,
+                "start_time": ev.start_time,
+                "event_type": ev.event_type,
+                "location": ev.location,
+            }
+            for ev in events
         ]
 
     @staticmethod

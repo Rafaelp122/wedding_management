@@ -48,10 +48,19 @@ class TestReportingDashboardAPI:
         data = response.json()
         assert "days_until_wedding" in data
         assert "budget_percentage_used" in data
+        assert "overdue_installments_count" in data
         assert "tasks_completed" in data
         assert "tasks_total" in data
         assert "contracts_signed" in data
         assert "contracts_total" in data
+        assert "logistics_summary" in data
+        assert data["logistics_summary"] == {
+            "total": 0,
+            "included": 0,
+            "delivered": 0,
+            "to_quote": 0,
+        }
+        assert "upcoming_events" in data
         assert "total_allocated" in data
         assert "total_spent" in data
 

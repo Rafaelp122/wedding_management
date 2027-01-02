@@ -74,7 +74,15 @@ def link_existing_items_to_contract(
     )
 
 
+def get_wedding_items_summary(*, wedding_uuid: UUID | str) -> dict[str, int]:
+    """Retorna os contadores agregados de itens logísticos de um casamento."""
+    from apps.logistics.selectors.item_selectors import item_summary_selector
+
+    return item_summary_selector(wedding_id=wedding_uuid)
+
+
 __all__ = [
     "create_item_for_contract",
+    "get_wedding_items_summary",
     "link_existing_items_to_contract",
 ]

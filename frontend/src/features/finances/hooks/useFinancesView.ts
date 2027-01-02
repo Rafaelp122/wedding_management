@@ -35,7 +35,6 @@ export function useFinancesView(weddingUuid: string) {
   const [statusFilter, setStatusFilter] = useState<ExpenseStatusFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
-  const [chartOpen, setChartOpen] = useState(false);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseOut | null>(null);
@@ -151,8 +150,6 @@ export function useFinancesView(weddingUuid: string) {
     statusFilter,
     categoryFilter,
     search,
-    chartOpen,
-    setChartOpen,
     createDialogOpen,
     setCreateDialogOpen,
     editingExpense,
