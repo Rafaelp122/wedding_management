@@ -78,10 +78,10 @@ describe("UpcomingInstallments", () => {
     });
 
     await user.click(screen.getByText("14d"));
-    expect(screen.getByText("14d")).toHaveClass("bg-orange-500");
+    expect(screen.getByText("14d")).toHaveClass("bg-primary");
 
     await user.click(screen.getByText("30d"));
-    expect(screen.getByText("30d")).toHaveClass("bg-orange-500");
+    expect(screen.getByText("30d")).toHaveClass("bg-primary");
   });
 
   it("renders link to wedding finances when wedding uuid exists", async () => {

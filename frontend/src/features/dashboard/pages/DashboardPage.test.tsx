@@ -23,19 +23,6 @@ describe("DashboardPage", () => {
           critical_weddings: [],
         });
       }),
-      http.get("*/api/v1/dashboard/wedding/:uuid/", () => {
-        return HttpResponse.json({
-          days_until_wedding: 0,
-          budget_percentage_used: 0,
-          tasks_completed: 0,
-          tasks_total: 0,
-          contracts_signed: 0,
-          contracts_total: 0,
-          upcoming_installments: [],
-          urgent_tasks: [],
-          categories_summary: [],
-        });
-      })
     );
   });
 
@@ -122,7 +109,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText(lastYear.toString())).toBeInTheDocument();
   });
 
-  it("allows filtering by a specific wedding", async () => {
+  it("navigates directly to wedding detail page when selecting a wedding shortcut", async () => {
     render(<DashboardPage />);
 
     await waitFor(() => {
@@ -134,33 +121,13 @@ describe("DashboardPage", () => {
     await user.click(trigger);
 
     const options = await screen.findAllByRole("option");
-    expect(options.length).toBeGreaterThan(1);
-  });
-
-  it("navigates to wedding detail page and finances tab when header buttons are clicked", async () => {
-    render(<DashboardPage />);
+    expect(options.length).toBeGreaterThanOrEqual(1);
+    await user.click(options[0]);
 
     await waitFor(() => {
-      expect(document.getElementById("wedding-filter")).toBeInTheDocument();
-    });
-
-    const trigger = document.getElementById("wedding-filter")!;
-    const user = userEvent.setup();
-    await user.click(trigger);
-
-    const options = await screen.findAllByRole("option");
-    await user.click(options[1]);
-
-    const openBtn = await screen.findByRole("button", { name: /abrir casamento/i });
-    await user.click(openBtn);
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringMatching(/\/weddings\/[A-Za-z0-9_-]+/));
-    });
-
-    const financesBtn = screen.getByRole("button", { name: /finanças/i });
-    await user.click(financesBtn);
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenLastCalledWith(expect.stringMatching(/\/weddings\/[A-Za-z0-9_-]+\?tab=finances/));
+      expect(mockNavigate).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/weddings\/[A-Za-z0-9_-]+$/),
+      );
     });
   });
 });

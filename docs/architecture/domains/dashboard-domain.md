@@ -12,7 +12,7 @@ O domínio de **Dashboard** é responsável pela consolidação e projeção ana
 A arquitetura analítica é estruturada em **quatro eixos de agregação especializados**:
 
 1. **Resumo Executivo da Empresa (`dashboard_summary_selector`):** Visão macro com KPIs financeiros, operacionais e de contratos. Retorna o DTO `DashboardSummaryOut` contendo não apenas os números consolidados, mas também as coleções completas de detalhamento (`upcoming_installments`, `overdue_installments`, `urgent_tasks`, `pending_contracts` e `critical_weddings`), viabilizando a abertura instantânea de *DetailSheets* sem requisições de rede adicionais.
-2. **Visão Analítica do Casamento (`wedding_overview_selector`):** Visão micro focada em uma cerimônia individual. Retorna o DTO `WeddingDashboardOut` com contagem regressiva em dias, percentual de uso do orçamento, `overdue_installments_count`, taxa de conclusão de tarefas, contratos assinados, `logistics_summary` (`total`, `included`, `delivered`, `to_quote`), `upcoming_events` (próximos 3 eventos operacionais excluindo `PAYMENT`), próximas parcelas (com `expense_uuid` e `expense_name` para deep link) e distribuição percentual **sem teto artificial de 100%** por categoria (`categories_summary`, `total_allocated`, `total_spent`, mantidos enquanto o modo individual de `/dashboard` existir).
+2. **Visão Analítica do Casamento (`wedding_overview_selector`):** Visão micro focada em uma cerimônia individual (consumida exclusivamente pela aba **Visão Geral** em `/weddings/:uuid?tab=general`). Retorna o DTO `WeddingDashboardOut` com contagem regressiva em dias, percentual de uso do orçamento, `overdue_installments_count`, taxa de conclusão de tarefas, contratos assinados, `logistics_summary` (`total`, `included`, `delivered`, `to_quote`), `upcoming_events` (próximos 3 eventos operacionais excluindo `PAYMENT`), próximas parcelas (com `expense_uuid` e `expense_name` para deep link), `total_allocated`, `total_spent` e `categories_summary`.
 3. **Séries Temporais e Projeções Anuais:** Endpoints otimizados para gráficos temporais consumidos via Recharts:
    - Fluxo de Caixa Mensal (`/chart/cash-flow/` $\rightarrow$ `list[CashFlowMonthOut]`): Compara pagamentos realizados contra previsões mensais no ano.
    - Progresso de Tarefas (`/chart/task-progress/` $\rightarrow$ `list[TaskProgressWeddingOut]`): Percentual de conclusão e volume de pendências por casamento.
@@ -101,7 +101,7 @@ flowchart TD
 ### Frontend (`frontend/src/features/dashboard/`)
 - **Padrão Smart/Dumb ([ADR-024](../concepts/smart-dumb-components.md)):**
   - **Smart Containers:**
-    - `DashboardPage.tsx`: Orquestra o carregamento de métricas executivas (`useDashboardSummary`) e casamentos do tenant.
+    - `DashboardPage.tsx`: Orquestra o portfólio global da assessoria (`useDashboardSummary`) e o seletor de atalho `"Abrir casamento…"` que navega direto para `/weddings/:uuid`.
     - `DashboardOperations.tsx`: Orquestra o hook `useDashboardOperations()` (`useDashboardOperationsList`) e navegação contextual.
     - `WeddingMonthlyChart.tsx`: Orquestra abas gráficas e busca preguiçosa dos endpoints de séries temporais.
   - **Dumb Presenters (Views Puras):**

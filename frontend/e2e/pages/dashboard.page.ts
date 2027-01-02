@@ -51,19 +51,27 @@ export class DashboardPage {
   }
 
   async expectUpcomingInstallmentsVisible() {
-    const card = this.page.locator(".border-orange-200").first();
+    const card = this.page
+      .locator("div.rounded-xl")
+      .filter({
+        has: this.page.getByRole("heading", { name: "Parcelas a Vencer" }),
+      })
+      .first();
     await expect(card).toBeVisible({ timeout: 15_000 });
-    const heading = card.getByRole("heading", { name: "Parcelas a Vencer" });
-    await expect(heading).toBeVisible();
     await expect(card.getByRole("button", { name: "7d" })).toBeVisible();
   }
 
   async expectInstallmentItemVisible() {
-    const card = this.page.locator(".border-orange-200").first();
+    const card = this.page
+      .locator("div.rounded-xl")
+      .filter({
+        has: this.page.getByRole("heading", { name: "Parcelas a Vencer" }),
+      })
+      .first();
     await expect(card).toBeVisible({ timeout: 15_000 });
-    const badge = card.getByText(/pendente[s]?$/).first();
-    await expect(badge).toBeVisible();
-    if (await card.getByText(/Parcela #\d+/).count() > 0) {
+    const summaryText = card.getByText(/pendente[s]?/i).first();
+    await expect(summaryText).toBeVisible();
+    if ((await card.getByText(/Parcela #\d+/).count()) > 0) {
       await expect(card.getByText(/R\$/).first()).toBeVisible();
     }
   }
@@ -79,7 +87,10 @@ export class DashboardPage {
     const heading = this.page.getByRole("heading", {
       name: "Casamentos que Precisam de Atenção",
     });
-    const card = heading.locator("..").locator("..").locator("..");
+    const card = this.page
+      .locator("div.rounded-xl")
+      .filter({ has: heading })
+      .first();
     await card.getByRole("link", { name: /Ver detalhes/ }).first().click();
     await expect(this.page).toHaveURL(/\/weddings\/[\w-]+/);
   }

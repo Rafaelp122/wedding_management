@@ -39,7 +39,7 @@ describe("StatsCards", () => {
 
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("Ação Necessária: 3 pendências")).toBeInTheDocument();
-    expect(screen.getByText("12.350,00")).toBeInTheDocument();
+    expect(screen.getByText(/R\$\s*12\.350/)).toBeInTheDocument();
     expect(screen.getByText("Ação Necessária: 2 pendências")).toBeInTheDocument();
     expect(screen.getByText("5")).toBeInTheDocument();
     expect(screen.getByText("Aguardando assinatura/sinal")).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("StatsCards", () => {
     await waitFor(() => {
       const headers = screen.getAllByText("Parcelas Vencidas");
       expect(headers.length).toBeGreaterThanOrEqual(2);
-      const amounts = screen.getAllByText("5.000,00");
+      const amounts = screen.getAllByText(/R\$\s*5\.000/);
       expect(amounts.length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText(/Ana e Carlos/)).toBeInTheDocument();
     });
@@ -133,7 +133,7 @@ describe("StatsCards", () => {
     await user.click(screen.getByRole("button", { name: "Ver Parcelas" }));
 
     await waitFor(() => {
-      const matches = screen.getAllByText("750,00");
+      const matches = screen.getAllByText(/R\$\s*750/);
       expect(matches.length).toBeGreaterThanOrEqual(2);
       expect(screen.getByText(/Ana e Carlos/)).toBeInTheDocument();
     });
@@ -184,7 +184,7 @@ describe("StatsCards", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Buffet Sabor")).toBeInTheDocument();
-      expect(screen.getByText("15.000,00")).toBeInTheDocument();
+      expect(screen.getByText(/R\$\s*15\.000/)).toBeInTheDocument();
       expect(screen.getByText(/Ana e Carlos/)).toBeInTheDocument();
     });
   });
