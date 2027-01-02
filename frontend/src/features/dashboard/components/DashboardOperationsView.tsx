@@ -8,8 +8,9 @@ import {
 import type { UpcomingWeddingOut } from "@/api/generated/v1/models/upcomingWeddingOut";
 import type { DashboardTaskDetailOut } from "@/api/generated/v1/models/dashboardTaskDetailOut";
 import type { DashboardContractDetailOut } from "@/api/generated/v1/models/dashboardContractDetailOut";
-import { formatCurrencyBR, formatDateBR } from "@/lib/formatters";
+import { formatCurrencyBRCompact, formatDateBR } from "@/lib/formatters";
 import { formatWeddingName } from "../utils";
+import { EmptySectionState } from "@/components/layouts";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -45,23 +46,23 @@ export function DashboardOperationsView({
   onNavigateToWedding,
 }: DashboardOperationsViewProps) {
   return (
-    <Card className="bg-card shadow-soft border-zinc-200 dark:border-zinc-800 overflow-hidden flex flex-col h-full">
+    <Card className="bg-card shadow-soft border-border overflow-hidden flex flex-col h-full">
       <Tabs value={activeTab} onValueChange={onTabChange} className="w-full flex flex-col h-full">
-        <CardHeader className="p-6 border-b border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-zinc-50/50 dark:bg-zinc-900/30 gap-4 shrink-0">
+        <CardHeader className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
           <div>
-            <CardTitle className="text-base font-semibold text-zinc-900 dark:text-white">
+            <CardTitle className="text-base font-semibold text-foreground font-heading">
               {activeTab === "casamentos" && "Próximos Casamentos"}
               {activeTab === "tarefas" && "Checklist de Tarefas Urgentes"}
               {activeTab === "contratos" && "Contratos Pendentes com Fornecedores"}
             </CardTitle>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {activeTab === "casamentos" && "Casamentos agendados ordenados cronologicamente"}
               {activeTab === "tarefas" && "Tarefas pendentes que precisam de atenção imediata"}
               {activeTab === "contratos" && "Contratos aguardando assinatura ou pagamento do sinal"}
             </p>
           </div>
 
-          <TabsList className="bg-zinc-100 dark:bg-zinc-800 h-9 p-0.5 self-end sm:self-auto shrink-0">
+          <TabsList className="bg-muted h-9 p-0.5 self-end sm:self-auto shrink-0">
             <TabsTrigger value="casamentos" className="h-8 text-xs gap-1.5">
               <Calendar className="w-3.5 h-3.5" />
               Casamentos
@@ -150,10 +151,13 @@ export function DashboardOperationsView({
                 ))}
               </div>
             ) : urgentTasks.length === 0 ? (
-              <div className="flex flex-col items-center justify-center text-center py-12 px-4">
-                <CheckSquare className="w-8 h-8 text-zinc-300 dark:text-zinc-600 mb-3" />
-                <p className="text-sm font-medium text-zinc-900 dark:text-white">Tudo em dia!</p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Parabéns, nenhuma tarefa pendente urgente.</p>
+              <div className="p-6">
+                <EmptySectionState
+                  icon={CheckSquare}
+                  title="Tudo em dia!"
+                  description="Parabéns, nenhuma tarefa pendente urgente."
+                  variant="compact"
+                />
               </div>
             ) : (
               <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -211,10 +215,13 @@ export function DashboardOperationsView({
                 ))}
               </div>
             ) : pendingContracts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center text-center py-12 px-4">
-                <FileText className="w-8 h-8 text-zinc-300 dark:text-zinc-600 mb-3" />
-                <p className="text-sm font-medium text-zinc-900 dark:text-white">Nenhum contrato pendente</p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Todos os contratos ativos estão assinados e finalizados.</p>
+              <div className="p-6">
+                <EmptySectionState
+                  icon={FileText}
+                  title="Nenhum contrato pendente"
+                  description="Todos os contratos ativos estão assinados e finalizados."
+                  variant="compact"
+                />
               </div>
             ) : (
               <div className="overflow-x-auto w-full">
@@ -242,7 +249,7 @@ export function DashboardOperationsView({
                         </td>
                         <td className="py-4 px-6">
                           <span className="text-sm font-mono font-medium text-zinc-900 dark:text-zinc-100">
-                            {formatCurrencyBR(Number(contract.total_amount))}
+                            {formatCurrencyBRCompact(Number(contract.total_amount))}
                           </span>
                         </td>
                         <td className="py-4 px-6 text-center">

@@ -10,20 +10,10 @@ describe("UpcomingAppointments", () => {
     expect(screen.getByText("Agenda")).toBeInTheDocument();
   });
 
-  it("has a link to scheduler page when no weddingUuid", () => {
+  it("has a link to scheduler page", () => {
     render(<UpcomingAppointments />);
     const link = screen.getByRole("link", { name: /ver calendário/i });
     expect(link).toHaveAttribute("href", "/scheduler");
-  });
-
-  it("has a link to wedding timeline when weddingUuid is provided", () => {
-    const uuid = "abc-123";
-    render(<UpcomingAppointments weddingUuid={uuid} />);
-    const link = screen.getByRole("link", { name: /ver calendário/i });
-    expect(link).toHaveAttribute(
-      "href",
-      `/weddings/${uuid}?tab=planning`,
-    );
   });
 
   it("shows loading skeletons initially", () => {
@@ -44,22 +34,6 @@ describe("UpcomingAppointments", () => {
     await waitFor(() => {
       expect(
         screen.getByText("Nenhum evento próximo."),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("shows wedding-specific empty state when weddingUuid is provided", async () => {
-    server.use(
-      http.get("*/api/v1/scheduler/events/", () =>
-        HttpResponse.json({ items: [], count: 0, limit: 5, offset: 0 }),
-      ),
-    );
-
-    render(<UpcomingAppointments weddingUuid="abc-123" />);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText("Nenhum evento agendado para este casamento."),
       ).toBeInTheDocument();
     });
   });
@@ -99,19 +73,5 @@ describe("UpcomingAppointments", () => {
     expect(screen.getByText("Evento 4")).toBeInTheDocument();
     expect(screen.queryByText("Evento 5")).not.toBeInTheDocument();
     expect(screen.queryByText("Evento passado")).not.toBeInTheDocument();
-  });
-
-  it("sends the wedding filter to the API", async () => {
-    let requestedWedding: string | null = null;
-    server.use(
-      http.get("*/api/v1/scheduler/events/", ({ request }) => {
-        requestedWedding = new URL(request.url).searchParams.get("wedding_id");
-        return HttpResponse.json({ items: [], count: 0 });
-      }),
-    );
-
-    render(<UpcomingAppointments weddingUuid="wedding-123" />);
-
-    await waitFor(() => expect(requestedWedding).toBe("wedding-123"));
   });
 });

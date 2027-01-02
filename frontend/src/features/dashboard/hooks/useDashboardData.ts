@@ -1,60 +1,27 @@
 import { useMemo, useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
-import {
-  useWeddingsLookup,
-  useWeddingsRead,
-} from "@/api/generated/v1/endpoints/weddings/weddings";
-import {
-  useDashboardSummary,
-  useDashboardWedding,
-} from "@/api/generated/v1/endpoints/dashboard/dashboard";
-import { getWeddingStatusInfo } from "@/features/weddings/utils/wedding-status";
+import { useWeddingsLookup } from "@/api/generated/v1/endpoints/weddings/weddings";
+import { useDashboardSummary } from "@/api/generated/v1/endpoints/dashboard/dashboard";
 
 /**
- * Hook que encapsula todas as queries de dados do dashboard.
- *
- * Centraliza fetching de lookup, summary, dashboard individual,
- * estado de seleção de casamento/ano, e valores derivados (saudação, data,
- * informações de status).
- *
- * @returns {DashboardData} Objeto com todos os dados e setters necessários.
+ * Hook que encapsula as queries globais do dashboard de portfólio da assessoria.
+ * Centraliza lookup de casamentos (atalho de navegação), resumo consolidado,
+ * seleção de ano e valores derivados de saudação/data.
  */
 export function useDashboardData() {
   const firstName = useAuthStore((s) => s.user?.first_name ?? "");
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedWeddingUuid, setSelectedWeddingUuid] = useState<string | "all">("all");
 
-  const isWeddingSelected = selectedWeddingUuid !== "all";
-
-  // --- Queries ---
   const {
     data: lookupData,
     isLoading: isLoadingLookup,
     error: lookupError,
   } = useWeddingsLookup();
 
-  const { data: summaryData } = useDashboardSummary({
-    query: { enabled: !isWeddingSelected },
-  });
+  const { data: summaryData } = useDashboardSummary();
 
-  const { data: weddingDashboardData, isLoading: isLoadingWeddingDashboard } =
-    useDashboardWedding(selectedWeddingUuid, {
-      query: { enabled: isWeddingSelected },
-    });
-
-  const { data: selectedWeddingData } = useWeddingsRead(selectedWeddingUuid, {
-    query: { enabled: isWeddingSelected },
-  });
-
-  // --- Derived data ---
   const weddingsArray = lookupData?.data ?? [];
   const summary = summaryData?.data;
-  const weddingDashboard = weddingDashboardData?.data;
-
-  const selectedWedding = isWeddingSelected
-    ? (weddingsArray.find((w) => w.uuid === selectedWeddingUuid) ?? null)
-    : null;
-  const selectedWeddingFull = selectedWeddingData?.data ?? null;
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -74,42 +41,15 @@ export function useDashboardData() {
     [],
   );
 
-  const weddingStatusInfo = useMemo(
-    () => (selectedWeddingFull ? getWeddingStatusInfo(selectedWeddingFull.status) : null),
-    [selectedWeddingFull],
-  );
-
-  const weddingDate = useMemo(
-    () =>
-      selectedWeddingFull?.date
-        ? new Date(selectedWeddingFull.date).toLocaleDateString("pt-BR", {
-            day: "2-digit",
-            month: "long",
-            year: "numeric",
-            timeZone: "UTC",
-          })
-        : null,
-    [selectedWeddingFull],
-  );
-
   return {
     greeting,
     formattedDate,
     firstName,
     selectedYear,
     setSelectedYear,
-    selectedWeddingUuid,
-    setSelectedWeddingUuid,
-    isWeddingSelected,
     isLoadingLookup,
     lookupError,
     weddingsArray,
-    selectedWedding,
-    selectedWeddingFull,
-    weddingStatusInfo,
-    weddingDate,
-    isLoadingWeddingDashboard,
-    weddingDashboard,
     summary,
   } as const;
 }

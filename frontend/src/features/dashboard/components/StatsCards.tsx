@@ -3,7 +3,7 @@ import type { DashboardSummaryOut } from "@/api/generated/v1/models/dashboardSum
 import type { DashboardInstallmentDetailOut } from "@/api/generated/v1/models/dashboardInstallmentDetailOut";
 import type { DashboardTaskDetailOut } from "@/api/generated/v1/models/dashboardTaskDetailOut";
 import type { DashboardContractDetailOut } from "@/api/generated/v1/models/dashboardContractDetailOut";
-import { formatCurrencyBR, formatDateBR } from "@/lib/formatters";
+import { formatCurrencyBRCompact, formatDateBR } from "@/lib/formatters";
 import { MetricCard } from "./MetricCard";
 import { DetailSheet } from "./DetailSheet";
 
@@ -72,7 +72,7 @@ export function InstallmentsDetailSheet({
                 : "font-mono font-bold text-zinc-900 dark:text-white"
             }
           >
-            {formatCurrencyBR(Number(inst.amount))}
+            {formatCurrencyBRCompact(Number(inst.amount))}
           </span>
         </div>
       ))}
@@ -153,7 +153,7 @@ export function ContractsDetailSheet({ trigger, contracts }: ContractsDetailShee
             </p>
           </div>
           <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
-            {formatCurrencyBR(Number(contract.total_amount))}
+            {formatCurrencyBRCompact(Number(contract.total_amount))}
           </span>
         </div>
       ))}
@@ -186,7 +186,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
       {/* Card 1: Parcelas a Vencer */}
       <MetricCard
         label="Parcelas a Vencer (7d)"
-        value={formatCurrencyBR(pendingAmount)}
+        value={formatCurrencyBRCompact(pendingAmount)}
         icon={<DollarSign />}
         severity="neutral"
         statusLabel="Próximos 7 dias"
@@ -214,7 +214,7 @@ export function StatsCards({ summary }: StatsCardsProps) {
       {/* Card 2: Parcelas Vencidas */}
       <MetricCard
         label="Parcelas Vencidas"
-        value={formatCurrencyBR(overdueAmount)}
+        value={formatCurrencyBRCompact(overdueAmount)}
         icon={<DollarSign />}
         severity={overdueCount > 0 ? "danger" : "neutral"}
         statusLabel={
