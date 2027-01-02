@@ -14,31 +14,13 @@ describe("SchedulerCalendar", () => {
     }),
   ];
 
-  const weddingsByUuid = new Map([
-    ["wedding-1", "Casamento Silva & Souza"],
-  ]);
-
   const onSelectEvent = vi.fn();
   const onSelectSlot = vi.fn();
 
-  it("renders without crashing", () => {
+  it("renders without crashing and shows legend with read-only payment note", () => {
     render(
       <SchedulerCalendar
         events={mockEvents}
-        weddingsByUuid={weddingsByUuid}
-        onSelectEvent={onSelectEvent}
-        onSelectSlot={onSelectSlot}
-      />,
-    );
-
-    expect(screen.getByText("Mês")).toBeInTheDocument();
-  });
-
-  it("renders toolbar navigation (Month view)", () => {
-    render(
-      <SchedulerCalendar
-        events={mockEvents}
-        weddingsByUuid={weddingsByUuid}
         onSelectEvent={onSelectEvent}
         onSelectSlot={onSelectSlot}
       />,
@@ -46,13 +28,13 @@ describe("SchedulerCalendar", () => {
 
     expect(screen.getByText("Mês")).toBeInTheDocument();
     expect(screen.getByText("Hoje")).toBeInTheDocument();
+    expect(screen.getByText("Pagamento (somente leitura)")).toBeInTheDocument();
   });
 
   it("renders without errors when no events provided", () => {
     render(
       <SchedulerCalendar
         events={[]}
-        weddingsByUuid={new Map()}
         onSelectEvent={onSelectEvent}
         onSelectSlot={onSelectSlot}
       />,
@@ -66,7 +48,6 @@ describe("SchedulerCalendar", () => {
     render(
       <SchedulerCalendar
         events={[]}
-        weddingsByUuid={new Map()}
         onSelectEvent={onSelectEvent}
         onSelectSlot={onSelectSlot}
       />,
@@ -89,11 +70,12 @@ describe("SchedulerCalendar", () => {
     expect(toolbarLabel).toHaveTextContent(initialPeriod ?? "");
   });
 
-  it("renders and selects an event in the current month", async () => {
+  it("renders friendly fallback label when wedding_name is missing", async () => {
     const user = userEvent.setup();
     const currentEvent = createMockEvent({
       uuid: "current-event",
       wedding: "wedding-without-label",
+      wedding_name: null,
       title: "Evento de hoje",
       start_time: new Date().toISOString(),
       end_time: undefined,
@@ -110,7 +92,7 @@ describe("SchedulerCalendar", () => {
       />,
     );
 
-    await user.click(screen.getByText(/Evento de hoje \(wedding-/));
+    await user.click(screen.getByText(/Evento de hoje \(Casamento\)/));
     expect(selectEvent).toHaveBeenCalledWith(currentEvent);
   });
 

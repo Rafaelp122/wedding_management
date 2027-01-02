@@ -54,7 +54,7 @@ export function ExportReportDropdown({
           className="cursor-pointer"
           data-testid="export-pdf"
         >
-          <FileText className="mr-2 h-4 w-4 text-purple-600" />
+          <FileText className="mr-2 size-4 text-primary" aria-hidden="true" />
           <span>Relatório (PDF)</span>
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -62,7 +62,10 @@ export function ExportReportDropdown({
           className="cursor-pointer"
           data-testid="export-excel"
         >
-          <FileSpreadsheet className="mr-2 h-4 w-4 text-emerald-600" />
+          <FileSpreadsheet
+            className="mr-2 size-4 text-success-subtle-foreground"
+            aria-hidden="true"
+          />
           <span>Planilha (Excel)</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

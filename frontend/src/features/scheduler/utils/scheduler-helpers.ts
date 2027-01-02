@@ -18,3 +18,22 @@ export function mapSchedulerSummary(
     withReminder: summary?.with_reminder ?? 0,
   };
 }
+
+/**
+ * Formata a antecedência do lembrete em linguagem legível (ex.: "30 min antes", "2h antes", "1 dia antes").
+ */
+export function formatReminderDuration(minutes: number): string {
+  if (minutes <= 0) {
+    return "No horário";
+  }
+  if (minutes % 1440 === 0) {
+    const days = minutes / 1440;
+    return days === 1 ? "1 dia antes" : `${days} dias antes`;
+  }
+  if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest === 0 ? `${hours}h antes` : `${hours}h ${rest}min antes`;
+  }
+  return `${minutes} min antes`;
+}

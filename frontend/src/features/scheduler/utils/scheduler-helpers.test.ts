@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { mapSchedulerSummary } from "./scheduler-helpers";
+import {
+  formatReminderDuration,
+  mapSchedulerSummary,
+} from "./scheduler-helpers";
 import type { SchedulerSummaryOut } from "@/api/generated/v1/models/schedulerSummaryOut";
 
 describe("mapSchedulerSummary", () => {
@@ -30,5 +33,16 @@ describe("mapSchedulerSummary", () => {
       upcoming: 4,
       withReminder: 6,
     });
+  });
+});
+
+describe("formatReminderDuration", () => {
+  it("formats zero, minutes, hours and days", () => {
+    expect(formatReminderDuration(0)).toBe("No horário");
+    expect(formatReminderDuration(30)).toBe("30 min antes");
+    expect(formatReminderDuration(60)).toBe("1h antes");
+    expect(formatReminderDuration(90)).toBe("1h 30min antes");
+    expect(formatReminderDuration(1440)).toBe("1 dia antes");
+    expect(formatReminderDuration(2880)).toBe("2 dias antes");
   });
 });
