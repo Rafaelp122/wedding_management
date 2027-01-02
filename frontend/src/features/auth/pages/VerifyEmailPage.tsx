@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
-import { Loader2, CheckCircle2, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  XCircle,
+} from "lucide-react";
 import { useAuthVerifyEmail } from "@/api/generated/v1/endpoints/auth/auth";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { AuthLayout } from "../components/AuthLayout";
@@ -16,7 +22,9 @@ export function VerifyEmailPage() {
   const token = searchParams.get("token");
 
   const hasAttempted = useRef(false);
-  const [status, setStatus] = useState<"loading" | "success" | "error" | "invalid">("loading");
+  const [status, setStatus] = useState<
+    "loading" | "success" | "error" | "invalid"
+  >("loading");
 
   const { mutate } = useAuthVerifyEmail<ErrorType>();
 
@@ -36,95 +44,93 @@ export function VerifyEmailPage() {
           },
           onError: () => {
             setStatus("error");
-          }
-        }
+          },
+        },
       );
     }
   }, [uid, token, mutate]);
 
   return (
-    <AuthLayout
-      heroQuote="O verdadeiro luxo reside na ausência absoluta de falhas logísticas e orçamentais nos bastidores."
-      heroBadgeLabel="// Fine Art Operational Excellence"
-      heroBoxTitle="Júlia & Marcos"
-      heroBoxSubtitle="🗓️ 20 Set 2026 • Fazenda Vila Rica, SP"
-      heroBoxBadge="58% Utilizado"
-      heroBoxLeftLabel="Orçamento Máximo"
-      heroBoxLeftValue="R$ 145.000,00"
-      heroBoxRightLabel="Caixa Consolidado"
-      heroBoxRightValue="R$ 84.500,00"
-    >
-      <div className="max-w-md w-full mx-auto flex flex-col items-center justify-center space-y-6 text-center">
-        {status === "loading" && (
+    <AuthLayout>
+      <div className="flex flex-col items-center justify-center space-y-5 text-center">
+        {status === "loading" ? (
           <>
-            <div className="bg-aura-100 dark:bg-aura-900/30 p-4 rounded-full">
-              <Loader2 className="w-10 h-10 text-aura-600 dark:text-aura-400 animate-spin" />
+            <div className="bg-secondary p-4 rounded-full">
+              <Loader2
+                className="size-8 text-primary animate-spin"
+                aria-hidden="true"
+              />
             </div>
-            <div className="space-y-2">
-              <h1 className="font-display font-bold text-2xl sm:text-3xl text-zinc-950 dark:text-white tracking-tight leading-tight">
+            <div className="space-y-1.5">
+              <h1 className="font-display font-bold text-2xl text-foreground tracking-tight">
                 Ativando sua conta...
               </h1>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                Aguarde enquanto verificamos suas credenciais.
+              <p className="text-sm text-muted-foreground">
+                Aguarde enquanto confirmamos seu link de ativação.
               </p>
             </div>
           </>
-        )}
+        ) : null}
 
-        {status === "success" && (
+        {status === "success" ? (
           <>
-            <div className="bg-emerald-100 dark:bg-emerald-900/30 p-4 rounded-full">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400" />
+            <div className="bg-success-subtle p-4 rounded-full">
+              <CheckCircle2
+                className="size-8 text-success-subtle-foreground"
+                aria-hidden="true"
+              />
             </div>
-            <div className="space-y-2">
-              <h1 className="font-display font-bold text-2xl sm:text-3xl text-zinc-950 dark:text-white tracking-tight leading-tight">
-                Conta Ativada!
+            <div className="space-y-1.5">
+              <h1 className="font-display font-bold text-2xl text-foreground tracking-tight">
+                Conta ativada
               </h1>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                Sua conta foi ativada com sucesso! Você já pode acessar a plataforma.
+              <p className="text-sm text-muted-foreground">
+                Sua conta foi ativada com sucesso. Faça login para começar.
               </p>
             </div>
-            <div className="w-full pt-4">
-              <Button className="w-full bg-aura-600 hover:bg-aura-700" asChild>
-                <Link to="/login">
-                  Acessar painel
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Link>
-              </Button>
-            </div>
+            <Button className="w-full" asChild>
+              <Link to="/login">
+                Ir para o login
+                <ArrowRight className="ml-2 size-4" aria-hidden="true" />
+              </Link>
+            </Button>
           </>
-        )}
+        ) : null}
 
-        {(status === "error" || status === "invalid") && (
+        {status === "error" || status === "invalid" ? (
           <>
-            <div className="bg-red-100 dark:bg-red-900/30 p-4 rounded-full">
-              <XCircle className="w-10 h-10 text-red-600 dark:text-red-400" />
+            <div className="bg-destructive-subtle p-4 rounded-full">
+              <XCircle
+                className="size-8 text-destructive-subtle-foreground"
+                aria-hidden="true"
+              />
             </div>
-            <div className="space-y-2">
-              <h1 className="font-display font-bold text-2xl sm:text-3xl text-zinc-950 dark:text-white tracking-tight leading-tight">
-                Erro na Ativação
+            <div className="space-y-1.5">
+              <h1 className="font-display font-bold text-2xl text-foreground tracking-tight">
+                Erro na ativação
               </h1>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="text-sm text-muted-foreground">
                 Link de verificação inválido ou expirado.
               </p>
             </div>
-            <div className="w-full space-y-4 pt-4">
+            <div className="w-full space-y-2">
               <Button
+                type="button"
                 variant="outline"
-                className="w-full border-zinc-200 dark:border-zinc-800"
+                className="w-full"
                 onClick={() => navigate("/verify-email-pending")}
               >
                 Reenviar e-mail de ativação
               </Button>
               <Button variant="ghost" className="w-full" asChild>
                 <Link to="/login">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  <ArrowLeft className="mr-2 size-4" aria-hidden="true" />
                   Voltar para o login
                 </Link>
               </Button>
             </div>
           </>
-        )}
+        ) : null}
       </div>
     </AuthLayout>
   );

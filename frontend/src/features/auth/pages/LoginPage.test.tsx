@@ -14,14 +14,14 @@ describe("LoginPage", () => {
     expect(document.title).toContain("Entrar");
     expect(
       screen.getByText(
-        "O verdadeiro luxo reside na ausência absoluta de falhas logísticas e orçamentais nos bastidores.",
+        "Planejamento, contratos e financeiro em um só lugar.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Júlia & Marcos")).toBeInTheDocument();
-    expect(screen.getByText("Acesse sua plataforma")).toBeInTheDocument();
+    expect(screen.getByText("Visão clara de cada evento")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /acessar painel/i }),
+      screen.getByRole("heading", { name: "Acesse sua conta" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
   });
 
   it("submits login form and navigates to dashboard on success", async () => {
@@ -42,12 +42,12 @@ describe("LoginPage", () => {
 
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "helena@simaceito.com",
     );
     await user.type(screen.getByPlaceholderText("••••••••"), "senha123456");
 
-    await user.click(screen.getByRole("button", { name: /acessar painel/i }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/dashboard");

@@ -28,6 +28,8 @@ import { SocialButtons } from "./SocialButtons";
 import type { ErrorType } from "@/api/api-client";
 import type { AxiosResponse } from "axios";
 
+const HAS_GOOGLE_OAUTH = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
+
 export function LoginForm() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
@@ -46,7 +48,7 @@ export function LoginForm() {
           const { access, refresh, user } = response.data;
           if (access && refresh && user) {
             login(access, refresh, user);
-            toast.success(`Bem-vindo, ${user.first_name}!`);
+            toast.success(`Olá, ${user.first_name}!`);
             navigate("/dashboard");
           }
         },
@@ -61,13 +63,17 @@ export function LoginForm() {
               toast.error("Sua conta ainda não foi ativada.", {
                 action: {
                   label: "Ativar conta",
-                  onClick: () => navigate(`/verify-email-pending?email=${encodeURIComponent(data.email)}`),
+                  onClick: () =>
+                    navigate(
+                      `/verify-email-pending?email=${encodeURIComponent(data.email)}`,
+                    ),
                 },
               });
             } else if (code === "account_locked") {
               toast.error(message, {
                 duration: 8000,
-                description: "Por motivos de segurança, aguarde o tempo indicado antes de tentar novamente.",
+                description:
+                  "Por motivos de segurança, aguarde o tempo indicado antes de tentar novamente.",
               });
             } else {
               toast.error(message);
@@ -79,13 +85,13 @@ export function LoginForm() {
   };
 
   return (
-    <div className="max-w-md w-full mx-auto space-y-8">
-      <div className="space-y-2">
-        <h1 className="font-display font-bold text-2xl sm:text-3xl text-zinc-950 dark:text-white tracking-tight leading-tight">
-          Acesse sua plataforma
+    <div className="max-w-md w-full mx-auto space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-foreground tracking-tight">
+          Acesse sua conta
         </h1>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Insira suas credenciais corporativas de assessora de casamentos.
+        <p className="text-sm text-muted-foreground">
+          Entre com seu e-mail e senha para gerenciar os eventos da assessoria.
         </p>
       </div>
 
@@ -96,15 +102,12 @@ export function LoginForm() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                  Endereço de E-mail
-                </FormLabel>
+                <FormLabel>E-mail</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
                     autoComplete="username"
-                    className="text-xs border-zinc-200 dark:border-zinc-850 bg-zinc-50 dark:bg-zinc-900 rounded-xl placeholder-zinc-400 focus-visible:ring-aura-500/30 focus-visible:border-aura-500 font-medium"
-                    placeholder="helena@simaceito.com"
+                    placeholder="voce@assessoria.com"
                     {...field}
                   />
                 </FormControl>
@@ -118,13 +121,11 @@ export function LoginForm() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <div className="flex justify-between items-center mb-1.5">
-                  <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                    Senha de Acesso
-                  </FormLabel>
+                <div className="flex justify-between items-center">
+                  <FormLabel>Senha</FormLabel>
                   <Link
                     to="/forgot-password"
-                    className="text-[10px] font-semibold text-aura-600 dark:text-aura-400 hover:underline cursor-pointer"
+                    className="text-xs font-medium text-primary hover:underline"
                   >
                     Esqueceu sua senha?
                   </Link>
@@ -142,54 +143,53 @@ export function LoginForm() {
             )}
           />
 
-          <div className="flex items-center gap-2 pt-1">
+          {/* TODO(#522): persistir duração da sessão no backend conforme "Lembrar de mim". */}
+          <div className="flex items-center gap-2">
             <Checkbox id="rememberMe" />
             <label
               htmlFor="rememberMe"
-              className="text-xs text-zinc-500 dark:text-zinc-400 font-medium cursor-pointer"
+              className="text-sm text-muted-foreground cursor-pointer"
             >
               Lembrar de mim neste dispositivo
             </label>
           </div>
 
-          <Button
-            type="submit"
-            disabled={isPending}
-            className="w-full mt-4 bg-aura-600 hover:bg-aura-700 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-aura-500/20 active:scale-[0.98]"
-          >
+          <Button type="submit" disabled={isPending} className="w-full">
             {isPending ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Validando credenciais...
+                <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
+                Entrando...
               </>
             ) : (
-              "Acessar painel"
+              "Entrar"
             )}
           </Button>
         </form>
       </Form>
 
-      <div className="relative flex py-1 items-center">
-        <div className="flex-grow border-t border-zinc-150 dark:border-zinc-800/80" />
-        <span className="flex-shrink mx-4 text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-          Ou continue com
-        </span>
-        <div className="flex-grow border-t border-zinc-150 dark:border-zinc-800/80" />
-      </div>
+      {HAS_GOOGLE_OAUTH ? (
+        <>
+          <div className="relative flex py-1 items-center">
+            <div className="flex-grow border-t border-border" />
+            <span className="shrink mx-3 text-xs text-muted-foreground">
+              ou continue com
+            </span>
+            <div className="flex-grow border-t border-border" />
+          </div>
 
-      <SocialButtons />
+          <SocialButtons />
+        </>
+      ) : null}
 
-      <div className="text-center pt-2">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Sua agência é nova no Sim, Aceito!?{" "}
-          <Link
-            to="/register"
-            className="font-bold text-aura-600 dark:text-aura-400 hover:underline"
-          >
-            Solicite seu convite ↗
-          </Link>
-        </p>
-      </div>
+      <p className="text-center text-sm text-muted-foreground">
+        Ainda não tem conta?{" "}
+        <Link
+          to="/register"
+          className="font-medium text-primary hover:underline"
+        >
+          Criar conta
+        </Link>
+      </p>
     </div>
   );
 }

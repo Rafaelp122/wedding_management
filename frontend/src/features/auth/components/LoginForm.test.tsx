@@ -13,19 +13,19 @@ describe("LoginForm", () => {
   it("renders the login form", () => {
     render(<LoginForm />);
 
-    expect(screen.getByText("Acesse sua plataforma")).toBeInTheDocument();
-    expect(screen.getByText("Endereço de E-mail")).toBeInTheDocument();
-    expect(screen.getByText("Senha de Acesso")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /acessar painel/i }),
+      screen.getByRole("heading", { name: "Acesse sua conta" }),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("E-mail")).toBeInTheDocument();
+    expect(screen.getByLabelText("Senha")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
   });
 
   it("shows validation errors for empty fields", async () => {
     render(<LoginForm />);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /acessar painel/i }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     await screen.findByText(/invalid/i);
     expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("LoginForm", () => {
     render(<LoginForm />);
 
     const user = userEvent.setup();
-    const emailInput = screen.getByPlaceholderText("helena@simaceito.com");
+    const emailInput = screen.getByPlaceholderText("voce@assessoria.com");
     const passwordInput = screen.getByPlaceholderText("••••••••");
 
     await user.type(emailInput, "admin@test.com");
@@ -63,14 +63,14 @@ describe("LoginForm", () => {
 
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "admin@test.com",
     );
     await user.type(screen.getByPlaceholderText("••••••••"), "12345678");
-    await user.click(screen.getByRole("button", { name: /acessar painel/i }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith("Bem-vindo, Admin!");
+      expect(toast.success).toHaveBeenCalledWith("Olá, Admin!");
       expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
     });
   });
@@ -87,11 +87,11 @@ describe("LoginForm", () => {
 
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "wrong@test.com",
     );
     await user.type(screen.getByPlaceholderText("••••••••"), "wrongpass");
-    await user.click(screen.getByRole("button", { name: /acessar painel/i }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalled();
@@ -116,11 +116,11 @@ describe("LoginForm", () => {
 
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "pending@test.com",
     );
     await user.type(screen.getByPlaceholderText("••••••••"), "wrongpass");
-    await user.click(screen.getByRole("button", { name: /acessar painel/i }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
@@ -153,13 +153,13 @@ describe("LoginForm", () => {
 
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "admin@test.com",
     );
     await user.type(screen.getByPlaceholderText("••••••••"), "12345678");
-    await user.click(screen.getByRole("button", { name: /acessar painel/i }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
 
-    await screen.findByText("Validando credenciais...");
+    await screen.findByText("Entrando...");
     resolvePromise!();
   });
 
@@ -169,7 +169,8 @@ describe("LoginForm", () => {
       http.post("*/api/v1/auth/token/", () => {
         return HttpResponse.json(
           {
-            detail: "Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em 900 segundos.",
+            detail:
+              "Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em 900 segundos.",
             code: "account_locked",
           },
           { status: 429 },
@@ -180,11 +181,11 @@ describe("LoginForm", () => {
     render(<LoginForm />);
     const user = userEvent.setup();
     await user.type(
-      screen.getByPlaceholderText("helena@simaceito.com"),
+      screen.getByPlaceholderText("voce@assessoria.com"),
       "locked@test.com",
     );
     await user.type(screen.getByPlaceholderText("••••••••"), "wrongpass");
-    await user.click(screen.getByRole("button", { name: /acessar painel/i }));
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(

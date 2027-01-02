@@ -26,13 +26,14 @@ import { SocialButtons } from "./SocialButtons";
 
 import type { ErrorType } from "@/api/api-client";
 
+const HAS_GOOGLE_OAUTH = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
+
 const RegisterFormSchema = AuthRegisterUserBody.extend({
-    confirm_password: z.string().min(1, "Confirme sua senha"),
-  })
-  .refine((data) => data.password === data.confirm_password, {
-    message: "Senhas não conferem",
-    path: ["confirm_password"],
-  });
+  confirm_password: z.string().min(1, "Confirme sua senha"),
+}).refine((data) => data.password === data.confirm_password, {
+  message: "Senhas não conferem",
+  path: ["confirm_password"],
+});
 
 type RegisterFormData = z.infer<typeof RegisterFormSchema>;
 
@@ -55,15 +56,18 @@ export function RegisterForm() {
   const passwordValue = useWatch({ control: form.control, name: "password" });
 
   const onSubmit = (data: RegisterFormData) => {
-    // Remove confirm_password before sending to API
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { confirm_password, ...payload } = data;
     mutate(
       { data: payload },
       {
         onSuccess: () => {
-          toast.success("Conta criada com sucesso! Verifique sua caixa de entrada para ativar a conta.");
-          navigate(`/verify-email-pending?email=${encodeURIComponent(data.email)}`);
+          toast.success(
+            "Conta criada com sucesso! Verifique sua caixa de entrada para ativar a conta.",
+          );
+          navigate(
+            `/verify-email-pending?email=${encodeURIComponent(data.email)}`,
+          );
         },
         onError: (error: ErrorType) => {
           const hasFieldErrors = mapErrorsToForm(error, form.setError);
@@ -82,34 +86,25 @@ export function RegisterForm() {
   return (
     <div className="max-w-md w-full mx-auto space-y-6">
       <div className="space-y-1.5">
-        <h1 className="font-display font-bold text-2xl sm:text-3xl text-zinc-950 dark:text-white tracking-tight leading-tight">
-          Comece o seu teste
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-foreground tracking-tight">
+          Criar conta
         </h1>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          14 dias grátis. Sem cartão de crédito. Ativação instantânea.
+        <p className="text-sm text-muted-foreground">
+          Cadastre sua assessoria. Enviaremos um link por e-mail para ativar o acesso.
         </p>
       </div>
 
       <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-3.5"
-        >
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField
               control={form.control}
               name="first_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                    Nome
-                  </FormLabel>
+                  <FormLabel>Nome</FormLabel>
                   <FormControl>
-                    <Input
-                      className="text-xs border-zinc-200 dark:border-zinc-855 bg-zinc-50 dark:bg-zinc-900 rounded-xl placeholder-zinc-400 focus-visible:ring-aura-500/30 focus-visible:border-aura-500 font-medium"
-                      placeholder="Helena"
-                      {...field}
-                    />
+                    <Input placeholder="Ana" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -120,15 +115,9 @@ export function RegisterForm() {
               name="last_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                    Sobrenome
-                  </FormLabel>
+                  <FormLabel>Sobrenome</FormLabel>
                   <FormControl>
-                    <Input
-                      className="text-xs border-zinc-200 dark:border-zinc-855 bg-zinc-50 dark:bg-zinc-900 rounded-xl placeholder-zinc-400 focus-visible:ring-aura-500/30 focus-visible:border-aura-500 font-medium"
-                      placeholder="Costa"
-                      {...field}
-                    />
+                    <Input placeholder="Silva" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -141,15 +130,12 @@ export function RegisterForm() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                  E-mail de Trabalho
-                </FormLabel>
+                <FormLabel>E-mail profissional</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
                     autoComplete="username"
-                    className="text-xs border-zinc-200 dark:border-zinc-855 bg-zinc-50 dark:bg-zinc-900 rounded-xl placeholder-zinc-400 focus-visible:ring-aura-500/30 focus-visible:border-aura-500 font-medium"
-                    placeholder="nome@agencia.com"
+                    placeholder="voce@assessoria.com"
                     {...field}
                   />
                 </FormControl>
@@ -163,15 +149,9 @@ export function RegisterForm() {
             name="company_name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                  Nome da sua Assessoria / Agência
-                </FormLabel>
+                <FormLabel>Nome da assessoria</FormLabel>
                 <FormControl>
-                  <Input
-                    className="text-xs border-zinc-200 dark:border-zinc-855 bg-zinc-50 dark:bg-zinc-900 rounded-xl placeholder-zinc-400 focus-visible:ring-aura-500/30 focus-visible:border-aura-500 font-medium"
-                    placeholder="Sua Assessoria de Eventos"
-                    {...field}
-                  />
+                  <Input placeholder="Nome da sua assessoria" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -183,12 +163,9 @@ export function RegisterForm() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                  Senha de Acesso
-                </FormLabel>
+                <FormLabel>Senha</FormLabel>
                 <FormControl>
                   <PasswordInput
-                    id="regPassword"
                     autoComplete="new-password"
                     maxLength={128}
                     placeholder="••••••••"
@@ -206,12 +183,9 @@ export function RegisterForm() {
             name="confirm_password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-bold text-zinc-450 dark:text-zinc-500 uppercase tracking-wider">
-                  Confirmar Senha
-                </FormLabel>
+                <FormLabel>Confirmar senha</FormLabel>
                 <FormControl>
                   <PasswordInput
-                    id="regConfirmPassword"
                     autoComplete="new-password"
                     maxLength={128}
                     placeholder="••••••••"
@@ -223,54 +197,50 @@ export function RegisterForm() {
             )}
           />
 
-          <div className="flex items-center gap-2 pt-0.5">
-            <Checkbox id="agreeTerms" />
+          {/* TODO(#522): validar aceite obrigatório e vincular aos Termos de Uso e Privacidade. */}
+          <div className="flex items-start gap-2">
+            <Checkbox id="agreeTerms" className="mt-0.5" />
             <label
               htmlFor="agreeTerms"
-              className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium cursor-pointer"
+              className="text-xs text-muted-foreground leading-snug cursor-pointer"
             >
-              Eu concordo com os Termos de Uso e Política de Privacidade
+              Concordo com os Termos de Uso e a Política de Privacidade
             </label>
           </div>
 
-          <Button
-            type="submit"
-            disabled={isPending}
-            className="w-full mt-2 bg-aura-600 hover:bg-aura-700 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-aura-500/20 active:scale-[0.98]"
-          >
+          <Button type="submit" disabled={isPending} className="w-full">
             {isPending ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Criando sua agência...
+                <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
+                Criando conta...
               </>
             ) : (
-              "Criar minha conta agora"
+              "Criar conta"
             )}
           </Button>
         </form>
       </Form>
 
-      <div className="relative flex py-0.5 items-center">
-        <div className="flex-grow border-t border-zinc-150 dark:border-zinc-800/80" />
-        <span className="flex-shrink mx-4 text-[9px] font-bold text-zinc-400 uppercase tracking-widest">
-          Ou continue com
-        </span>
-        <div className="flex-grow border-t border-zinc-150 dark:border-zinc-800/80" />
-      </div>
+      {HAS_GOOGLE_OAUTH ? (
+        <>
+          <div className="relative flex py-1 items-center">
+            <div className="flex-grow border-t border-border" />
+            <span className="shrink mx-3 text-xs text-muted-foreground">
+              ou continue com
+            </span>
+            <div className="flex-grow border-t border-border" />
+          </div>
 
-      <SocialButtons />
+          <SocialButtons />
+        </>
+      ) : null}
 
-      <div className="text-center pt-1.5">
-        <p className="text-xs text-zinc-550 dark:text-zinc-450">
-          Já possui uma conta na plataforma?{" "}
-          <Link
-            to="/login"
-            className="font-bold text-aura-600 dark:text-aura-400 hover:underline"
-          >
-            Acessar Painel ↗
-          </Link>
-        </p>
-      </div>
+      <p className="text-center text-sm text-muted-foreground">
+        Já tem uma conta?{" "}
+        <Link to="/login" className="font-medium text-primary hover:underline">
+          Entrar
+        </Link>
+      </p>
     </div>
   );
 }

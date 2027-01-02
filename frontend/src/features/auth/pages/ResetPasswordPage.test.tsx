@@ -15,9 +15,9 @@ describe("ResetPasswordPage", () => {
       initialEntries: ["/reset-password?uid=testuid"], // Missing token
     });
 
-    expect(screen.getByText("Link Inválido")).toBeInTheDocument();
+    expect(screen.getByText("Link inválido")).toBeInTheDocument();
     expect(
-      screen.getByText("O link de redefinição de senha é inválido ou expirou. Por favor, solicite um novo link.")
+      screen.getByText("O link de redefinição de senha é inválido ou expirou. Solicite um novo link.")
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /solicitar novo link/i })
@@ -30,7 +30,7 @@ describe("ResetPasswordPage", () => {
     });
 
     expect(document.title).toContain("Redefinir Senha");
-    expect(screen.getByText("Redefinir Senha")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Redefinir senha" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /redefinir senha/i })
     ).toBeInTheDocument();

@@ -7,15 +7,15 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout
-      heroQuote="Sua arte é criar memórias inesquecíveis. Nossa ciência é garantir que os bastidores sejam impecáveis."
-      heroBadgeLabel="// Fine Art Operational Excellence"
-      heroBoxTitle="Template Campestre Ativo"
-      heroBoxSubtitle="Marcos de faturamento e 82 tarefas configuradas"
-      heroBoxBadge="100% Pronto"
-      heroBoxLeftLabel="Checklists Inicial"
-      heroBoxLeftValue="Fases 1 a 6 Sincronizadas"
-      heroBoxRightLabel="Faturamento Padrão"
-      heroBoxRightValue="Ativado Automático"
+      heroQuote="Organize todos os casamentos da assessoria com clareza do início ao grande dia."
+      heroBadgeLabel="Sim, Aceito!"
+      heroBoxTitle="Pronto para começar"
+      heroBoxSubtitle="Configure sua assessoria e cadastre o primeiro casal"
+      heroBoxBadge="Gratuito"
+      heroBoxLeftLabel="Planejamento"
+      heroBoxLeftValue="Fases e marcos"
+      heroBoxRightLabel="Fornecedores"
+      heroBoxRightValue="Contratos e despesas"
     >
       <RegisterForm />
     </AuthLayout>

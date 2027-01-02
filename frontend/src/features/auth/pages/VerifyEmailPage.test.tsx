@@ -28,7 +28,7 @@ describe("VerifyEmailPage", () => {
   it("should show invalid state if uid or token is missing", () => {
     render(<TestWrapper />, { initialEntries: ["/verify-email?uid=123"] });
 
-    expect(screen.getByRole("heading", { name: "Erro na Ativação" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Erro na ativação" })).toBeInTheDocument();
     expect(screen.getByText("Link de verificação inválido ou expirado.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reenviar e-mail de ativação" })).toBeInTheDocument();
   });
@@ -43,11 +43,11 @@ describe("VerifyEmailPage", () => {
     expect(screen.getByRole("heading", { name: "Ativando sua conta..." })).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Conta Ativada!" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Conta ativada" })).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Sua conta foi ativada com sucesso! Você já pode acessar a plataforma.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Acessar painel" })).toBeInTheDocument();
+    expect(screen.getByText("Sua conta foi ativada com sucesso. Faça login para começar.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ir para o login" })).toBeInTheDocument();
   });
 
   it("should show error state if verification fails", async () => {
@@ -63,7 +63,7 @@ describe("VerifyEmailPage", () => {
     render(<TestWrapper />, { initialEntries: ["/verify-email?uid=123&token=abc"] });
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Erro na Ativação" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Erro na ativação" })).toBeInTheDocument();
     });
 
     const user = userEvent.setup();

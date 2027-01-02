@@ -13,36 +13,35 @@ export function PasswordStrengthMeter({
     return null;
   }
 
-  const { score, label, colorClass, feedback } = calculatePasswordStrength(password);
+  const { score, label, colorClass, feedback } =
+    calculatePasswordStrength(password);
 
   return (
     <div className={`space-y-1.5 pt-1 ${className}`} aria-live="polite">
-      <div className="flex items-center justify-between text-[10px]">
-        <span className="text-zinc-500 dark:text-zinc-400 font-medium">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-muted-foreground font-medium">
           Força da senha:
         </span>
         <span
           className={`font-semibold ${
             score === 0
-              ? "text-red-500"
-              : score === 1
-                ? "text-amber-500"
-                : score === 2
-                  ? "text-yellow-600 dark:text-yellow-400"
-                  : "text-emerald-600 dark:text-emerald-400"
+              ? "text-destructive"
+              : score === 1 || score === 2
+                ? "text-warning-subtle-foreground"
+                : "text-success-subtle-foreground"
           }`}
         >
           {label}
         </span>
       </div>
 
-      <div className="grid grid-cols-4 gap-1 h-1.5 w-full bg-zinc-100 dark:bg-zinc-800/80 rounded-full overflow-hidden p-0.5">
+      <div className="grid grid-cols-4 gap-1 h-1.5 w-full bg-muted rounded-full overflow-hidden p-0.5">
         {[1, 2, 3, 4].map((step) => {
           const isActive = score >= step;
           return (
             <div
               key={step}
-              className={`h-full rounded-full transition-all duration-300 ${
+              className={`h-full rounded-full transition-colors ${
                 isActive ? colorClass : "bg-transparent"
               }`}
             />
@@ -50,11 +49,11 @@ export function PasswordStrengthMeter({
         })}
       </div>
 
-      {feedback && score < 3 && (
-        <p className="text-[10px] text-zinc-400 dark:text-zinc-500 leading-tight">
+      {feedback && score < 3 ? (
+        <p className="text-xs text-muted-foreground leading-tight">
           {feedback}
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

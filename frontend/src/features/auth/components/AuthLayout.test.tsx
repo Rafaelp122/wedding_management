@@ -61,14 +61,25 @@ describe("AuthLayout", () => {
     expect(screen.getByText("$200")).toBeInTheDocument();
   });
 
-  it("renders theme toggle button", () => {
+  it("renders accessible theme toggle button", () => {
     render(
       <AuthLayout {...defaultProps}>
         <p>Child</p>
       </AuthLayout>,
     );
 
-    const toggle = screen.getByRole("switch");
+    const toggle = screen.getByRole("switch", { name: "Alternar tema" });
     expect(toggle).toBeInTheDocument();
+  });
+
+  it("renders single-column card layout when hero props are omitted", () => {
+    render(
+      <AuthLayout>
+        <p>Transactional form</p>
+      </AuthLayout>,
+    );
+
+    expect(screen.getByText("Transactional form")).toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 });
