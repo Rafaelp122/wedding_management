@@ -11,8 +11,13 @@ from apps.contracts.services.contract_service import ContractService
 from apps.contracts.tests.factories import (
     SupplierFactory as _SupplierFactory,
 )
+from apps.finances.models import Expense
 from apps.finances.services.budget_service import BudgetService
-from apps.finances.tests.factories import BudgetCategoryFactory, BudgetFactory
+from apps.finances.tests.factories import (
+    BudgetCategoryFactory,
+    BudgetFactory,
+)
+from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.logistics.models import Item
 from apps.logistics.schemas import ItemIn
 from apps.logistics.services.item_service import ItemService
@@ -36,6 +41,10 @@ from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
 def ContractFactory(*args: Any, **kwargs: Any) -> Contract:
     return cast(Contract, _ContractFactory(*args, **kwargs))
+
+
+def ExpenseFactory(*args: Any, **kwargs: Any) -> Expense:
+    return cast(Expense, _ExpenseFactory(*args, **kwargs))
 
 
 def ItemFactory(*args: Any, **kwargs: Any) -> Item:
@@ -1175,6 +1184,45 @@ class TestLogisticsItemsAPI:
         assert res.status_code == 200
         items = res.json()["items"]
         assert [item["name"] for item in items] == ["Item Solto"]
+
+    def test_list_items_expense_filter_and_estimated_total(
+        self, auth_client: Any, user: User
+    ) -> None:
+        """expense_id filtra itens avulsos e serializa estimated_total e supplier_name."""
+        wedding = WeddingFactory(company=user.company)
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+            name="Compra Velas",
+        )
+        supplier = SupplierFactory(company=user.company, name="Loja Luz")
+        ItemFactory(
+            wedding=wedding,
+            contract=None,
+            expense=expense,
+            supplier=supplier,
+            name="Vela LED",
+            quantity=10,
+            estimated_unit_price=Decimal("12.50"),
+        )
+        ItemFactory(wedding=wedding, contract=None, expense=None, name="Outro")
+
+        res = auth_client.get(
+            f"/api/v1/logistics/items/?wedding_id={wedding.uuid}&expense_id={expense.uuid}"
+        )
+        assert res.status_code == 200
+        items = res.json()["items"]
+        assert len(items) == 1
+        assert items[0]["name"] == "Vela LED"
+        assert items[0]["expense_name"] == "Compra Velas"
+        assert items[0]["supplier_name"] == "Loja Luz"
+        assert items[0]["estimated_total"] == "125.00"
 
     def test_crud_and_transition_items(self, auth_client: Any, user: User) -> None:
         wedding = WeddingFactory(company=user.company)

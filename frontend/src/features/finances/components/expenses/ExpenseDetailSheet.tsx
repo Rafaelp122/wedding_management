@@ -10,6 +10,7 @@ import {
   useFinancesInstallmentsAdjust,
   useFinancesExpensesRead,
 } from "@/api/generated/v1/endpoints/finances/finances";
+import { useLogisticsItemsList } from "@/api/generated/v1/endpoints/logistics/logistics";
 import { getApiErrorInfo } from "@/api/error-utils";
 import { invalidateWeddingFinanceQueries } from "@/features/finances/utils/invalidateFinanceQueries";
 
@@ -41,6 +42,12 @@ export function ExpenseDetailSheet({
 
   const { data: installmentsResponse, isLoading: isLoadingInstallments } =
     useFinancesInstallmentsList({ expense_id: liveExpense.uuid });
+
+  const { data: linkedItemsResponse } = useLogisticsItemsList(
+    { expense_id: liveExpense.uuid, limit: 100 },
+    { query: { enabled: open } },
+  );
+  const linkedItems = linkedItemsResponse?.data?.items ?? [];
 
   const markAsPaidMutation = useFinancesInstallmentsMarkAsPaid();
   const unmarkAsPaidMutation = useFinancesInstallmentsUnmarkAsPaid();
@@ -103,6 +110,7 @@ export function ExpenseDetailSheet({
     <ExpenseDetailSheetPresenter
       expense={liveExpense}
       installments={installments}
+      linkedItems={linkedItems}
       open={open}
       onOpenChange={onOpenChange}
       isLoadingInstallments={isLoadingInstallments}

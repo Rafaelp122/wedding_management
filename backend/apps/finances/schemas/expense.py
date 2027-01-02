@@ -36,6 +36,7 @@ class ExpenseIn(Schema):
 
     category: UUID4
     contract: UUID4 | None = None
+    supplier: UUID4 | None = None
     name: str = Field(min_length=1, max_length=255)
     description: str = Field(default="", max_length=1000)
     estimated_amount: Decimal = Field(ge=0)
@@ -50,6 +51,7 @@ class ExpensePatchIn(Schema):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     contract: UUID4 | None = None
+    supplier: UUID4 | None = None
     name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=1000)
     estimated_amount: Decimal | None = Field(default=None, ge=0)
@@ -93,6 +95,7 @@ class ExpenseOut(Schema):
     wedding: UUID4 = Field(alias="wedding.uuid")
     category: UUID4 = Field(alias="category.uuid")
     contract: UUID4 | None = None
+    supplier: UUID4 | None = None
 
     name: str
     description: str = ""
@@ -100,6 +103,7 @@ class ExpenseOut(Schema):
     actual_amount: Decimal
     category_name: str = ""
     contract_description: str | None = None
+    supplier_name: str = ""
     status: str = "PENDING"
     installments_count: int = 0
     paid_installments_count: int = 0
@@ -141,6 +145,32 @@ class ExpenseOut(Schema):
                 contract = obj._state.fields_cache["contract"]
                 return contract.uuid if contract else None
         return None
+
+    @staticmethod
+    def _cached_supplier(obj: "Expense") -> Any | None:
+        """Retorna o fornecedor já carregado em memória priorizando o contrato."""
+        if not hasattr(obj, "_state"):
+            return None
+        if obj.contract_id and "contract" in obj._state.fields_cache:
+            contract = obj._state.fields_cache["contract"]
+            if contract is not None and hasattr(contract, "_state"):
+                return contract._state.fields_cache.get("supplier")
+            return None
+        if obj.supplier_id and "supplier" in obj._state.fields_cache:
+            return obj._state.fields_cache["supplier"]
+        return None
+
+    @staticmethod
+    def resolve_supplier(obj: "Expense") -> UUID4 | None:
+        """Resolve o UUID do fornecedor em memória (via contrato ou direto)."""
+        supplier = ExpenseOut._cached_supplier(obj)
+        return supplier.uuid if supplier else None
+
+    @staticmethod
+    def resolve_supplier_name(obj: "Expense") -> str:
+        """Resolve o nome do fornecedor em memória (via contrato ou direto)."""
+        supplier = ExpenseOut._cached_supplier(obj)
+        return str(supplier.name or "") if supplier else ""
 
     @staticmethod
     def resolve_category_name(obj: "Expense") -> str:

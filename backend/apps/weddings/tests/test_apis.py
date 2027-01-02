@@ -37,7 +37,7 @@ class TestWeddingNinjaAPI:
         payload = {
             "groom_name": "Rafael Ninja",
             "bride_name": "Noiva de Teste",
-            "date": "2026-12-31",
+            "date": (timezone.now().date() + timedelta(days=30)).isoformat(),
             "location": "Espaço Alvorada",
             "expected_guests": 150,
             "total_estimated": "50000.00",

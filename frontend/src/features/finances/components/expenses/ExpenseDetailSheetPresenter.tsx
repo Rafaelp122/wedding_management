@@ -3,6 +3,8 @@ import { RefreshCw } from "lucide-react";
 
 import type { ExpenseOut } from "@/api/generated/v1/models/expenseOut";
 import type { InstallmentOut } from "@/api/generated/v1/models/installmentOut";
+import type { ItemOut } from "@/api/generated/v1/models/itemOut";
+import { DELIVERY_STATUS_LABELS } from "@/features/logistics/constants";
 import { formatCurrencyBR } from "@/lib/formatters";
 import { calculateExpenseProgress } from "@/features/finances/utils/expenseCalculations";
 
@@ -31,6 +33,7 @@ import { statusVariant, statusLabel } from "./constants";
 export interface ExpenseDetailSheetPresenterProps {
   expense: ExpenseOut;
   installments: InstallmentOut[];
+  linkedItems?: ItemOut[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isLoadingInstallments: boolean;
@@ -48,6 +51,7 @@ export interface ExpenseDetailSheetPresenterProps {
 export function ExpenseDetailSheetPresenter({
   expense,
   installments,
+  linkedItems = [],
   open,
   onOpenChange,
   isLoadingInstallments,
@@ -96,6 +100,14 @@ export function ExpenseDetailSheetPresenter({
                   Contrato:{" "}
                   <span className="font-medium text-foreground">
                     {expense.contract_description}
+                  </span>
+                </p>
+              ) : null}
+              {expense.supplier_name ? (
+                <p className="text-sm">
+                  Fornecedor:{" "}
+                  <span className="font-medium text-foreground">
+                    {expense.supplier_name}
                   </span>
                 </p>
               ) : null}
@@ -173,6 +185,37 @@ export function ExpenseDetailSheetPresenter({
               </div>
             )}
           </div>
+
+          {linkedItems.length > 0 ? (
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold">
+                Itens Vinculados ({linkedItems.length})
+              </h4>
+              <div className="rounded-md border divide-y divide-border">
+                {linkedItems.map((item) => {
+                  const delivery = item.delivery_status || "PENDING";
+                  return (
+                    <div
+                      key={item.uuid}
+                      className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="truncate font-medium">
+                          {item.name}
+                        </span>
+                        <span className="font-mono text-xs text-muted-foreground shrink-0">
+                          {item.quantity}x
+                        </span>
+                      </div>
+                      <Badge variant="outline" className="text-[10px] shrink-0">
+                        {DELIVERY_STATUS_LABELS[delivery] || delivery}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>

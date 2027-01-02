@@ -13,6 +13,7 @@ export interface ExpenseOut {
   wedding: string;
   category: string;
   contract?: string | null;
+  supplier?: string | null;
   name: string;
   description?: string;
   /** @pattern ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$ */
@@ -21,6 +22,7 @@ export interface ExpenseOut {
   actual_amount: string;
   category_name?: string;
   contract_description?: string | null;
+  supplier_name?: string;
   status?: string;
   installments_count?: number;
   paid_installments_count?: number;

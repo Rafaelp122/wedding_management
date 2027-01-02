@@ -14,6 +14,7 @@ from apps.tenants.managers import TenantManager, WeddingOwnedQuerySet
 
 if TYPE_CHECKING:
     from apps.contracts.models.contract import Contract
+    from apps.finances.models.expense import Expense
     from apps.logistics.models import SupplyItem  # noqa: F401
 
 
@@ -36,9 +37,17 @@ class ItemQuerySet(WeddingOwnedQuerySet["SupplyItem"]):
             return self.filter(contract__uuid=contract.uuid)
         return self.filter(contract__uuid=contract)
 
+    def for_expense(self, expense: UUID | str | Expense | None = None) -> ItemQuerySet:
+        """Filtra itens avulsos associados a uma despesa específica."""
+        if not expense:
+            return self
+        if hasattr(expense, "uuid"):
+            return self.filter(expense__uuid=expense.uuid)
+        return self.filter(expense__uuid=expense)
+
     def unlinked(self) -> ItemQuerySet:
-        """Filtra itens ainda não vinculados a nenhum contrato."""
-        return self.filter(contract__isnull=True)
+        """Filtra itens sem vínculo com contrato nem com despesa avulsa."""
+        return self.filter(contract__isnull=True, expense__isnull=True)
 
     def by_status(self, status: str | None = None) -> ItemQuerySet:
         """Filtra itens pelo status de aquisição."""
@@ -59,8 +68,14 @@ class ItemQuerySet(WeddingOwnedQuerySet["SupplyItem"]):
         return self.filter(Q(name__icontains=query) | Q(description__icontains=query))
 
     def with_details(self) -> ItemQuerySet:
-        """Carrega relacionamentos de wedding, contract e fornecedor para evitar N+1."""
-        return self.select_related("wedding", "contract", "contract__supplier")
+        """Carrega relacionamentos para evitar N+1 na serialização de itens."""
+        return self.select_related(
+            "wedding",
+            "contract",
+            "contract__supplier",
+            "expense",
+            "supplier",
+        )
 
 
 ItemManager = TenantManager.from_queryset(ItemQuerySet)

@@ -10,6 +10,7 @@
  */
 export interface ExpensePatchIn {
   contract?: string | null;
+  supplier?: string | null;
   name?: string | null;
   description?: string | null;
   estimated_amount?: number | string | null;

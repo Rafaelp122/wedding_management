@@ -216,4 +216,52 @@ describe("CreateItemDialog", () => {
       { timeout: 5000 },
     );
   });
+
+  it("shows estimated subtotal and hides expense/supplier when contract is selected", async () => {
+    server.use(
+      http.get("*/api/v1/contracts/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "c-1", name: "Contrato Buffet" }],
+          count: 1,
+        }),
+      ),
+      http.get("*/api/v1/finances/expenses/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "exp-1", name: "Despesa Velas" }],
+          count: 1,
+        }),
+      ),
+      http.get("*/api/v1/suppliers/", () =>
+        HttpResponse.json({
+          items: [{ uuid: "sup-1", name: "Loja Luz" }],
+          count: 1,
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <CreateItemDialog
+        weddingUuid={weddingUuid}
+        open={true}
+        onOpenChange={onOpenChange}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    await user.type(screen.getByLabelText("Preço Unit. Est. (Opcional)"), "15");
+    expect(await screen.findByText(/Subtotal estimado:/)).toBeInTheDocument();
+    expect(screen.getByText(/15,00/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: /contrato/i }));
+    await user.click(
+      await screen.findByRole("option", { name: "Contrato Buffet" }),
+    );
+    expect(
+      screen.queryByRole("combobox", { name: /despesa avulsa/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Fornecedor e financeiro definidos pelo contrato/i),
+    ).toBeInTheDocument();
+  });
 });

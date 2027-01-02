@@ -51,6 +51,8 @@ erDiagram
     Budget ||--o{ BudgetCategory : "aloca (1:N / CASCADE)"
     BudgetCategory ||--o{ Expense : "classifica (1:N / PROTECT)"
     Contract |o--o| Expense : "origina (0..1:1 / SET_NULL)"
+    Supplier |o--o{ Expense : "recebe avulso (0..1:N / SET_NULL)"
+    Expense |o--o{ SupplyItem : "cobre avulso (0..1:N / SET_NULL)"
     Expense ||--|{ Installment : "divide em (1:N / CASCADE)"
     Installment |o--o{ Event : "projeta na agenda (0..1:N / SET_NULL)"
 
@@ -81,7 +83,8 @@ erDiagram
         bigint company_id FK "Company (Tenant)"
         bigint wedding_id FK "Wedding"
         bigint category_id FK "BudgetCategory (PROTECT)"
-        bigint contract_id FK "Contract (SET_NULL, Opcional)"
+        bigint contract_id FK "Contract (OneToOne, SET_NULL, Opcional — BR-F02)"
+        bigint supplier_id FK "Supplier (SET_NULL, NULL quando há contrato)"
         string name "Nome do Gasto"
         decimal estimated_amount "Valor Previsto"
         decimal actual_amount "Valor Fechado (Zero-Tolerance)"

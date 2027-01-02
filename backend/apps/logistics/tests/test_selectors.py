@@ -13,6 +13,12 @@ from django.test import override_settings
 
 from apps.contracts.tests.factories import ContractFactory as _ContractFactory
 from apps.core.exceptions import ObjectNotFoundError
+from apps.finances.models import Expense
+from apps.finances.tests.factories import (
+    BudgetCategoryFactory,
+    BudgetFactory,
+)
+from apps.finances.tests.factories import ExpenseFactory as _ExpenseFactory
 from apps.logistics.models import SupplyItem
 from apps.logistics.selectors import (
     item_get_selector,
@@ -30,6 +36,10 @@ from apps.weddings.tests.factories import WeddingFactory as _WeddingFactory
 
 def ContractFactory(*args: Any, **kwargs: Any) -> Any:
     return _ContractFactory(*args, **kwargs)
+
+
+def ExpenseFactory(*args: Any, **kwargs: Any) -> Expense:
+    return cast(Expense, _ExpenseFactory(*args, **kwargs))
 
 
 def ItemFactory(*args: Any, **kwargs: Any) -> SupplyItem:
@@ -78,18 +88,36 @@ class TestItemQuerySet:
             assert qs.first() == item_c
 
     def test_unlinked_filter(self, user: User) -> None:
-        """unlinked filtra apenas itens ainda sem contrato."""
+        """unlinked exclui itens vinculados a contrato ou a despesa avulsa."""
         wedding = WeddingFactory(user_context=user)
         contract = ContractFactory(wedding=wedding, company=user.company)
+        budget = BudgetFactory(wedding=wedding, company=user.company)
+        category = BudgetCategoryFactory(
+            wedding=wedding, budget=budget, company=user.company
+        )
+        expense = ExpenseFactory(
+            wedding=wedding,
+            category=category,
+            company=user.company,
+            contract=None,
+        )
         ItemFactory(wedding=wedding, contract=contract, company=user.company)
+        ItemFactory(
+            wedding=wedding, contract=None, expense=expense, company=user.company
+        )
         unlinked_item = ItemFactory(
-            wedding=wedding, contract=None, company=user.company
+            wedding=wedding, contract=None, expense=None, company=user.company
         )
 
         with tenant_context(user.company):
             qs = SupplyItem.objects.unlinked()
             assert qs.count() == 1
             assert qs.first() == unlinked_item
+
+            by_exp = item_list_selector(
+                wedding_id=wedding.uuid, expense_id=expense.uuid
+            )
+            assert by_exp.count() == 1
 
     def test_search_filter(self, user: User) -> None:
         """search filtra itens por nome."""

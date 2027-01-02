@@ -16,11 +16,13 @@ import {
   ACQUISITION_STATUS_OPTIONS,
   ITEM_STATUS_LABELS,
 } from "@/features/logistics/constants";
+import { formatCurrencyBR } from "@/lib/formatters";
 
 export interface ItemDraft {
   key: string;
   name: string;
   quantity: number;
+  estimated_unit_price?: number | null;
   acquisition_status: string;
 }
 
@@ -36,21 +38,29 @@ export function ContractItemDrafts({
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [unitPrice, setUnitPrice] = useState("");
   const [status, setStatus] = useState("PENDING");
 
   const addDraft = () => {
     if (!name.trim()) return;
+    const parsedPrice = unitPrice.trim() !== "" ? Number(unitPrice) : null;
+    const validPrice =
+      parsedPrice !== null && Number.isFinite(parsedPrice) && parsedPrice >= 0
+        ? parsedPrice
+        : null;
     onDraftsChange([
       ...drafts,
       {
         key: crypto.randomUUID(),
         name: name.trim(),
         quantity,
+        estimated_unit_price: validPrice,
         acquisition_status: status,
       },
     ]);
     setName("");
     setQuantity(1);
+    setUnitPrice("");
     setStatus("PENDING");
     setShowForm(false);
   };
@@ -97,6 +107,17 @@ export function ContractItemDrafts({
               setQuantity(Math.max(1, Number(e.target.value) || 1))
             }
             className="h-8 text-sm w-16"
+            aria-label="Quantidade do item"
+          />
+          <Input
+            type="number"
+            min={0}
+            step="0.01"
+            placeholder="R$/un"
+            value={unitPrice}
+            onChange={(e) => setUnitPrice(e.target.value)}
+            className="h-8 text-sm w-24"
+            aria-label="Preço unitário estimado do item"
           />
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="h-8 text-sm w-28">
@@ -130,6 +151,12 @@ export function ContractItemDrafts({
           <span className="w-10 text-center text-muted-foreground text-xs">
             {d.quantity}
           </span>
+          {d.estimated_unit_price !== null &&
+          d.estimated_unit_price !== undefined ? (
+            <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+              R$ {formatCurrencyBR(d.estimated_unit_price * d.quantity)}
+            </span>
+          ) : null}
           <Badge className="text-[10px] h-5" variant="outline">
             {ITEM_STATUS_LABELS[d.acquisition_status] || d.acquisition_status}
           </Badge>

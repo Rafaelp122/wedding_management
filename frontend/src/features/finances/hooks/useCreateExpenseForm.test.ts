@@ -194,4 +194,33 @@ describe("useCreateExpenseForm", () => {
       num_installments: 1,
     });
   });
+
+  it("pre-fills fields from initialItem without contract", () => {
+    const { result } = renderHook(() =>
+      useCreateExpenseForm({
+        weddingUuid,
+        open: true,
+        initialItem: {
+          uuid: "item-1",
+          name: "Velas LED",
+          description: "Kit 30 unidades",
+          supplier: "sup-1",
+          quantity: 30,
+          estimated_unit_price: "12.00",
+        },
+        onOpenChange,
+        onSuccess,
+      }),
+    );
+
+    expect(result.current.form.getValues()).toMatchObject({
+      contract: null,
+      supplier: "sup-1",
+      name: "Velas LED",
+      description: "Kit 30 unidades",
+      estimated_amount: 360,
+      actual_amount: 360,
+      num_installments: 1,
+    });
+  });
 });

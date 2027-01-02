@@ -15,6 +15,7 @@ from apps.finances.models import BudgetCategory, Expense, Installment
 from apps.finances.schemas import ExpenseIn, ExpensePatchIn
 from apps.finances.services.installment_service import InstallmentService
 from apps.scheduler.interfaces import delete_payment_events_for_expense
+from apps.suppliers.interfaces import get_supplier_for_company
 from apps.tenants.context import get_current_tenant_id, require_current_tenant_id
 from apps.tenants.shortcuts import (
     resolve_tenant_resource,
@@ -116,9 +117,10 @@ class ExpenseService:
             code="budget_category_not_found_or_denied",
         )
 
-        # 2. Resolução de Contrato (Opcional)
+        # 2. Resolução de Contrato e Fornecedor (Opcionais)
         contract = None
         contract_input = data.pop("contract", None)
+        supplier_input = data.pop("supplier", None)
 
         if contract_input:
             contract = get_contract_for_company(
@@ -126,6 +128,13 @@ class ExpenseService:
             )
 
         ExpenseService._validate_contract_wedding(category, contract)
+
+        # Canonicidade: quando há contrato, o fornecedor oficial é contract.supplier
+        supplier = (
+            None
+            if contract is not None or not supplier_input
+            else get_supplier_for_company(supplier_uuid_or_id=supplier_input)
+        )
 
         num_installments = data.pop("num_installments", None)
         if num_installments is None:
@@ -159,6 +168,7 @@ class ExpenseService:
             wedding=category.wedding,
             category=category,
             contract=contract,
+            supplier=supplier,
             **data,
         )
 
@@ -238,6 +248,32 @@ class ExpenseService:
         instance.contract = resolved_contract
 
     @staticmethod
+    def _apply_contract_and_supplier_updates(
+        instance: Expense, data: dict[str, Any], updated_fields: set[str]
+    ) -> bool:
+        """Atualiza contrato e fornecedor mantendo canonicidade via contrato."""
+        contract_changed = "contract" in data
+        if contract_changed:
+            ExpenseService._resolve_contract(instance, data.pop("contract"))
+            updated_fields.add("contract")
+            if instance.contract_id is not None:
+                instance.supplier = None
+                updated_fields.add("supplier")
+
+        if "supplier" in data:
+            supplier_input = data.pop("supplier")
+            if instance.contract_id is not None:
+                instance.supplier = None
+            elif supplier_input:
+                instance.supplier = get_supplier_for_company(
+                    supplier_uuid_or_id=supplier_input
+                )
+            else:
+                instance.supplier = None
+            updated_fields.add("supplier")
+        return contract_changed
+
+    @staticmethod
     @transaction.atomic
     def update(instance: Expense, payload: ExpensePatchIn) -> Expense:
         """Atualiza os dados de uma despesa existente.
@@ -262,10 +298,9 @@ class ExpenseService:
         updated_fields: set[str] = set()
         data = payload.model_dump(exclude_unset=True)
 
-        contract_changed = "contract" in data
-        if contract_changed:
-            ExpenseService._resolve_contract(instance, data.pop("contract"))
-            updated_fields.add("contract")
+        contract_changed = ExpenseService._apply_contract_and_supplier_updates(
+            instance, data, updated_fields
+        )
 
         amount_changed = (
             "actual_amount" in data and data["actual_amount"] != instance.actual_amount

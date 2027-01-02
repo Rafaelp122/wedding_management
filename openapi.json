@@ -4766,6 +4766,23 @@
           },
           {
             "in": "query",
+            "name": "expense_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid4",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expense Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "unlinked_only",
             "schema": {
               "default": false,
@@ -4857,7 +4874,7 @@
             }
           }
         },
-        "description": "Lista os itens e materiais logísticos gerados nas tabelas de aprovação.\nPermite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,\nescopo, entrega e cotação.",
+        "description": "Lista os itens e materiais logísticos gerados nas tabelas de aprovação.\nPermite filtrar por casamento, aquisição, busca, contrato, despesa avulsa,\nitens sem vínculo, escopo, entrega e cotação.",
         "tags": [
           "Logistics"
         ],
@@ -12137,6 +12154,35 @@
             "title": "Contract Name",
             "type": "string"
           },
+          "expense": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense"
+          },
+          "expense_name": {
+            "default": "",
+            "title": "Expense Name",
+            "type": "string"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
+          },
           "supplier_name": {
             "default": "",
             "title": "Supplier Name",
@@ -12153,6 +12199,30 @@
           "quantity": {
             "title": "Quantity",
             "type": "integer"
+          },
+          "estimated_unit_price": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Unit Price"
+          },
+          "estimated_total": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Total"
           },
           "scope_status": {
             "default": "INCLUDED",
@@ -12642,6 +12712,30 @@
             ],
             "title": "Contract"
           },
+          "expense": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
+          },
           "name": {
             "maxLength": 255,
             "minLength": 1,
@@ -12658,6 +12752,22 @@
             "exclusiveMinimum": 0,
             "title": "Quantity",
             "type": "integer"
+          },
+          "estimated_unit_price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Unit Price"
           },
           "scope_status": {
             "default": "INCLUDED",
@@ -13243,6 +13353,30 @@
             ],
             "title": "Contract"
           },
+          "expense": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
+          },
           "name": {
             "anyOf": [
               {
@@ -13278,6 +13412,22 @@
               }
             ],
             "title": "Quantity"
+          },
+          "estimated_unit_price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Unit Price"
           },
           "scope_status": {
             "anyOf": [
@@ -13823,6 +13973,18 @@
             ],
             "title": "Contract"
           },
+          "supplier": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -13857,6 +14019,11 @@
               }
             ],
             "title": "Contract Description"
+          },
+          "supplier_name": {
+            "default": "",
+            "title": "Supplier Name",
+            "type": "string"
           },
           "status": {
             "default": "PENDING",
@@ -13983,6 +14150,18 @@
               }
             ],
             "title": "Contract"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
           },
           "name": {
             "maxLength": 255,
@@ -14123,6 +14302,18 @@
               }
             ],
             "title": "Contract"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "format": "uuid4",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier"
           },
           "name": {
             "anyOf": [

@@ -34,6 +34,7 @@ def list_items(
     status: str | None = None,
     search: str | None = None,
     contract_id: UUID4 | None = None,
+    expense_id: UUID4 | None = None,
     unlinked_only: bool = False,
     scope_status: str | None = None,
     delivery_status: str | None = None,
@@ -41,14 +42,15 @@ def list_items(
 ) -> QuerySet[Item]:
     """
     Lista os itens e materiais logísticos gerados nas tabelas de aprovação.
-    Permite filtrar por casamento, aquisição, busca, contrato, itens sem contrato,
-    escopo, entrega e cotação.
+    Permite filtrar por casamento, aquisição, busca, contrato, despesa avulsa,
+    itens sem vínculo, escopo, entrega e cotação.
     """
     return item_list_selector(
         wedding_id=wedding_id,
         status=status,
         search=search,
         contract_id=contract_id,
+        expense_id=expense_id,
         unlinked_only=unlinked_only,
         scope_status=scope_status,
         delivery_status=delivery_status,

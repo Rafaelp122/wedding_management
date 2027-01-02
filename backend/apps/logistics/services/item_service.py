@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
@@ -23,6 +23,8 @@ from apps.tenants.shortcuts import (
 
 if TYPE_CHECKING:
     from apps.contracts.models import Contract
+    from apps.finances.models import Expense
+    from apps.suppliers.models import Supplier
     from apps.weddings.models import Wedding
 
 logger = logging.getLogger(__name__)
@@ -93,21 +95,152 @@ class ItemService:
         )
 
     @staticmethod
+    def _resolve_expense(
+        expense_input: UUID | str | Expense | None,
+    ) -> Expense | None:
+        """Resolve uma despesa garantindo o isolamento multitenant pelo contexto ativo.
+
+        Raises:
+            ObjectNotFoundError: Se a despesa não for encontrada para o tenant.
+        """
+        if not expense_input:
+            return None
+
+        # Lazy via apps.get_model para evitar ciclo finances -> contracts -> logistics no Tach.
+        from django.apps import apps
+
+        expense_model = apps.get_model("finances", "Expense")
+
+        return cast(
+            "Expense | None",
+            resolve_tenant_resource(
+                expense_model,
+                expense_input,
+                detail="Despesa inválida ou acesso negado.",
+                code="expense_not_found_or_denied",
+            ),
+        )
+
+    @staticmethod
+    def _resolve_supplier(
+        supplier_input: UUID | str | Supplier | None,
+    ) -> Supplier | None:
+        """Resolve um fornecedor garantindo o isolamento pelo tenant ativo."""
+        if not supplier_input:
+            return None
+
+        from apps.suppliers.interfaces import get_supplier_for_company
+
+        return get_supplier_for_company(supplier_uuid_or_id=supplier_input)
+
+    @staticmethod
+    def _resolve_create_wedding(
+        wedding_input: Any,
+        contract: Contract | None,
+        expense: Expense | None,
+    ) -> Wedding:
+        """Resolve o casamento na criação priorizando input explícito e vínculos."""
+        wedding: Wedding | None = (
+            contract.wedding if contract else (expense.wedding if expense else None)
+        )
+        if wedding_input:
+            resolved_wedding = ItemService._resolve_wedding(wedding_input)
+            if resolved_wedding:
+                wedding = resolved_wedding
+        if wedding is None:
+            raise BusinessRuleViolation(
+                detail="É necessário informar um casamento, contrato ou despesa vinculada.",
+                code="item_missing_wedding",
+            )
+        return wedding
+
+    @staticmethod
+    def _translate_create_validation_error(exc: ValidationError) -> Exception:
+        """Converte ValidationError de criação em exceção de domínio explícita."""
+        msg_dict = getattr(exc, "message_dict", {})
+        if "contract" in msg_dict:
+            return DomainIntegrityError(
+                detail="O wedding informado não corresponde ao wedding do contrato.",
+                code="item_contract_wedding_mismatch",
+            )
+        if "expense" in msg_dict:
+            return DomainIntegrityError(
+                detail="; ".join(msg_dict["expense"]),
+                code="item_expense_wedding_mismatch",
+            )
+        if "estimated_unit_price" in msg_dict:
+            return BusinessRuleViolation(
+                detail="; ".join(msg_dict["estimated_unit_price"]),
+                code="supply_item_validation_error",
+            )
+        return exc
+
+    @staticmethod
+    def _apply_relation_updates(
+        instance: SupplyItem,
+        data: dict[str, Any],
+        updated_fields: set[str],
+    ) -> None:
+        """Aplica atualizações de contrato, despesa e fornecedor com exclusividade mútua."""
+        has_contract = "contract" in data
+        has_expense = "expense" in data
+        contract_input = data.pop("contract", None)
+        expense_input = data.pop("expense", None)
+        has_supplier = "supplier" in data
+        supplier_input = data.pop("supplier", None)
+
+        if has_contract and has_expense and contract_input and expense_input:
+            raise BusinessRuleViolation(
+                detail=(
+                    "Um item não pode estar vinculado simultaneamente a um "
+                    "contrato e a uma despesa."
+                ),
+                code="item_multiple_financial_parents",
+            )
+
+        # Desvincula primeiro para permitir troca atômica contrato <-> despesa no mesmo PATCH
+        if has_contract and not contract_input:
+            instance.detach_contract()
+            updated_fields.add("contract")
+        if has_expense and not expense_input:
+            instance.detach_expense()
+            updated_fields.add("expense")
+
+        if has_contract and contract_input:
+            contract = ItemService._resolve_contract(contract_input)
+            assert contract is not None  # noqa: S101
+            instance.assign_contract(contract)
+            updated_fields.update({"contract", "supplier"})
+
+        if has_expense and expense_input:
+            expense = ItemService._resolve_expense(expense_input)
+            assert expense is not None  # noqa: S101
+            instance.assign_expense(expense)
+            updated_fields.add("expense")
+
+        if has_supplier:
+            instance.supplier = (
+                None
+                if instance.contract_id is not None
+                else ItemService._resolve_supplier(supplier_input)
+            )
+            updated_fields.add("supplier")
+
+    @staticmethod
     @transaction.atomic
     def create(payload: ItemIn) -> SupplyItem:
         """
         Cria um novo item de logística associado ao tenant ativo.
 
-        Garante que o item esteja vinculado a um casamento válido e,
-        se houver contrato associado, valida a correspondência do
-        casamento com o do contrato.
+        Garante que o item esteja vinculado a um casamento válido, respeite a
+        exclusividade mútua entre contrato e despesa avulsa e mantenha o
+        fornecedor canônico via contrato quando houver contrato vinculado.
 
         Raises:
             TenantContextMissingError: Se não houver contexto de tenant ativo.
-            DomainIntegrityError: Se o casamento do item não coincidir
-                com o casamento do contrato informado.
-            BusinessRuleViolation: Se nem o casamento nem o contrato
-                forem informados.
+            DomainIntegrityError: Se o casamento divergir do contrato ou despesa.
+            BusinessRuleViolation: Se faltar casamento/vínculo ou se contrato e
+                despesa forem informados simultaneamente.
         """
         tenant_id = require_current_tenant_id()
         logger.info(f"Iniciando criação de Item para company_id={tenant_id}")
@@ -115,40 +248,40 @@ class ItemService:
         data = payload.model_dump(exclude_unset=True)
 
         wedding_input = data.pop("wedding", None)
-
-        # 2. Tratamento de contrato
         contract_input = data.pop("contract", None)
-        contract = ItemService._resolve_contract(contract_input)
+        expense_input = data.pop("expense", None)
+        supplier_input = data.pop("supplier", None)
 
-        wedding: Wedding | None = None
-        if contract:
-            wedding = contract.wedding
-            if wedding_input:
-                resolved_wedding = ItemService._resolve_wedding(wedding_input)
-                if resolved_wedding:
-                    wedding = resolved_wedding
-        else:
-            wedding = ItemService._resolve_wedding(wedding_input)
-
-        # 3. Instanciação
-        if wedding is None:
+        if contract_input and expense_input:
             raise BusinessRuleViolation(
-                detail="É necessário informar um casamento ou um contrato vinculado.",
-                code="item_missing_wedding",
+                detail=(
+                    "Um item não pode estar vinculado simultaneamente a um "
+                    "contrato e a uma despesa."
+                ),
+                code="item_multiple_financial_parents",
             )
 
-        item = SupplyItem(wedding=wedding, contract=contract, **data)
+        contract = ItemService._resolve_contract(contract_input)
+        expense = ItemService._resolve_expense(expense_input)
+        # Canonicidade: quando há contrato, o fornecedor oficial é contract.supplier
+        supplier = (
+            None
+            if contract is not None
+            else ItemService._resolve_supplier(supplier_input)
+        )
+        wedding = ItemService._resolve_create_wedding(wedding_input, contract, expense)
+
+        item = SupplyItem(
+            wedding=wedding,
+            contract=contract,
+            expense=expense,
+            supplier=supplier,
+            **data,
+        )
         try:
             item.save()
         except ValidationError as exc:
-            if "contract" in getattr(exc, "message_dict", {}):
-                raise DomainIntegrityError(
-                    detail=(
-                        "O wedding informado não corresponde ao wedding do contrato."
-                    ),
-                    code="item_contract_wedding_mismatch",
-                ) from exc
-            raise
+            raise ItemService._translate_create_validation_error(exc) from exc
 
         logger.info(f"Item criado com sucesso: uuid={item.uuid}")
         return item
@@ -159,13 +292,13 @@ class ItemService:
         """
         Atualiza os dados de um item de logística existente.
 
-        Valida a propriedade do tenant antes da alteração e garante
-        que o contrato informado pertença ao mesmo casamento do item.
+        Garante exclusividade mútua entre contrato e despesa avulsa, consistência
+        de casamento e limpeza automática de supplier quando há contrato vinculado.
 
         Raises:
-            DomainIntegrityError: Se o novo contrato informado não pertencer
-                ao casamento do item.
-            ObjectNotFoundError: Se o item não pertencer ao tenant.
+            DomainIntegrityError: Se contrato ou despesa pertencer a outro casamento.
+            BusinessRuleViolation: Se contrato e despesa forem ambos preenchidos.
+            ObjectNotFoundError: Se o item ou recursos não pertencerem ao tenant.
         """
         ItemService._validate_item_ownership(instance)
         logger.info(
@@ -173,17 +306,8 @@ class ItemService:
         )
 
         updated_fields: set[str] = set()
-
         data = payload.model_dump(exclude_unset=True)
-
-        if "contract" in data:
-            contract_input = data.pop("contract")
-            contract = ItemService._resolve_contract(contract_input)
-            if contract:
-                instance.assign_contract(contract)
-            else:
-                instance.detach_contract()
-            updated_fields.add("contract")
+        ItemService._apply_relation_updates(instance, data, updated_fields)
 
         status_input = data.pop("acquisition_status", None)
         if status_input is not None and status_input != instance.acquisition_status:
@@ -438,7 +562,7 @@ class ItemService:
             item = get_object_or_404_scoped(
                 SupplyItem,
                 item_uuid,
-                select_related=["wedding", "contract"],
+                select_related=["wedding", "contract", "expense", "supplier"],
                 detail="Item de logística não encontrado.",
                 code="item_not_found_or_denied",
             )
@@ -453,7 +577,7 @@ class ItemService:
                     code="item_already_linked",
                 )
             item.assign_contract(contract)
-            item.save(update_fields=["contract", "updated_at"])
+            item.save(update_fields=["contract", "supplier", "updated_at"])
             linked.append(item)
 
         logger.info(

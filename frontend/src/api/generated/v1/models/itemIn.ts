@@ -11,6 +11,8 @@
 export interface ItemIn {
   wedding?: string | null;
   contract?: string | null;
+  expense?: string | null;
+  supplier?: string | null;
   /**
      * @minLength 1
      * @maxLength 255
@@ -19,6 +21,7 @@ export interface ItemIn {
   description?: string;
   /** @exclusiveMinimum 0 */
   quantity?: number;
+  estimated_unit_price?: number | string | null;
   scope_status?: string;
   rejection_reason?: string;
   procurement_status?: string;

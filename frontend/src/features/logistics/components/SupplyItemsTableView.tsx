@@ -2,6 +2,7 @@ import { memo } from "react";
 import { MoreHorizontal } from "lucide-react";
 
 import type { ItemOut } from "@/api/generated/v1/models/itemOut";
+import { formatCurrencyBR } from "@/lib/formatters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,6 +48,7 @@ export interface SupplyItemsTableViewProps {
   onDeliver: (item: ItemOut) => void;
   onReturn: (item: ItemOut) => void;
   onTransitionProcurement: (item: ItemOut, status: string) => void;
+  onCreateExpense?: (item: ItemOut) => void;
 }
 
 function ItemActionsMenu({
@@ -62,6 +64,7 @@ function ItemActionsMenu({
   onDeliver,
   onReturn,
   onTransitionProcurement,
+  onCreateExpense,
 }: Omit<SupplyItemsTableViewProps, "items"> & { item: ItemOut }) {
   const scope = item.scope_status || "INCLUDED";
   const delivery = item.delivery_status || "PENDING";
@@ -131,6 +134,12 @@ function ItemActionsMenu({
               </DropdownMenuItem>
             ) : null}
 
+            {onCreateExpense && !item.contract && !item.expense ? (
+              <DropdownMenuItem onClick={() => onCreateExpense(item)}>
+                Criar despesa deste item
+              </DropdownMenuItem>
+            ) : null}
+
             <DropdownMenuSeparator />
           </>
         ) : null}
@@ -195,11 +204,30 @@ export const SupplyItemsTableView = memo(function SupplyItemsTableView({
                       {item.description}
                     </p>
                   ) : null}
-                  {(item.contract_name || item.supplier_name) ? (
+                  {(item.contract_name || item.expense_name || item.supplier_name) ? (
                     <p className="text-xs text-muted-foreground truncate">
-                      {[item.contract_name, item.supplier_name]
+                      {[
+                        item.contract_name
+                          ? `Contrato: ${item.contract_name}`
+                          : item.expense_name
+                            ? `Despesa: ${item.expense_name}`
+                            : null,
+                        item.supplier_name,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
+                    </p>
+                  ) : null}
+                  {item.estimated_unit_price !== null &&
+                  item.estimated_unit_price !== undefined ? (
+                    <p className="text-[11px] text-muted-foreground font-mono">
+                      Est.: R$ {formatCurrencyBR(Number(item.estimated_unit_price))}/un · Total est. R${" "}
+                      {formatCurrencyBR(
+                        Number(
+                          item.estimated_total ??
+                            Number(item.estimated_unit_price) * item.quantity,
+                        ),
+                      )}
                     </p>
                   ) : null}
                   {isDiscarded && item.rejection_reason ? (
@@ -247,7 +275,7 @@ export const SupplyItemsTableView = memo(function SupplyItemsTableView({
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
               <TableHead className="text-xs">Item / Descrição</TableHead>
-              <TableHead className="text-xs">Contrato / Fornecedor</TableHead>
+              <TableHead className="text-xs">Vínculo / Fornecedor</TableHead>
               <TableHead className="text-xs text-center w-16">Qtd</TableHead>
               <TableHead className="text-xs">Escopo</TableHead>
               <TableHead className="text-xs">Cotação</TableHead>
@@ -288,12 +316,16 @@ export const SupplyItemsTableView = memo(function SupplyItemsTableView({
                       ) : null}
                     </div>
                   </TableCell>
-                  <TableCell className="max-w-[200px] text-xs text-muted-foreground">
-                    {item.contract_name || item.supplier_name ? (
+                  <TableCell className="max-w-[220px] text-xs text-muted-foreground">
+                    {item.contract_name || item.expense_name || item.supplier_name ? (
                       <div className="flex flex-col min-w-0">
                         {item.contract_name ? (
                           <span className="truncate text-foreground font-medium">
-                            {item.contract_name}
+                            Contrato: {item.contract_name}
+                          </span>
+                        ) : item.expense_name ? (
+                          <span className="truncate text-foreground font-medium">
+                            Despesa: {item.expense_name}
                           </span>
                         ) : null}
                         {item.supplier_name ? (
@@ -303,6 +335,21 @@ export const SupplyItemsTableView = memo(function SupplyItemsTableView({
                     ) : (
                       <span>—</span>
                     )}
+                    {item.estimated_unit_price !== null &&
+                    item.estimated_unit_price !== undefined ? (
+                      <span
+                        className="block truncate font-mono text-[11px] text-muted-foreground mt-0.5"
+                        title="Estimativa de cotação (não altera o realizado financeiro)"
+                      >
+                        Est. R$ {formatCurrencyBR(Number(item.estimated_unit_price))}/un · R${" "}
+                        {formatCurrencyBR(
+                          Number(
+                            item.estimated_total ??
+                              Number(item.estimated_unit_price) * item.quantity,
+                          ),
+                        )}
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="text-center font-mono text-sm">
                     {item.quantity}

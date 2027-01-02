@@ -10,9 +10,12 @@
  */
 export interface ItemPatchIn {
   contract?: string | null;
+  expense?: string | null;
+  supplier?: string | null;
   name?: string | null;
   description?: string | null;
   quantity?: number | null;
+  estimated_unit_price?: number | string | null;
   scope_status?: string | null;
   rejection_reason?: string | null;
   procurement_status?: string | null;

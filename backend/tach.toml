@@ -63,6 +63,7 @@ depends_on = [
     { path = "apps.scheduler" },
     { path = "apps.contracts" },
     { path = "apps.notifications" },
+    { path = "apps.suppliers" },
 ]
 
 [[modules]]
@@ -104,6 +105,7 @@ depends_on = [
     { path = "apps.tenants" },
     { path = "apps.users" },
     { path = "apps.weddings" },
+    { path = "apps.suppliers" },
 ]
 
 [[modules]]

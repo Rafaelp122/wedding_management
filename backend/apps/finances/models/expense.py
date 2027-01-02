@@ -37,6 +37,15 @@ class Expense(TenantModel, WeddingOwnedMixin):
         blank=True,
         related_name="expense",
     )
+    supplier = models.ForeignKey(
+        "suppliers.Supplier",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="expenses",
+        verbose_name="Fornecedor",
+        help_text="Fornecedor para despesas sem contrato (quando há contrato, prevalece o do contrato)",
+    )
     name = models.CharField(max_length=255, default="")
     description = models.TextField(blank=True, default="")
     estimated_amount = models.DecimalField(max_digits=10, decimal_places=2)
