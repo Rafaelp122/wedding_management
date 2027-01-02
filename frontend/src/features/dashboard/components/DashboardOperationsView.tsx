@@ -50,7 +50,7 @@ export function DashboardOperationsView({
       <Tabs value={activeTab} onValueChange={onTabChange} className="w-full flex flex-col h-full">
         <CardHeader className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
           <div>
-            <CardTitle className="text-base font-semibold text-foreground font-heading">
+            <CardTitle className="text-base font-semibold text-foreground font-display">
               {activeTab === "casamentos" && "Próximos Casamentos"}
               {activeTab === "tarefas" && "Checklist de Tarefas Urgentes"}
               {activeTab === "contratos" && "Contratos Pendentes com Fornecedores"}
@@ -84,7 +84,7 @@ export function DashboardOperationsView({
             <div className="overflow-x-auto w-full">
               <table className="w-full text-left border-collapse whitespace-nowrap">
                 <thead>
-                  <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+                  <tr className="border-b border-border bg-card">
                     <th className="py-4 px-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Noivos</th>
                     <th className="py-4 px-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Data do Evento</th>
                     <th className="py-4 px-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Contagem Regressiva</th>
@@ -100,7 +100,7 @@ export function DashboardOperationsView({
                     </tr>
                   ) : (
                     displayWeddings.map((wedding) => (
-                      <tr key={wedding.uuid} className="table-row-hover">
+                      <tr key={wedding.uuid} className="hover:bg-muted/50 transition-colors">
                         <td className="py-4 px-6">
                           <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                             {formatWeddingName(wedding.bride_name, wedding.groom_name)}
@@ -122,7 +122,7 @@ export function DashboardOperationsView({
                         <td className="py-4 px-6 text-right">
                           <button
                             onClick={() => onNavigateToWedding(wedding.uuid)}
-                            className="inline-flex items-center gap-1.5 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-primary dark:hover:border-primary text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-primary dark:hover:text-primary px-3 py-1.5 rounded-md btn-transition shadow-sm cursor-pointer"
+                            className="inline-flex items-center gap-1.5 bg-card border border-border hover:border-primary text-xs font-medium text-foreground hover:text-primary px-3 py-1.5 rounded-md transition-colors cursor-pointer"
                           >
                             Ver Detalhes
                             <ArrowRight className="size-3" />
@@ -166,7 +166,7 @@ export function DashboardOperationsView({
                   return (
                     <div
                       key={task.uuid}
-                      className="flex items-center justify-between p-4 hover:bg-zinc-50/50 dark:hover:bg-zinc-900/30 btn-transition"
+                      className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors"
                     >
                       <div className="flex items-start gap-3 flex-1 min-w-0 mr-4">
                         <Checkbox
@@ -227,7 +227,7 @@ export function DashboardOperationsView({
               <div className="overflow-x-auto w-full">
                 <table className="w-full text-left border-collapse whitespace-nowrap">
                   <thead>
-                    <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B]">
+                    <tr className="border-b border-border bg-card">
                       <th className="py-4 px-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Fornecedor</th>
                       <th className="py-4 px-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Casamento</th>
                       <th className="py-4 px-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Valor do Contrato</th>
@@ -236,7 +236,7 @@ export function DashboardOperationsView({
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
                     {pendingContracts.map((contract) => (
-                      <tr key={contract.uuid} className="table-row-hover">
+                      <tr key={contract.uuid} className="hover:bg-muted/50 transition-colors">
                         <td className="py-4 px-6">
                           <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                             {contract.supplier_name || "Fornecedor"}

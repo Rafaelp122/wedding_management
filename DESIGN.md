@@ -153,7 +153,7 @@ Typography leverages three variable font families tailored for readability acros
 
 ## Layout
 
-The layout uses a fluid grid for mobile viewports and a fixed max-width grid (1200px) for desktop dashboards.
+The layout uses a fluid grid for mobile viewports and a fixed max-width grid (`max-w-7xl`, 1280px) for desktop dashboards.
 
 - **Spacing Scale:** Strict 8px grid scale (`4px`, `8px`, `16px`, `24px`, `32px`).
 - **Containment:** Related items are grouped into cards with 24px internal padding.
@@ -185,7 +185,7 @@ All interactive containers, inputs, and cards use rounded corners:
 To maintain visual consistency and reduce cognitive friction across the application, standard feature pages must use the layout primitives located in `@/components/layouts/`:
 
 - **`PageContainer`:** Standard page wrapper defining the max-width boundary and vertical rhythm (`max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300`). Note: outer perimetral padding is already provided by `AppLayout` (`p-6 md:p-8`), so `PageContainer` avoids nested padding duplication.
-- **`PageHeader`:** Standardized page header with semantically tokenized H1 (`text-2xl md:text-3xl font-bold tracking-tight text-foreground font-heading`), descriptive subtitle (`text-muted-foreground text-sm`), and an optional right-aligned actions slot (for primary CTAs, export buttons, or view switchers). Supports `ReactNode` or string for the title.
+- **`PageHeader`:** Standardized page header with semantically tokenized H1 (`text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display`), descriptive subtitle (`text-muted-foreground text-sm`), and an optional right-aligned actions slot (for primary CTAs, export buttons, or view switchers). Supports `ReactNode` or string for the title.
 - **`PageFilterBar`:** Unified filter and search bar (`flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between`) featuring an integrated search input with icon, automatic accessibility `aria-label`, and a flexible child slot for secondary controls (selects, date pickers, segment switches).
 - **`PageCardContainer`:** Card wrapper for data tables and dense listings (`bg-card rounded-xl border border-border shadow-soft overflow-hidden`), ensuring standard borders, rounded corners, and tonal layering across all list views.
 

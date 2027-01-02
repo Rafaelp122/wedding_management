@@ -29,12 +29,12 @@ export function Logo({
   href,
   className = "",
   iconClassName = "size-8",
-  textClassName = "font-bold text-xl tracking-tight text-zinc-900 dark:text-white ml-3 truncate font-display",
+  textClassName = "font-bold text-xl tracking-tight text-foreground ml-3 truncate font-display",
   linkProps,
 }: LogoProps) {
   const icon = (
     <div
-      className={`${iconClassName} rounded-lg bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(124,58,237,0.3)] shrink-0`}
+      className={`${iconClassName} rounded-lg bg-primary flex items-center justify-center shrink-0`}
     >
       <RingsIcon className="size-[18px] text-primary-foreground" />
     </div>

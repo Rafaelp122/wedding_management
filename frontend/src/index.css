@@ -18,28 +18,36 @@
     --primary-foreground: #FFFFFF;
     --secondary: #F5F3FF;
     --secondary-foreground: #4C1D95;
-    --muted: #F5F3FF;
-    --muted-foreground: #71717A;
+    --muted: #F4F4F5;
+    --muted-foreground: #52525B;
     --accent: #F5F3FF;
-    --accent-foreground: #7C3AED;
-    --destructive: #E91E63;
+    --accent-foreground: #6D28D9;
+    --destructive: #DC2626;
     --destructive-foreground: #FFFFFF;
-    --success: #009688;
-    --success-foreground: #E0F2F1;
-    --warning: #FFC107;
-    --warning-foreground: #FFF8E1;
-    --info: #03A9F4;
-    --info-foreground: #E1F5FE;
+    --destructive-subtle: #FFE4E6;
+    --destructive-subtle-foreground: #881337;
+    --success: #0F766E;
+    --success-foreground: #FFFFFF;
+    --success-subtle: #E0F2F1;
+    --success-subtle-foreground: #004D40;
+    --warning: #B45309;
+    --warning-foreground: #FFFFFF;
+    --warning-subtle: #FEF3C7;
+    --warning-subtle-foreground: #78350F;
+    --info: #0369A1;
+    --info-foreground: #FFFFFF;
+    --info-subtle: #E0F2FE;
+    --info-subtle-foreground: #075985;
     --border: #E4E4E7;
     --input: #E4E4E7;
     --ring: #A78BFA;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
     --sidebar: #FFFFFF;
     --sidebar-foreground: #09090B;
     --sidebar-primary: #7C3AED;
     --sidebar-primary-foreground: #FFFFFF;
     --sidebar-accent: #F5F3FF;
-    --sidebar-accent-foreground: #7C3AED;
+    --sidebar-accent-foreground: #6D28D9;
     --sidebar-border: #E4E4E7;
     --sidebar-ring: #A78BFA;
   }
@@ -51,7 +59,7 @@
     --card-foreground: #FAFAFA;
     --popover: #18181B;
     --popover-foreground: #FAFAFA;
-    --primary: #8B5CF6;
+    --primary: #7C3AED;
     --primary-foreground: #FFFFFF;
     --secondary: #27272A;
     --secondary-foreground: #FAFAFA;
@@ -59,20 +67,28 @@
     --muted-foreground: #A1A1AA;
     --accent: #27272A;
     --accent-foreground: #FAFAFA;
-    --destructive: #F87171;
-    --destructive-foreground: #7F1D1D;
+    --destructive: #DC2626;
+    --destructive-foreground: #FFFFFF;
+    --destructive-subtle: #4C0519;
+    --destructive-subtle-foreground: #FECDD3;
     --success: #34D399;
     --success-foreground: #064E3B;
+    --success-subtle: #064E3B;
+    --success-subtle-foreground: #D1FAE5;
     --warning: #FBBF24;
     --warning-foreground: #78350F;
+    --warning-subtle: #451A03;
+    --warning-subtle-foreground: #FDE68A;
     --info: #38BDF8;
-    --info-foreground: #0C4A6E;
+    --info-foreground: #082F49;
+    --info-subtle: #082F49;
+    --info-subtle-foreground: #BAE6FD;
     --border: #27272A;
     --input: #27272A;
     --ring: #7C3AED;
     --sidebar: #18181B;
     --sidebar-foreground: #FAFAFA;
-    --sidebar-primary: #8B5CF6;
+    --sidebar-primary: #7C3AED;
     --sidebar-primary-foreground: #FFFFFF;
     --sidebar-accent: #27272A;
     --sidebar-accent-foreground: #FAFAFA;
@@ -98,12 +114,20 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-subtle-foreground: var(--destructive-subtle-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-subtle-foreground: var(--success-subtle-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-subtle-foreground: var(--warning-subtle-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-subtle-foreground: var(--info-subtle-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -116,9 +140,10 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  --radius-xl: calc(var(--radius) + 4px);
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 8px);
 
   --color-aura-50: #F5F3FF;
   --color-aura-100: #EDE9FE;
@@ -131,12 +156,11 @@
   --color-aura-800: #5B21B6;
   --color-aura-900: #4C1D95;
 
+  /* Mantidos temporariamente até PR D (AuthLayout) */
   --color-surface-light: #FFFFFF;
   --color-surface-dark: #09090B;
-  --color-surface-darkSecondary: #18181B;
 
   --shadow-soft: 0 4px 20px -3px rgba(124, 58, 237, 0.08), 0 2px 6px -2px rgba(124, 58, 237, 0.04);
-  --shadow-glow: 0 0 25px -5px rgba(124, 58, 237, 0.4);
 
   --font-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', sans-serif;
   --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, sans-serif;
@@ -163,6 +187,14 @@
   }
 }
 
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -171,7 +203,7 @@
     @apply bg-background text-foreground font-sans;
   }
 
-  /* Custom Scrollbar */
+  /* Barra de rolagem discreta */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -180,43 +212,24 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #E4E4E7;
+    background: var(--border);
     border-radius: 10px;
   }
   .dark ::-webkit-scrollbar-thumb {
-    background: #3F3F46;
+    background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
   }
 }
 
-/* CSS Chart Animations */
-.bar-grow {
-  transform-origin: bottom;
-  animation: growUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes growUp {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-/* Subtle row hover glow */
+/* Mantidos temporariamente até PR B (WeddingsTable) */
 .table-row-hover {
   transition: background-color 150ms ease-in-out;
 }
 .table-row-hover:hover {
-  background-color: var(--secondary);
+  background-color: var(--muted);
 }
 .dark .table-row-hover:hover {
-  background-color: rgba(124, 58, 237, 0.08);
+  background-color: color-mix(in srgb, var(--primary) 10%, transparent);
 }
-
-/* Micro-interactions */
 .btn-transition {
-  transition: all 150ms ease-in-out;
-}
-.layout-transition {
-  transition: all 200ms ease-out;
+  transition: background-color 150ms ease-in-out, color 150ms ease-in-out, border-color 150ms ease-in-out;
 }

@@ -29,10 +29,10 @@ describe("NavUserView", () => {
 
     expect(screen.getByText("Rafael Silva")).toBeInTheDocument();
     expect(screen.getByText("rafael@example.com")).toBeInTheDocument();
-    expect(screen.getByText("Tema")).toBeInTheDocument();
+    expect(screen.getByText("RS")).toBeInTheDocument();
   });
 
-  it("calls onToggleTheme when the theme button is clicked", async () => {
+  it("calls onToggleTheme when the theme menu item is clicked", async () => {
     const onToggleTheme = vi.fn();
     const user = userEvent.setup();
 
@@ -47,34 +47,10 @@ describe("NavUserView", () => {
       />
     );
 
-    const themeButton = screen.getByRole("button", { name: /alternar tema/i });
-    await user.click(themeButton);
+    await user.click(screen.getByRole("button", { name: /menu do usuário/i }));
+    await user.click(screen.getByRole("menuitem", { name: /modo escuro/i }));
 
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
-  });
-
-  it("calls onNavigate with correct path when Minha Conta is clicked", async () => {
-    const onNavigate = vi.fn();
-    const user = userEvent.setup();
-
-    render(
-      <NavUserView
-        user={mockUser}
-        theme="light"
-        onToggleTheme={vi.fn()}
-        isCollapsed={false}
-        onNavigate={onNavigate}
-        onLogout={vi.fn()}
-      />
-    );
-
-    const triggerButton = screen.getByRole("button", { name: /menu do usuário/i });
-    await user.click(triggerButton);
-
-    const minhaContaItem = screen.getByRole("menuitem", { name: "Minha Conta" });
-    await user.click(minhaContaItem);
-
-    expect(onNavigate).toHaveBeenCalledWith("/settings");
   });
 
   it("calls onNavigate with correct path when Configurações is clicked", async () => {
@@ -138,9 +114,9 @@ describe("NavUserView", () => {
       />
     );
 
-    // Deve exibir o avatar com a inicial
+    // Deve exibir o avatar com as iniciais
     const avatarButton = screen.getByRole("button", { name: /menu do usuário/i });
-    expect(avatarButton).toHaveTextContent("R");
+    expect(avatarButton).toHaveTextContent("RS");
 
     // Ao clicar no avatar, abre o menu e exibe as informações
     await user.click(avatarButton);

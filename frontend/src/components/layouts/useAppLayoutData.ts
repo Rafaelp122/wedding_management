@@ -3,48 +3,48 @@ import { useWeddingsRead, useWeddingsList } from "@/api/generated/v1/endpoints/w
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/dashboard": "Dashboard Geral",
+  "/dashboard": "Dashboard",
   "/weddings": "Casamentos",
+  "/clients": "Clientes",
   "/contracts": "Contratos",
-  "/scheduler": "Scheduler",
+  "/scheduler": "Cronograma Geral",
   "/suppliers": "Fornecedores",
   "/settings": "Configurações",
 };
 
 /**
- * Hook customizado para encapsular a lógica de carregamento de dados do AppLayout,
- * incluindo detecção do ID do casamento atual a partir da rota, chamadas de API
- * e atualização do título do documento.
+ * Encapsula a detecção de rota, carregamento do casamento ativo (e lista do
+ * switcher apenas quando o usuário abre o menu) e sincronia de `document.title`.
  */
 export const useAppLayoutData = () => {
   const { pathname } = useLocation();
 
-  // Match /weddings/:uuid (ignoring trailing slash or query params)
-  const match = pathname.match(/^\/weddings\/([^/]+)$/);
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const match = normalizedPath.match(/^\/weddings\/([^/]+)$/);
   const weddingUuid = match ? match[1] : null;
 
   const { data: weddingResponse, isLoading: isLoadingWedding } = useWeddingsRead(
     weddingUuid ?? "",
-    { query: { enabled: !!weddingUuid } }
+    { query: { enabled: !!weddingUuid } },
   );
   const wedding = weddingResponse?.data;
 
   const { data: weddingsListResponse } = useWeddingsList(
-    undefined,
-    { query: { enabled: !!weddingUuid } }
+    { limit: 50 },
+    { query: { enabled: !!weddingUuid } },
   );
   const weddingsList = weddingsListResponse?.data?.items ?? [];
 
-  const pageTitle = pathname.startsWith("/weddings/")
+  const pageTitle = normalizedPath.startsWith("/weddings/")
     ? "Detalhes do Casamento"
-    : pathname.startsWith("/suppliers/")
+    : normalizedPath.startsWith("/suppliers/")
       ? "Detalhes do Fornecedor"
-      : (PAGE_TITLES[pathname] ?? "Painel de Controle");
+      : (PAGE_TITLES[normalizedPath] ?? "Painel");
 
   useDocumentTitle(
-    pathname.startsWith("/weddings/") && wedding
+    normalizedPath.startsWith("/weddings/") && wedding
       ? `Casamento: ${wedding.groom_name} & ${wedding.bride_name}`
-      : pageTitle
+      : pageTitle,
   );
 
   return {

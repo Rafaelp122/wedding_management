@@ -52,7 +52,12 @@ describe("AppLayout", () => {
   });
   it("renders the page title for dashboard path", () => {
     render(<AppLayout />, { initialEntries: ["/dashboard"] });
-    expect(screen.getByText("Dashboard Geral")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard")).toBeInTheDocument();
+  });
+
+  it("renders the page title for clients path", () => {
+    render(<AppLayout />, { initialEntries: ["/clients"] });
+    expect(screen.getByText("Clientes")).toBeInTheDocument();
   });
 
   it("renders notification bell with correct aria-label", () => {
@@ -89,7 +94,7 @@ describe("AppLayout", () => {
 
   it("renders fallback title for unknown paths", () => {
     render(<AppLayout />, { initialEntries: ["/unknown"] });
-    expect(screen.getByText("Painel de Controle")).toBeInTheDocument();
+    expect(screen.getByText("Painel")).toBeInTheDocument();
   });
 
   it("renders dynamic breadcrumbs and status badge when wedding details are loaded", async () => {
