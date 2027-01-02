@@ -71,18 +71,51 @@ export const ContractsTable = memo(function ContractsTable({
   onCancel,
   onDelete,
 }: ContractsTableProps) {
-  if (contracts.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-10 text-center">
-        <p className="text-muted-foreground text-sm">
-          Nenhum contrato encontrado com os filtros aplicados.
-        </p>
-      </div>
-    );
-  }
-
   const hasMenuActions = Boolean(onCancel || onDelete);
   const hasActions = Boolean(onViewDetails || hasMenuActions);
+
+  const renderActionsMenu = (contract: ContractOut, buttonSize: string) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className={`${buttonSize} shrink-0`}
+          aria-label="Ações do contrato"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MoreHorizontal className="size-4" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {onViewDetails ? (
+          <DropdownMenuItem onClick={() => onViewDetails(contract)}>
+            Ver detalhes
+          </DropdownMenuItem>
+        ) : null}
+        {onCancel && contract.status !== "CANCELED" ? (
+          <DropdownMenuItem
+            className="text-destructive"
+            onClick={() => onCancel(contract)}
+          >
+            Cancelar contrato
+          </DropdownMenuItem>
+        ) : null}
+        {onDelete && contract.status !== "SIGNED" ? (
+          <DropdownMenuItem
+            className="text-destructive"
+            onClick={() => onDelete(contract)}
+          >
+            Excluir
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   return (
     <>
@@ -96,7 +129,7 @@ export const ContractsTable = memo(function ContractsTable({
           return (
             <div
               key={contract.uuid}
-              className="rounded-lg border border-border bg-card p-4 space-y-3"
+              className="rounded-lg border border-border bg-card p-4 space-y-3 cursor-pointer transition-colors hover:bg-muted/30"
               onClick={() => onViewDetails?.(contract)}
             >
               <div className="flex items-start justify-between gap-2">
@@ -104,12 +137,13 @@ export const ContractsTable = memo(function ContractsTable({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge
                       variant="outline"
-                      className={`text-[10px] ${CONTRACT_TYPE_STYLES[contractType] || ""}`}
+                      className={`text-xs ${CONTRACT_TYPE_STYLES[contractType] || ""}`}
                     >
                       {CONTRACT_TYPE_LABELS[contractType] || contractType}
                     </Badge>
                     <Badge
-                      className={`text-[10px] ${STATUS_STYLES[contract.status] || ""}`}
+                      variant="outline"
+                      className={`text-xs ${STATUS_STYLES[contract.status] || ""}`}
                     >
                       {STATUS_LABELS[contract.status] || contract.status}
                     </Badge>
@@ -129,59 +163,18 @@ export const ContractsTable = memo(function ContractsTable({
                   </p>
                 </div>
 
-                {hasMenuActions ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 shrink-0"
-                        aria-label="Ações do contrato"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <MoreHorizontal className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="end"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {onViewDetails ? (
-                        <DropdownMenuItem onClick={() => onViewDetails(contract)}>
-                          Ver detalhes
-                        </DropdownMenuItem>
-                      ) : null}
-                      {onCancel && contract.status !== "CANCELED" ? (
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => onCancel(contract)}
-                        >
-                          Cancelar contrato
-                        </DropdownMenuItem>
-                      ) : null}
-                      {onDelete && contract.status !== "SIGNED" ? (
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => onDelete(contract)}
-                        >
-                          Excluir
-                        </DropdownMenuItem>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : null}
+                {hasMenuActions ? renderActionsMenu(contract, "size-8") : null}
               </div>
 
               <div className="flex items-end justify-between gap-2 pt-2 border-t border-border">
                 <div className="space-y-0.5">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Valor efetivo
                     {addendumsTotal > 0
                       ? ` (+ R$ ${formatCurrencyBR(addendumsTotal)} adit.)`
                       : ""}
                   </p>
-                  <p className="text-sm font-semibold font-mono text-foreground">
+                  <p className="text-sm font-semibold font-mono tabular-nums text-foreground">
                     R$ {formatCurrencyBR(effectiveAmount)}
                   </p>
                 </div>
@@ -196,7 +189,7 @@ export const ContractsTable = memo(function ContractsTable({
                       onViewDetails(contract);
                     }}
                   >
-                    <Eye className="size-3.5 mr-1" />
+                    <Eye className="size-3.5 mr-1" aria-hidden="true" />
                     Detalhes
                   </Button>
                 ) : null}
@@ -208,7 +201,7 @@ export const ContractsTable = memo(function ContractsTable({
                     value={contract.progress_percent ?? 0}
                     className="h-1.5 flex-1"
                   />
-                  <span className="text-[11px] font-mono text-muted-foreground whitespace-nowrap">
+                  <span className="text-xs font-mono tabular-nums text-muted-foreground whitespace-nowrap">
                     {contract.progress_percent ?? 0}% pago
                   </span>
                 </div>
@@ -218,10 +211,10 @@ export const ContractsTable = memo(function ContractsTable({
         })}
       </div>
 
-      <div className="hidden md:block rounded-md border overflow-x-auto">
+      <div className="hidden md:block overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/50 hover:bg-muted/50">
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
               {showWeddingColumn ? (
                 <TableHead className="text-xs">Casamento</TableHead>
               ) : null}
@@ -247,10 +240,23 @@ export const ContractsTable = memo(function ContractsTable({
               return (
                 <TableRow
                   key={contract.uuid}
+                  tabIndex={onViewDetails ? 0 : undefined}
                   className={
-                    onViewDetails ? "cursor-pointer hover:bg-muted/30" : undefined
+                    onViewDetails
+                      ? "cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      : undefined
                   }
                   onClick={() => onViewDetails?.(contract)}
+                  onKeyDown={(e) => {
+                    if (
+                      onViewDetails &&
+                      e.target === e.currentTarget &&
+                      (e.key === "Enter" || e.key === " ")
+                    ) {
+                      e.preventDefault();
+                      onViewDetails(contract);
+                    }
+                  }}
                 >
                   {showWeddingColumn ? (
                     <TableCell className="font-medium text-foreground whitespace-nowrap">
@@ -282,26 +288,26 @@ export const ContractsTable = memo(function ContractsTable({
                             href={`https://wa.me/55${contract.supplier_phone.replace(/\D/g, "")}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-emerald-600 hover:text-emerald-700 shrink-0"
+                            className="text-success-subtle-foreground hover:text-success shrink-0"
                             aria-label="WhatsApp do fornecedor"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <MessageCircle className="size-3.5" />
+                            <MessageCircle className="size-3.5" aria-hidden="true" />
                           </a>
                         ) : null}
                         {contract.supplier_email ? (
                           <a
                             href={`mailto:${contract.supplier_email}`}
-                            className="text-blue-600 hover:text-blue-700 shrink-0"
+                            className="text-info-subtle-foreground hover:text-info shrink-0"
                             aria-label="E-mail do fornecedor"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <Mail className="size-3.5" />
+                            <Mail className="size-3.5" aria-hidden="true" />
                           </a>
                         ) : null}
                       </div>
                       {contract.signed_date ? (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           Assinado em {formatDateBR(contract.signed_date)}
                         </span>
                       ) : null}
@@ -310,21 +316,21 @@ export const ContractsTable = memo(function ContractsTable({
                   <TableCell className="whitespace-nowrap">
                     <Badge
                       variant="outline"
-                      className={`text-[11px] font-medium ${CONTRACT_TYPE_STYLES[contractType] || ""}`}
+                      className={`text-xs font-medium ${CONTRACT_TYPE_STYLES[contractType] || ""}`}
                     >
                       {CONTRACT_TYPE_LABELS[contractType] || contractType}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm whitespace-nowrap">
+                  <TableCell className="text-right font-mono tabular-nums text-sm whitespace-nowrap">
                     R$ {formatCurrencyBR(baseAmount)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm whitespace-nowrap text-muted-foreground">
+                  <TableCell className="text-right font-mono tabular-nums text-sm whitespace-nowrap text-muted-foreground">
                     {addendumsTotal > 0
                       ? `+ R$ ${formatCurrencyBR(addendumsTotal)}`
                       : "R$ 0,00"}
                   </TableCell>
                   <TableCell className="text-right whitespace-nowrap">
-                    <div className="font-semibold font-mono text-foreground">
+                    <div className="font-semibold font-mono tabular-nums text-foreground">
                       R$ {formatCurrencyBR(effectiveAmount)}
                     </div>
                     {contract.has_linked_expense ? (
@@ -333,7 +339,7 @@ export const ContractsTable = memo(function ContractsTable({
                           value={contract.progress_percent ?? 0}
                           className="h-1.5 w-16"
                         />
-                        <span className="text-[10px] font-mono text-muted-foreground">
+                        <span className="text-xs font-mono tabular-nums text-muted-foreground">
                           {contract.progress_percent ?? 0}% pago
                         </span>
                       </div>
@@ -341,7 +347,8 @@ export const ContractsTable = memo(function ContractsTable({
                   </TableCell>
                   <TableCell className="text-center whitespace-nowrap">
                     <Badge
-                      className={`text-[11px] font-medium ${STATUS_STYLES[contract.status] || ""}`}
+                      variant="outline"
+                      className={`text-xs font-medium ${STATUS_STYLES[contract.status] || ""}`}
                     >
                       {STATUS_LABELS[contract.status] || contract.status}
                     </Badge>
@@ -350,6 +357,7 @@ export const ContractsTable = memo(function ContractsTable({
                     <TableCell
                       className="text-right whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
                     >
                       <div className="inline-flex items-center gap-1">
                         {onViewDetails ? (
@@ -360,43 +368,11 @@ export const ContractsTable = memo(function ContractsTable({
                             className="h-7 text-xs"
                             onClick={() => onViewDetails(contract)}
                           >
-                            <Eye className="size-3.5 mr-1" />
+                            <Eye className="size-3.5 mr-1" aria-hidden="true" />
                             Detalhes
                           </Button>
                         ) : null}
-                        {hasMenuActions ? (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-7"
-                                aria-label="Ações do contrato"
-                              >
-                                <MoreHorizontal className="size-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {onCancel && contract.status !== "CANCELED" ? (
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onClick={() => onCancel(contract)}
-                                >
-                                  Cancelar contrato
-                                </DropdownMenuItem>
-                              ) : null}
-                              {onDelete && contract.status !== "SIGNED" ? (
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onClick={() => onDelete(contract)}
-                                >
-                                  Excluir
-                                </DropdownMenuItem>
-                              ) : null}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        ) : null}
+                        {hasMenuActions ? renderActionsMenu(contract, "size-7") : null}
                       </div>
                     </TableCell>
                   ) : null}

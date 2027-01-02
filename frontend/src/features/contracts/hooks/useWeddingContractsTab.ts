@@ -10,6 +10,7 @@ import {
   useContractsSummaryGet,
 } from "@/api/generated/v1/endpoints/contracts/contracts";
 import type { ContractOut } from "@/api/generated/v1/models/contractOut";
+import { useDebounce } from "@/hooks/use-debounce";
 import { createMutationCallbacks } from "@/hooks/use-mutation-toast";
 import { getPaginationInfo, usePagination } from "@/hooks/use-pagination";
 
@@ -37,6 +38,7 @@ export function useWeddingContractsTab(weddingUuid: string) {
   const [typeFilter, setTypeFilter] = useState<ContractTypeFilter>("all");
   const [statusFilter, setStatusFilter] = useState<ContractStatusFilter>("all");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [detailContractUuid, setDetailContractUuid] = useState<string | null>(
     contractIdParam,
   );
@@ -58,6 +60,11 @@ export function useWeddingContractsTab(weddingUuid: string) {
   const pagination = usePagination(WEDDING_CONTRACTS_PAGE_SIZE);
   const { resetPage } = pagination;
 
+  useEffect(() => {
+    resetPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
   const handleTypeChange = useCallback(
     (value: ContractTypeFilter) => {
       setTypeFilter(value);
@@ -74,13 +81,9 @@ export function useWeddingContractsTab(weddingUuid: string) {
     [resetPage],
   );
 
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearch(value);
-      resetPage();
-    },
-    [resetPage],
-  );
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+  }, []);
 
   const listParams = useMemo(
     () => ({
@@ -89,9 +92,16 @@ export function useWeddingContractsTab(weddingUuid: string) {
       offset: pagination.offset,
       ...(typeFilter !== "all" ? { contract_type: typeFilter } : {}),
       ...(statusFilter !== "all" ? { status: statusFilter } : {}),
-      ...(search.trim() ? { search: search.trim() } : {}),
+      ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
     }),
-    [weddingUuid, pagination.limit, pagination.offset, typeFilter, statusFilter, search],
+    [
+      weddingUuid,
+      pagination.limit,
+      pagination.offset,
+      typeFilter,
+      statusFilter,
+      debouncedSearch,
+    ],
   );
 
   const {
@@ -101,7 +111,10 @@ export function useWeddingContractsTab(weddingUuid: string) {
     error,
     refetch,
   } = useContractsList(listParams, {
-    query: { enabled: Boolean(weddingUuid) },
+    query: {
+      enabled: Boolean(weddingUuid),
+      placeholderData: (previousData) => previousData,
+    },
   });
 
   const { data: summaryResponse } = useContractsSummaryGet(

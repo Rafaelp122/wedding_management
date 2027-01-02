@@ -13,12 +13,6 @@ interface WeddingStatusBadgeStyle {
   icon?: "check";
 }
 
-interface WeddingStatusAvatarStyle {
-  bg: string;
-  border: string;
-  text: string;
-}
-
 const DEFAULT_WEDDING_STATUS = WeddingStatusEnum.IN_PROGRESS;
 
 const WEDDING_STATUS_INFO: Record<WeddingStatusEnum, WeddingStatusInfo> = {
@@ -32,56 +26,28 @@ const WEDDING_STATUS_INFO: Record<WeddingStatusEnum, WeddingStatusInfo> = {
 const WEDDING_STATUS_BADGE_STYLES: Record<WeddingStatusEnum, WeddingStatusBadgeStyle> = {
   [WeddingStatusEnum.PROPOSAL]: {
     className:
-      "bg-aura-50 text-aura-700 border-aura-200 dark:bg-aura-500/10 dark:text-aura-400 dark:border-aura-500/20",
-    dotClassName: "bg-aura-500",
+      "bg-info-subtle text-info-subtle-foreground border-info/25",
+    dotClassName: "bg-info",
   },
   [WeddingStatusEnum.PLANNING]: {
     className:
-      "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20",
-    dotClassName: "bg-indigo-500",
+      "bg-primary/10 text-primary border-primary/25",
+    dotClassName: "bg-primary",
   },
   [WeddingStatusEnum.IN_PROGRESS]: {
     className:
-      "bg-aura-50 text-aura-700 border-aura-200 dark:bg-aura-500/10 dark:text-aura-400 dark:border-aura-500/20",
-    dotClassName: "bg-aura-500",
+      "bg-warning-subtle text-warning-subtle-foreground border-warning/25",
+    dotClassName: "bg-warning",
   },
   [WeddingStatusEnum.COMPLETED]: {
     className:
-      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20",
+      "bg-success-subtle text-success-subtle-foreground border-success/25",
     icon: "check",
   },
   [WeddingStatusEnum.CANCELED]: {
     className:
-      "bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20",
-    dotClassName: "bg-red-500",
-  },
-};
-
-const WEDDING_STATUS_AVATAR_STYLES: Record<WeddingStatusEnum, WeddingStatusAvatarStyle> = {
-  [WeddingStatusEnum.PROPOSAL]: {
-    bg: "bg-aura-100 dark:bg-aura-900/40",
-    border: "border-aura-200 dark:border-aura-800/50",
-    text: "text-aura-700 dark:text-aura-300",
-  },
-  [WeddingStatusEnum.PLANNING]: {
-    bg: "bg-indigo-100 dark:bg-indigo-900/40",
-    border: "border-indigo-200 dark:border-indigo-800/50",
-    text: "text-indigo-700 dark:text-indigo-300",
-  },
-  [WeddingStatusEnum.IN_PROGRESS]: {
-    bg: "bg-aura-100 dark:bg-aura-900/40",
-    border: "border-aura-200 dark:border-aura-800/50",
-    text: "text-aura-700 dark:text-aura-300",
-  },
-  [WeddingStatusEnum.COMPLETED]: {
-    bg: "bg-emerald-100 dark:bg-emerald-900/30",
-    border: "border-emerald-200 dark:border-emerald-800/50",
-    text: "text-emerald-700 dark:text-emerald-400",
-  },
-  [WeddingStatusEnum.CANCELED]: {
-    bg: "bg-red-100 dark:bg-red-900/30",
-    border: "border-red-200 dark:border-red-800/50",
-    text: "text-red-700 dark:text-red-400",
+      "bg-destructive-subtle text-destructive-subtle-foreground border-destructive/25",
+    dotClassName: "bg-destructive",
   },
 };
 
@@ -119,32 +85,6 @@ export function getWeddingStatusBadgeStyle(status?: WeddingStatusEnum): WeddingS
     return WEDDING_STATUS_BADGE_STYLES[DEFAULT_WEDDING_STATUS];
   }
   return WEDDING_STATUS_BADGE_STYLES[status] ?? WEDDING_STATUS_BADGE_STYLES[DEFAULT_WEDDING_STATUS];
-}
-
-/**
- * Retorna o estilo CSS (classes do Tailwind para fundo, borda e texto) para o avatar.
- *
- * @param {WeddingStatusEnum} [status] O status do casamento.
- * @return {WeddingStatusAvatarStyle} O estilo CSS correspondente ao status.
- */
-export function getWeddingAvatarStyle(status?: WeddingStatusEnum): WeddingStatusAvatarStyle {
-  if (!status) {
-    return WEDDING_STATUS_AVATAR_STYLES[DEFAULT_WEDDING_STATUS];
-  }
-  return WEDDING_STATUS_AVATAR_STYLES[status] ?? WEDDING_STATUS_AVATAR_STYLES[DEFAULT_WEDDING_STATUS];
-}
-
-/**
- * Gera as iniciais formatadas a partir dos nomes dos noivos (ex: R&A).
- *
- * @param {string} groomName O nome do noivo.
- * @param {string} brideName O nome da noiva.
- * @return {string} As iniciais formatadas.
- */
-export function getWeddingInitials(groomName: string, brideName: string): string {
-  const first = groomName.trim().charAt(0).toUpperCase();
-  const second = brideName.trim().charAt(0).toUpperCase();
-  return `${first}&${second}`;
 }
 
 export type WeddingStatusFilter = "all" | WeddingStatusEnum;

@@ -4,14 +4,6 @@ import { ContractsTable } from "./ContractsTable";
 import { createMockContract } from "@/test-data";
 
 describe("ContractsTable", () => {
-  it("exibe mensagem vazia quando não há contratos", () => {
-    render(<ContractsTable contracts={[]} />);
-
-    expect(
-      screen.getByText("Nenhum contrato encontrado com os filtros aplicados."),
-    ).toBeInTheDocument();
-  });
-
   it("renderiza linhas da tabela com colunas corporativas e valores formatados", () => {
     const contract = createMockContract({
       uuid: "c-1",

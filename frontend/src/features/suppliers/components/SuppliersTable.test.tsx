@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, userEvent, waitFor } from "@/test-utils";
+import { render, screen, userEvent } from "@/test-utils";
 import { SuppliersTable } from "@/features/suppliers/components/SuppliersTable";
 import { createMockSupplier } from "@/test-data";
 
@@ -71,7 +71,7 @@ describe("SuppliersTable", () => {
     expect(onEdit).toHaveBeenCalledWith(mockSuppliers[0]);
   });
 
-  it("renders tooltip for supplier name", async () => {
+  it("exposes title attribute for truncated supplier name", () => {
     render(
       <SuppliersTable
         suppliers={mockSuppliers}
@@ -80,15 +80,11 @@ describe("SuppliersTable", () => {
       />,
     );
 
-    const user = userEvent.setup();
     const nameText = screen.getByText("Buffet Gourmet");
-    await user.hover(nameText);
-    await waitFor(() => {
-      expect(screen.getByRole("tooltip", { name: "Buffet Gourmet" })).toBeInTheDocument();
-    });
+    expect(nameText).toHaveAttribute("title", "Buffet Gourmet");
   });
 
-  it("calls onDetail when name is clicked", async () => {
+  it("calls onDetail from row name and actions menu", async () => {
     const onDetail = vi.fn();
     render(
       <SuppliersTable
@@ -101,7 +97,11 @@ describe("SuppliersTable", () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Buffet Gourmet" }));
-
     expect(onDetail).toHaveBeenCalledWith("s-1");
+
+    const actionButtons = screen.getAllByRole("button", { name: /ações/i });
+    await user.click(actionButtons[0]);
+    await user.click(screen.getByRole("menuitem", { name: "Ver detalhes" }));
+    expect(onDetail).toHaveBeenCalledTimes(2);
   });
 });

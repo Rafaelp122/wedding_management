@@ -3,8 +3,6 @@ import {
   getWeddingStatusInfo,
   getWeddingStatusLabel,
   getWeddingStatusBadgeStyle,
-  getWeddingAvatarStyle,
-  getWeddingInitials,
   calculateChecklistPercentage,
 } from "@/features/weddings/utils/wedding-status";
 import { WeddingStatusEnum } from "@/api/generated/v1/models/weddingStatusEnum";
@@ -70,86 +68,39 @@ describe("getWeddingStatusLabel", () => {
 });
 
 describe("getWeddingStatusBadgeStyle", () => {
-  it("returns aura classes for PROPOSAL", () => {
+  it("returns info token classes for PROPOSAL", () => {
     const style = getWeddingStatusBadgeStyle(WeddingStatusEnum.PROPOSAL);
-    expect(style.className).toContain("bg-aura-50");
-    expect(style.dotClassName).toBe("bg-aura-500");
+    expect(style.className).toContain("bg-info-subtle");
+    expect(style.dotClassName).toBe("bg-info");
   });
 
-  it("returns indigo classes for PLANNING", () => {
+  it("returns primary token classes for PLANNING", () => {
     const style = getWeddingStatusBadgeStyle(WeddingStatusEnum.PLANNING);
-    expect(style.className).toContain("bg-indigo-50");
-    expect(style.dotClassName).toBe("bg-indigo-500");
+    expect(style.className).toContain("bg-primary/10");
+    expect(style.dotClassName).toBe("bg-primary");
   });
 
-  it("returns aura classes for IN_PROGRESS", () => {
+  it("returns warning token classes for IN_PROGRESS", () => {
     const style = getWeddingStatusBadgeStyle(WeddingStatusEnum.IN_PROGRESS);
-    expect(style.className).toContain("bg-aura-50");
-    expect(style.dotClassName).toBe("bg-aura-500");
+    expect(style.className).toContain("bg-warning-subtle");
+    expect(style.dotClassName).toBe("bg-warning");
   });
 
-  it("returns emerald classes and check icon for COMPLETED", () => {
+  it("returns success token classes and check icon for COMPLETED", () => {
     const style = getWeddingStatusBadgeStyle(WeddingStatusEnum.COMPLETED);
-    expect(style.className).toContain("bg-emerald-50");
+    expect(style.className).toContain("bg-success-subtle");
     expect(style.icon).toBe("check");
   });
 
-  it("returns red classes for CANCELED", () => {
+  it("returns destructive token classes for CANCELED", () => {
     const style = getWeddingStatusBadgeStyle(WeddingStatusEnum.CANCELED);
-    expect(style.className).toContain("bg-red-50");
-    expect(style.dotClassName).toBe("bg-red-500");
+    expect(style.className).toContain("bg-destructive-subtle");
+    expect(style.dotClassName).toBe("bg-destructive");
   });
 
   it("falls back to IN_PROGRESS for unknown status", () => {
     const style = getWeddingStatusBadgeStyle("UNKNOWN" as unknown as WeddingStatusEnum);
-    expect(style.className).toContain("bg-aura-50");
-  });
-});
-
-describe("getWeddingAvatarStyle", () => {
-  it("returns aura colors for PROPOSAL", () => {
-    const style = getWeddingAvatarStyle(WeddingStatusEnum.PROPOSAL);
-    expect(style.bg).toContain("bg-aura-100");
-    expect(style.text).toContain("text-aura-700");
-  });
-
-  it("returns indigo colors for PLANNING", () => {
-    const style = getWeddingAvatarStyle(WeddingStatusEnum.PLANNING);
-    expect(style.bg).toContain("bg-indigo-100");
-    expect(style.text).toContain("text-indigo-700");
-  });
-
-  it("returns aura colors for IN_PROGRESS", () => {
-    const style = getWeddingAvatarStyle(WeddingStatusEnum.IN_PROGRESS);
-    expect(style.bg).toContain("bg-aura-100");
-    expect(style.text).toContain("text-aura-700");
-  });
-
-  it("returns emerald colors for COMPLETED", () => {
-    const style = getWeddingAvatarStyle(WeddingStatusEnum.COMPLETED);
-    expect(style.bg).toContain("bg-emerald-100");
-    expect(style.text).toContain("text-emerald-700");
-  });
-
-  it("returns red colors for CANCELED", () => {
-    const style = getWeddingAvatarStyle(WeddingStatusEnum.CANCELED);
-    expect(style.bg).toContain("bg-red-100");
-    expect(style.text).toContain("text-red-700");
-  });
-
-  it("falls back to IN_PROGRESS for unknown status", () => {
-    const style = getWeddingAvatarStyle("UNKNOWN" as unknown as WeddingStatusEnum);
-    expect(style.bg).toContain("bg-aura-100");
-  });
-});
-
-describe("getWeddingInitials", () => {
-  it("returns first letters joined by &", () => {
-    expect(getWeddingInitials("João", "Maria")).toBe("J&M");
-  });
-
-  it("handles names with leading spaces", () => {
-    expect(getWeddingInitials("  Pedro", "  Ana")).toBe("P&A");
+    expect(style.className).toContain("bg-warning-subtle");
   });
 });
 

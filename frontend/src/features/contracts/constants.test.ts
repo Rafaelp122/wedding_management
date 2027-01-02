@@ -7,10 +7,10 @@ import {
 
 describe("Contracts Constants", () => {
   it("should have correct STATUS_STYLES mapping", () => {
-    expect(STATUS_STYLES.DRAFT).toBe("bg-gray-100 text-gray-700");
-    expect(STATUS_STYLES.PENDING).toBe("bg-yellow-100 text-yellow-800");
-    expect(STATUS_STYLES.SIGNED).toBe("bg-green-100 text-green-800");
-    expect(STATUS_STYLES.CANCELED).toBe("bg-red-100 text-red-800");
+    expect(STATUS_STYLES.DRAFT).toContain("bg-muted");
+    expect(STATUS_STYLES.PENDING).toContain("bg-warning-subtle");
+    expect(STATUS_STYLES.SIGNED).toContain("bg-success-subtle");
+    expect(STATUS_STYLES.CANCELED).toContain("bg-destructive-subtle");
   });
 
   it("should have correct STATUS_LABELS mapping", () => {
